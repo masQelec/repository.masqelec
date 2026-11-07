@@ -25,8 +25,16 @@
         "url": "\\1"
       },
       {
-        "pattern": "(https://filemoon.(?:sx|to|in|nl|wf|eu|art|link|top|lat|org|online)/(?:e/|d/|download/)[0-9a-zA-Z]+)",
+        "pattern": "(https://filemoon.org/(?:e/|d/|download/|es/|en/)[0-9a-zA-Z]+)",
         "url": "\\1"
+      },
+      {
+        "pattern": "(https://filemoon.(?:sx|to|in|nl|wf|eu|art|link|top|lat|online)/(?:e/|d/|download/)[0-9a-zA-Z]+)",
+        "url": "\\1"
+      },
+      {
+        "pattern": "(https://filemooon.(?:link|top)/(?:e/|d/|download/)[0-9a-zA-Z]+)",
+        "url": "https://filemoon.sx/e/\\2"
       },
       {
         "pattern": "https://fmoonembed.pro/(?:e/|d/|download/)([0-9a-zA-Z]+)",
@@ -101,6 +109,10 @@
         "url": "https://filemoon.sx/e/\\1"
       },
       {
+        "pattern": "(https://byse)(?:com|top|pro|net|xyz)/(?:e/|d/|download/)([0-9a-zA-Z]+)",
+        "url": "\\1"
+      },
+      {
         "pattern": "(https://disk.yandex.(?:ru|com|sk|disk)/(?:d/|i/)[A-z0-9]+)",
         "url": "https://yadi.sk/i/\\2"
       },
@@ -142,23 +154,23 @@
       },
       {
         "pattern": "(https://dropload.io/)(?:embed-|e/|d/)([0-9a-zA-Z]+)",
-        "url": "https://dropload.io/\\2"
+        "url": "https://dropload.co/\\2"
       },
       {
         "pattern": "(https://dropload.tv/)(?:embed-|e/|d/)([0-9a-zA-Z]+)",
-        "url": "https://dropload.io/\\2"
+        "url": "https://dropload.co/\\2"
       },
       {
         "pattern": "(https://dropload.pro/)(?:embed-|e/|d/)([0-9a-zA-Z]+)",
-        "url": "https://dropload.io/\\2"
+        "url": "https://dropload.co/\\2"
       },
       {
         "pattern": "(https://dropload.co/)(?:embed-|e/|d/)([0-9a-zA-Z]+)",
-        "url": "https://dropload.io/\\2"
+        "url": "https://dropload.co/\\2"
       },
       {
         "pattern": "(https://dr0pstream.com/)(?:embed-|e/|d/)([0-9a-zA-Z]+)",
-        "url": "https://dropload.io/\\2"
+        "url": "https://dropload.co/\\2"
       },
       {
         "pattern": "(https://streamwish.)(?:com|to|top|site|fun)/(?:e/|f/|d/)([0-9a-zA-Z]+)",
@@ -709,7 +721,7 @@
         "url": "https://lulustream.com/e/\\1"
       },
       {
-        "pattern": "https://lulu.st/(?:e/|d/)([0-9a-zA-Z]+)",
+        "pattern": "https://lulust.com/(?:e/|d/)([0-9a-zA-Z]+)",
         "url": "https://lulustream.com/e/\\1"
       },
       {
@@ -722,6 +734,10 @@
       },
       {
         "pattern": "https://luluvdoo.com/(?:e/|d/)([0-9a-zA-Z]+)",
+        "url": "https://lulustream.com/e/\\1"
+      },
+      {
+        "pattern": "https://luluvido.com/(?:e/|d/)([0-9a-zA-Z]+)",
         "url": "https://lulustream.com/e/\\1"
       },
       {

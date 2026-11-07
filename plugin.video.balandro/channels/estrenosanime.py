@@ -452,7 +452,7 @@ def play(item):
     url = item.url
 
     if url:
-        data = do_downloadpage('https://multiserver.icu/embed/api/decrypt-stream', post = {'encrypted': url})
+        data = do_downloadpage('https://multiserver.sbs/embed/api/decrypt-stream', post = {'encrypted': url})
 
         new_url = scrapertools.find_single_match(data, '"url":.*?"(.*?)"')
 
@@ -460,6 +460,9 @@ def play(item):
             url = new_url
 
             servidor = servertools.get_server_from_url(url)
+
+    if url:
+        if not 'http' in url: url = ''
 
     if url:
         if url.startswith("https://sb"):

@@ -2,13 +2,30 @@
 
 import re
 
-from platformcode import config, logger
+from platformcode import config, logger, platformtools
 from core.item import Item
 from core import httptools, scrapertools
 
 
 host = 'https://www.cumlouder.com'
 
+
+def do_downloadpage(url, post=None, headers=None):
+    timeout = None
+    if host in url: timeout = config.get_setting('channels_repeat', default=30)
+
+    data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
+
+    if not data:
+        if url.startswith(host):
+            if not '/search?q=' in url:
+                if config.get_setting('channels_re_charges', default=True): platformtools.dialog_notification('CumLouder', '[COLOR cyan]Re-Intentanto acceso[/COLOR]')
+
+                timeout = config.get_setting('channels_repeat', default=30)
+
+                httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
+
+    return data
 
 def mainlist(item):
     return mainlist_pelis(item)
@@ -29,7 +46,7 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Catálogo', action = 'list_all' ))
 
-    itemlist.append(item.clone( title = 'Últimos', action = 'list_all', url = host +'/2/', page = 1, text_color = 'cyan' ))
+    itemlist.append(item.clone( title = 'Últimos', action = 'list_all', url = host + '/2/', page = 1, text_color = 'cyan' ))
 
     itemlist.append(item.clone( title = 'Por colección', action = 'colecciones' ))
 
@@ -48,7 +65,7 @@ def colecciones(item):
         item.page = 0
         item.url = host + '/series/'
 
-    data = httptools.downloadpage(item.url).data
+    data = do_downloadpage(item.url)
 
     patron = '<div itemprop="itemListElement".*?href="([^"]+)".*?data-src="([^"]+)".*?h2 itemprop="name">([^<]+).*?p>'
 
@@ -65,7 +82,7 @@ def colecciones(item):
         if next_url:
             next_url = host + next_url
 
-            itemlist.append(item.clone( title = 'Siguientes ...', url = next_url, page = item.page + 1, action = 'repertorios', text_color = 'coral' ))
+            itemlist.append(item.clone( title = 'Siguientes ...', url = next_url, page = item.page + 1, action = 'colecciones', text_color = 'coral' ))
 
     return itemlist
 
@@ -78,8 +95,7 @@ def canales(item):
         item.page = 0
         item.url = host + '/channels/'
 
-    data = httptools.downloadpage(item.url).data
-
+    data = do_downloadpage(item.url)
     data = re.sub(r"\n|\r|\t|\s{2}|&nbsp;", "", data)
 
     patron = '<a channel-url=.*?href="([^"]+)".*?data-src="([^"]+)".*?alt="([^"]+)"'
@@ -112,7 +128,7 @@ def categorias(item):
         item.page = 0
         item.url = host + '/categories/'
 
-    data = httptools.downloadpage(item.url).data
+    data = do_downloadpage(item.url)
     data = re.sub(r"\n|\r|\t|\s{2}|&nbsp;", "", data)
 
     patron = '<a tag-url=.*?href="([^"]+)".*?data-src="([^"]+)".*?alt="([^"]+)"'
@@ -145,8 +161,7 @@ def pornstars(item):
         item.page = 0
         item.url = host + '/girls/'
 
-    data = httptools.downloadpage(item.url).data
-
+    data = do_downloadpage(item.url)
     data = re.sub(r"\n|\r|\t|\s{2}|&nbsp;", "", data)
 
     patron = 'class="muestra-escena muestra-pornostar show-girl" href="([^"]+)".*?data-src="([^"]+)".*?alt="([^"]+)"'
@@ -177,8 +192,7 @@ def list_all(item):
         item.page = 0
         item.url = host + '/porn/'
 
-    data = httptools.downloadpage(item.url).data
-
+    data = do_downloadpage(item.url)
     data = re.sub(r"\n|\r|\t|\s{2}|&nbsp;", "", data)
 
     patron = '<a class="muestra-escena" href="([^"]+)".*?data-src="([^"]+)".*?alt="([^"]+)".*?<span class="ico-minutos sprite"></span>([^<]+)</span>(.*?)</a>'
@@ -223,7 +237,7 @@ def findvideos(item):
 
         config.set_setting('ses_pin', True)
 
-    data = httptools.downloadpage(item.url).data
+    data = do_downloadpage(item.url)
 
     patron = '''<source src="([^"]+).*?res='([^']+)'''
 
@@ -236,6 +250,15 @@ def findvideos(item):
         itemlist.append(Item( channel = item.channel, action = 'play', server = 'directo', quality = qlty, url = url, language = 'Vo' ))
 
     return itemlist
+
+
+def _lasts(item):
+    logger.info()
+
+    item.url = host + '/2/'
+    item.page = 1
+
+    return list_all(item)
 
 
 def search(item, texto):

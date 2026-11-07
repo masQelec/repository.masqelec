@@ -7,7 +7,9 @@ from core.item import Item
 from core import httptools, scrapertools, servertools, tmdb
 
 
-host = 'https://seriesonline.ws/'
+# ~  29/10/2026  las búsquedas dan CloudFlare Protection
+
+host = 'https://ver.seriesonline.ws/'
 
 
 def item_configurar_proxies(item):
@@ -44,7 +46,7 @@ def configurar_proxies(item):
 
 def do_downloadpage(url, post=None, headers=None):
     # ~ por si viene de enlaces guardados
-    ant_hosts = ['https://www1.seriesgato.ws/']
+    ant_hosts = ['https://www1.seriesgato.ws/', 'https://seriesonline.ws/']
 
     for ant in ant_hosts:
         url = url.replace(ant, host)
@@ -75,6 +77,12 @@ def do_downloadpage(url, post=None, headers=None):
                 else:
                     data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
 
+    if config.get_setting('developer_team'):
+        if '/?s=' in url:
+            if '<title>Just a moment...</title>' in data:
+                platformtools.dialog_notification('Team - GatoTv', '[COLOR red][B]CloudFlare[COLOR orangered] Protection[/B][/COLOR]')
+                return ''
+
     return data
 
 
@@ -85,9 +93,9 @@ def acciones(item):
     itemlist.append(item.clone( channel='submnuctext', action='_test_webs', title='Test Web del canal [COLOR yellow][B] ' + host + '[/B][/COLOR]',
                                 from_channel='gatotv', folder=False, text_color='chartreuse' ))
 
-    itemlist.append(item_configurar_proxies(item))
+    itemlist.append(Item( channel='helper', action='show_help_gatotv', title='[COLOR aquamarine][B]Aviso[/COLOR] [COLOR green]Información[/B][/COLOR] canal', thumbnail=config.get_thumb('gatotv') ))
 
-    itemlist.append(item.clone( channel='helper', action='show_help_prales', title='[B]Cual es su canal Principal[/B]', pral = True, text_color='turquoise' ))
+    itemlist.append(item_configurar_proxies(item))
 
     platformtools.itemlist_refresh()
 
@@ -108,7 +116,7 @@ def mainlist_series(item):
 
     itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host + 'series/', search_type = 'tvshow' ))
 
-    itemlist.append(item.clone( title = 'Últimos episodios', action = 'last_epis', url = host, search_type = 'tvshow', text_color = 'cyan' ))
+    itemlist.append(item.clone( title = 'Últimos episodios', action = 'last_epis', url = host + 'nuevos-episodios/', search_type = 'tvshow', text_color = 'cyan' ))
 
     itemlist.append(item.clone( title = 'Por género', action = 'generos', search_type = 'tvshow' ))
 
@@ -119,13 +127,15 @@ def generos(item):
     logger.info()
     itemlist = []
 
-    data = do_downloadpage(host)
+    data = do_downloadpage(host + 'series/')
 
-    bloque = scrapertools.find_single_match(data, '>GÉNEROS<(.*?)</ul>')
+    bloque = scrapertools.find_single_match(data, '"Géneros">(.*?)</nav>')
 
-    matches = scrapertools.find_multiple_matches(bloque, '<a href="(.*?)">(.*?)</a>')
+    matches = scrapertools.find_multiple_matches(bloque, 'href="(.*?)">(.*?)</a>')
 
     for url, title in matches:
+        if title == 'Todas': continue
+
         title = title.replace('Series de ', '').replace('&#038;', '&').strip()
 
         itemlist.append(item.clone( action = 'list_all', title = title, url = url, text_color = 'hotpink' ))
@@ -140,33 +150,45 @@ def last_epis(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, '>Últimos Episodios Online<(.*?)$')
+    bloque = scrapertools.find_single_match(data, '>Nuevos episodios<(.*?)>&copy;')
 
     matches = re.compile('<article(.*?)</article>', re.DOTALL).findall(bloque)
 
-    for match in matches:
-        url = scrapertools.find_single_match(match, '<a href="(.*?)"')
+    if not matches: matches = scrapertools.find_multiple_matches(bloque, '<a class="pw-ecard"(.*?)</a>')
 
-        title = scrapertools.find_single_match(match, '<h3 class="Title">(.*?)</h3>')
+    for match in matches:
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
+
+        title = scrapertools.find_single_match(match, '<span class="pw-ecard__series">(.*?)</span>')
 
         if not url or not title: continue
 
-        season = scrapertools.find_single_match(match, '<span class="ClB">(.*?)x')
+        season = scrapertools.find_single_match(match, '<span class="pw-ecard__se">T(.*?)E').strip()
         if not season: season = 1
 
-        epis = scrapertools.find_single_match(match, '<span class="ClB">.*?x(.*?)</span>').strip()
+        epis = scrapertools.find_single_match(match, '<span class="pw-ecard__se">.*?E(.*?)</span>').strip()
         if not epis: epis = 1
 
         thumb = scrapertools.find_single_match(match, 'src="(.*?)"')
+
+        tit_epis = scrapertools.find_single_match(match, '<span class="pw-ecard__title">(.*?)</span>')
 
         title = title.replace('Season', '[COLOR tan]Temp.[/COLOR]')
 
         titulo = '[COLOR goldenrod]Epis. [/COLOR]' + str(season) + 'x' + str(epis) + ' ' + title.replace('Capítulo ' + str(epis), '').replace('Capitulo ' + str(epis), '').strip()
 
-        if url:
-            itemlist.append(item.clone( action='findvideos', url = url, title = titulo, thumbnail=thumb,
-                                        contentSerieName = title, contentType = 'episode',
-                                        contentSeason = season, contentEpisodeNumber=epis, infoLabels={'year':'-'} ))
+        titulo += ' ' + tit_epis.replace('Episodio ', '[COLOR goldenrod]Epis. [/COLOR]').replace('episodio ','[COLOR goldenrod]Epis. [/COLOR]').replace('Capítulo ', '[COLOR goldenrod]Epis. [/COLOR]').replace('capítulo ','[COLOR goldenrod]Epis. [/COLOR]')
+
+        itemlist.append(item.clone( action='findvideos', url = url, title = titulo, thumbnail=thumb,
+                                    contentSerieName = title, contentType = 'episode',
+                                    contentSeason = season, contentEpisodeNumber=epis, infoLabels={'year':'-'} ))
+
+    if itemlist:
+        next_page = scrapertools.find_single_match(data, '<nav class="pw-pagination".*?class="page-numbers current">.*?href="(.*?)".*?</main>')
+
+        if next_page:
+            if '/page/' in next_page:
+                itemlist.append(item.clone( title = 'Siguientes ...', action='last_epis', url = next_page, text_color='coral' ))
 
     tmdb.set_infoLabels(itemlist)
 
@@ -180,22 +202,24 @@ def list_all(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, '</h1>(.*?)</section>')
+    bloque = scrapertools.find_single_match(data, '</h1>(.*?)>Ver</li>')
 
     matches = scrapertools.find_multiple_matches(bloque, '<article(.*?)</article>')
 
-    for match in matches:
-        title =  scrapertools.find_single_match(match, '<h3 class="Title">(.*?)</h3>').strip()
+    if not matches: matches = scrapertools.find_multiple_matches(bloque, '<a(.*?)</a>')
 
-        url = scrapertools.find_single_match(match, '<a href="(.*?)"')
+    for match in matches:
+        title =  scrapertools.find_single_match(match, '<span class="pw-card__title">(.*?)</span>').strip()
+
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
 
         if not title or not url: continue
 
-        thumb = scrapertools.find_single_match(match, 'data-src="(.*?)"')
+        thumb = scrapertools.find_single_match(match, 'src="(.*?)"')
 
         title = title.replace('&#8217;s', "'s").replace('&#039;', "'").replace('&#038;', '&').replace('&amp;', '&').strip()
 
-        year = scrapertools.find_single_match(match, '<span class="Year">(.*?)</span>')
+        year = scrapertools.find_single_match(match, '<span class="pw-card__meta">(.*?)-').strip()
         if not year: year = '-'
 
         itemlist.append(item.clone( action='temporadas', url = url, title = title, thumbnail = thumb,
@@ -204,7 +228,7 @@ def list_all(item):
     tmdb.set_infoLabels(itemlist)
 
     if itemlist:
-        next_page = scrapertools.find_single_match(data, '<div class="wp-pagenavi">.*?<a class="next page-numbers".*?href="(.*?)".*?</main>')
+        next_page = scrapertools.find_single_match(data, '<nav class="pw-pagination".*?class="page-numbers current">.*?href="(.*?)".*?</main>')
 
         if next_page:
             if '/page/' in next_page:
@@ -220,7 +244,9 @@ def temporadas(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    matches = scrapertools.find_multiple_matches(data, 'data-tab="(.*?)"')
+    matches = scrapertools.find_multiple_matches(data, 'data-pw-season="(.*?)"')
+
+    if not matches: matches = scrapertools.find_multiple_matches(data, '<span class="pw-seasons__one">Temporada(.*?)</span>')
 
     for season in matches:
         season = season.strip()
@@ -256,11 +282,22 @@ def episodios(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, 'data-tab="' + str(item.contentSeason) + '"(.*?)</table>')
+    _serie = scrapertools.find_single_match(data, 'data-series="(.*?)"')
 
-    bloque = bloque.replace('src=&quot;', 'src="').replace('&quot;', '"')
+    if not _serie: return itemlist
 
-    matches = scrapertools.find_multiple_matches(bloque, '<tr>(.*?)</tr>')
+    if str(item.contentSeason) == '1':
+        bloque = scrapertools.find_multiple_matches(data, 'data-season="(.*?)</section>')
+
+        matches = scrapertools.find_multiple_matches(data, '<li class="pw-epitem">(.*?)</li>')
+    else:
+        headers = {'Referer': item.url}
+
+        data = do_downloadpage(host + 'wp-json/pw/v1/season?series=' + _serie + '&s' + str(item.contentSeason), headers = headers)
+
+        data = data.replace('}]}', '},')
+
+        matches = scrapertools.find_multiple_matches(data, '"id":(.*?)},')
 
     if item.page == 0 and item.perpage == 50:
         sum_parts = len(matches)
@@ -308,13 +345,29 @@ def episodios(item):
                 else: item.perpage = 50
 
     for match in matches[item.page * item.perpage:]:
-        title = scrapertools.find_single_match(match, '<td class="MvTbTtl">.*?">(.*?)</a>')
+        url = scrapertools.find_single_match(match, '"url":"(.*?)"')
 
-        url = scrapertools.find_single_match(match, '<a href="(.*?)"')
+        if not url: url = scrapertools.find_single_match(match, '<a href="(.*?)"')
 
-        if not url or not title: continue
+        if not url: continue
 
-        epis = scrapertools.find_single_match(match, '<td><span class="Num">(.*?)</span>')
+        url = url.replace('\\/', '/')
+
+        title = scrapertools.find_single_match(match, '"name":"(.*?)"')
+
+        if not title: title = scrapertools.find_single_match(match, '<strong class="pw-epitem__title">(.*?)</strong>')
+
+        epis = scrapertools.find_single_match(match, '"label":"T.*?E(.*?)"')
+
+        if not epis: epis = scrapertools.find_single_match(match, '<span class="pw-epitem__se">T.*?E(.*?)</span>')
+
+        if not epis: epis = 1
+
+        thumb = scrapertools.find_single_match(match, '"still":"(.*?)"')
+
+        if not thumb: thumb = scrapertools.find_single_match(match, '<img src="(.*?)"')
+
+        thumb = thumb.replace('\\/', '/')
 
         title = title.replace('Episodio ', '[COLOR goldenrod]Epis. [/COLOR]').replace('episodio ','[COLOR goldenrod]Epis. [/COLOR]')
 
@@ -322,7 +375,7 @@ def episodios(item):
 
         titulo = str(item.contentSeason) + 'x' + str(epis) + ' ' + title
 
-        itemlist.append(item.clone( action='findvideos', url = url, title = titulo,
+        itemlist.append(item.clone( action='findvideos', url = url, thumbnail = thumb, title = titulo,
                                     contentType = 'episode', contentSeason = item.contentSeason, contentEpisodeNumber = epis ))
 
         if len(itemlist) >= item.perpage:
@@ -341,179 +394,78 @@ def findvideos(item):
     logger.info()
     itemlist = []
 
-    IDIOMAS = {'Castellano': 'Esp', 'Latino': 'Lat', 'Subtitulado': 'Vose', 'Sub Latino': 'Vose'}
-
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, '<div class="TPlayer">(.*?)</span>')
+    _player = scrapertools.find_single_match(data, 'data-player>.*?<iframe.*?src="(.*?)".*?</iframe>')
 
-    bloque = bloque.replace('src=&quot;', 'src="').replace('&quot;', '"').replace('&lt;/iframe&gt;', '</iframe>')
+    if not _player: return itemlist
 
-    options = scrapertools.find_multiple_matches(str(bloque), 'id="Opt(.*?)</iframe>')
+    data = do_downloadpage(_player)
+    data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
+
+    matches = scrapertools.find_multiple_matches(str(data), '<li>(.*?)</li>')
 
     ses = 0
 
-    for opt in options:
+    for match in matches:
         ses += 1
 
-        num_opt = scrapertools.find_single_match(opt, '(.*?)"')
+        if 'Castellano' in match: lang = 'Esp'
+        elif 'Latino' in match: lang = 'Lat'
+        elif 'Subtitulado' in match: lang = 'Vose'
+        else: lang = '?'
 
-        lang = scrapertools.find_single_match(data, 'data-tplayernv="Opt' + num_opt + '".*?alt="(.*?)"')
+        url = scrapertools.find_single_match(match, 'data-src="(.*?)"')
 
-        url = scrapertools.find_single_match(opt, 'src="(.*?)"')
+        if not url: continue
 
-        if url:
-            srv = scrapertools.find_single_match(data, 'data-tplayernv="Opt' + num_opt + '".*?alt=".*?</noscript>(.*?)</span>').lower().strip()
+        if '/ul.' in url: continue
+        elif '/1fichier.' in url: continue
+        elif '/rapidgator' in url: continue
+        elif '/katfile' in url: continue
+        elif '/nitro' in url: continue
+        elif '/filecrypt.' in url: continue
+        elif '/filepv.' in url: continue
+        elif '/ddownload.' in url: continue
 
-            if srv == 'viewsb': continue
+        elif '/multiup.' in url: continue
+        elif '/filemirage.' in url: continue
 
-            elif srv == 'ok': srv = 'okru'
-            elif srv == 'dood': srv = 'doodstream'
+        elif '/powvideo.' in url: continue
+        elif '/streamplay.' in url: continue
 
-            if srv == 'links':
-                url = url.replace('&amp;#038;', '&').replace('&#038;', '&').replace('&amp;', '&')
+        elif '/viewsb.' in url: continue
+        elif '/www.fembed.' in url: continue
+        elif '/fembed.' in url: continue
 
-                data1 = do_downloadpage(url)
+        if '/waaw.in/' in url: url = url.replace('/waaw.in/', '/waaw.to/')
 
-                new_url = scrapertools.find_single_match(data1, '<div class="Video">.*?src="(.*?)"')
+        elif '/player.cuevana.ac/' in url: url = url.replace('/player.cuevana.ac/', '/waaw.to/')
+        elif '/player.cuevana3.ac/' in url: url = url.replace('/player.cuevana.ac/', '/waaw.to/')
+        elif '/player.cuevana.one/' in url: url = url.replace('/player.cuevana3.one/', '/waaw.to/')
+        elif '/player.cuevana3.one/' in url: url = url.replace('/player.cuevana3.one/', '/waaw.to/')
 
-                if not new_url: continue
+        elif '/player.fiuxy2.com/' in url: url = url.replace('/player.fiuxy2.com/', '/waaw.to/')
 
-                data1 = do_downloadpage(new_url)
+        servidor = servertools.get_server_from_url(url)
 
-                links1 = scrapertools.find_multiple_matches(str(data1), '<li onclick="go_to_player' + ".*?'(.*?)'")
-                links2 = scrapertools.find_multiple_matches(str(data1), '<a href="(.*?)"')
-
-                links = links1 + links2
-
-                for url in links:
-                    if '/ul.' in url: continue
-                    elif '/1fichier.' in url: continue
-                    elif '/rapidgator' in url: continue
-                    elif '/katfile' in url: continue
-                    elif '/nitro' in url: continue
-                    elif '/filecrypt.' in url: continue
-                    elif '/filepv.' in url: continue
-                    elif '/ddownload.' in url: continue
-
-                    elif '/multiup.' in url: continue
-                    elif '/filemirage.' in url: continue
-
-                    elif '/powvideo.' in url: continue
-                    elif '/streamplay.' in url: continue
-
-                    elif '/viewsb.' in url: continue
-                    elif '/www.fembed.' in url: continue
-                    elif '/fembed.' in url: continue
-
-                    lang = '?'
-                    if '#idioma=lat' in url: lang = 'Lat'
-                    elif '#lang=lat' in url: lang = 'Lat'
-                    elif '#idioma=LAT' in url: lang = 'Lat'
-                    elif '#lang=LAT' in url: lang = 'Lat'
-
-                    elif '#idioma=cas' in url: lang = 'Esp'
-                    elif '#lang=cas' in url: lang = 'Esp'
-                    elif '#idioma=ESP' in url: lang = 'Esp'
-                    elif '#lang=ESP' in url: lang = 'Esp'
-
-                    elif '#idioma=vos' in url: lang = 'Vose'
-                    elif '#lang=vos' in url: lang = 'Vose'
-                    elif '#idioma=VOS' in url: lang = 'Vose'
-                    elif '#lang=VOS' in url: lang = 'Vose'
-
-                    elif '#idioma=sub' in url: lang = 'Vose'
-                    elif '#lang=sub' in url: lang = 'Vose'
-                    elif '#idioma=SUB' in url: lang = 'Vose'
-                    elif '#lang=SUB' in url: lang = 'Vose'
-
-                    if lang == '?':
-                        lng = scrapertools.find_single_match(str(data1), "'" + url + "'" + '.*?<p>(.*?)</p>')
-                        if 'Latino' in lng: lang = 'Lat'
-                        elif 'Castellano' in lng: lang = 'Esp'
-                        elif 'Subtitulado' in lng: lang = 'Vose'
-
-                    if '#idioma' in url: url = url.split("#idioma")[0]
-                    elif '#lang=' in url: url = url.split("#lang=")[0]
-
-                    if '/waaw.in/' in url: url = url.replace('/waaw.in/', '/waaw.to/')
-
-                    elif '/player.cuevana.ac/' in url: url = url.replace('/player.cuevana.ac/', '/waaw.to/')
-                    elif '/player.cuevana3.ac/' in url: url = url.replace('/player.cuevana.ac/', '/waaw.to/')
-                    elif '/player.cuevana.one/' in url: url = url.replace('/player.cuevana3.one/', '/waaw.to/')
-                    elif '/player.cuevana3.one/' in url: url = url.replace('/player.cuevana3.one/', '/waaw.to/')
-
-                    servidor = servertools.get_server_from_url(url)
-
-                    if servertools.is_server_available(servidor):
-                        if not servertools.is_server_enabled(servidor): continue
-                    else:
-                        if not config.get_setting('developer_mode', default=False): continue
-
-                    other = ''
-                    if servidor == 'various': other = servertools.corregir_other(url)
-                    elif servidor == 'zures': other = servertools.corregir_zures(url)
-
-                    itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, url = url,
-                                          language = lang, other = other ))
-
-                continue
-
-            other = ''
-            if srv == 'various': other = servertools.corregir_other(srv)
-            elif srv == 'zures': other = servertools.corregir_zures(srv)
-
-            elif srv == 'player':
-                srv = ''
-                other = 'Player'
-
+        if servertools.is_server_available(servidor):
+            if not servertools.is_server_enabled(servidor): continue
             else:
-                srv = servertools.corregir_servidor(srv)
+               if not config.get_setting('developer_mode', default=False): continue
 
-            itemlist.append(Item(channel = item.channel, action = 'play', server = srv, title = '', url=url,
-                                 language=IDIOMAS.get(lang,lang), other=other ))
+        other = ''
+        if servidor == 'various': other = servertools.corregir_other(url)
+        elif servidor == 'zures': other = servertools.corregir_zures(url)
+
+        itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, url = url,
+                              language = lang, other = other ))
 
     if not itemlist:
         if not ses == 0:
             platformtools.dialog_notification(config.__addon_name, '[COLOR tan][B]Sin enlaces Soportados[/B][/COLOR]')
             return
-
-    return itemlist
-
-
-def play(item):
-    logger.info()
-    itemlist = []
-
-    item.url = item.url.replace('&amp;#038;', '&').replace('&#038;', '&').replace('&amp;', '&')
-
-    url_play = item.url
-
-    data = do_downloadpage(item.url)
-
-    new_url = scrapertools.find_single_match(data, '<div class="Video">.*?src="(.*?)"')
-
-    if new_url:
-        new_url = new_url.replace('/player.cuevana.ac/', '/waaw.to/').replace('/player.cuevana3.one/', '/waaw.to/')
-
-        url_play = new_url
-
-    if url_play:
-        if '/powvideo.' in url_play or '/streamplay.' in url_play:
-            return 'Servidor [COLOR goldenrod]No Soportado[/COLOR]'
-
-        servidor = servertools.get_server_from_url(url_play)
-
-        url_play = servertools.normalize_url(servidor, url_play)
-
-        if servidor == 'directo':
-            new_server = servertools.corregir_other(url_play).lower()
-            if new_server.startswith("http"):
-                if not config.get_setting('developer_mode', default=False): return itemlist
-            servidor = new_server
-
-        itemlist.append(item.clone(url = url_play, server = servidor))
 
     return itemlist
 

@@ -33,7 +33,7 @@ def import_libs(module):
     addon_xml = filetools.read(filetools.join(path, "addon.xml"))
 
     if addon_xml:
-        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\/]+\/>)')
+        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\\/]+\\/>)')
         require_addons = list(filter(lambda x: not 'xbmc.python' in x and 'optional="true"' not in x, require_addons))
 
         for addon in require_addons:
@@ -110,6 +110,7 @@ def get_video_url(page_url, url_referer=''):
 
         if 'resolveurl.resolver.ResolverError:' in traceback.format_exc():
             trace = traceback.format_exc()
+
             if 'File Removed' in trace or 'File Not Found' in trace or 'The requested video was not found' in trace or 'File deleted' in trace or 'No video found' in trace or 'No playable video found' in trace or 'Video cannot be located' in trace or 'file does not exist' in trace or 'Video not found' in trace:
                 return 'Archivo inexistente ó eliminado'
 
@@ -142,5 +143,11 @@ def get_video_url(page_url, url_referer=''):
 
         elif '<urlopen error' in traceback.format_exc():
             return 'No se puede establecer la conexión'
+
+        elif 'socket.timeout' in traceback.format_exc():
+            return 'Tiempo Máximo de Acceso Excedido'
+
+        elif 'TimeoutError' in traceback.format_exc():
+            return 'Tiempo Máximo de Acceso Excedido'
 
         return 'Sin Respuesta ResolveUrl'

@@ -18,6 +18,15 @@ def do_downloadpage(url, post=None, headers=None):
         url = url.replace(ant, host)
 
     data = httptools.downloadpage(url, post=post, headers=headers).data
+
+    if not data:
+        if not '/?s=' in url:
+            if config.get_setting('channels_re_charges', default=True): platformtools.dialog_notification('CineMatteFlix', '[COLOR cyan]Re-Intentando acceso[/COLOR]')
+
+            timeout = config.get_setting('channels_repeat', default=30)
+
+            data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
+
     return data
 
 
@@ -40,6 +49,8 @@ def mainlist_pelis(item):
     itemlist.append(item.clone( title = 'Obras maestras', action = 'list_all', url = host + 'tag/cinematte-obras-maestras/', text_color = 'moccasin' ))
 
     itemlist.append(item.clone( title = 'Cine de culto', action = 'list_all', url = host + 'tag/cinematte-culto/' ))
+
+    itemlist.append(item.clone( title = 'Imprescindibles', action = 'list_all', url = host + 'category/peliculas-imprescindibles/' ))
 
     itemlist.append(item.clone( title = 'Los 80', action = 'list_all', url = host + 'tag/cinematte-80/' ))
 

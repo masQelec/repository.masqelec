@@ -33,7 +33,7 @@ def import_libs(module):
     addon_xml = filetools.read(filetools.join(path, "addon.xml"))
 
     if addon_xml:
-        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\/]+\/>)')
+        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\\/]+\\/>)')
         require_addons = list(filter(lambda x: not 'xbmc.python' in x and 'optional="true"' not in x, require_addons))
 
         for addon in require_addons:
@@ -54,6 +54,8 @@ def get_video_url(page_url, url_referer=''):
     video_urls = []
 
     ini_page_url = page_url
+
+    page_url = page_url.replace('/geo.dailymotion.com/player.html?video=', '/www.dailymotion.com/player/metadata/video/')
 
     page_url = page_url.replace('dailymotion.com/embed/video/', 'dailymotion.com/player/metadata/video/')
 

@@ -35,7 +35,7 @@ def import_libs(module):
     addon_xml = filetools.read(filetools.join(path, "addon.xml"))
 
     if addon_xml:
-        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\/]+\/>)')
+        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\\/]+\\/>)')
         require_addons = list(filter(lambda x: not 'xbmc.python' in x and 'optional="true"' not in x, require_addons))
 
         for addon in require_addons:
@@ -59,11 +59,17 @@ def get_video_url(page_url, url_referer=''):
 
     if not '/kory.' in page_url:
         if url_referer: ini_page_url = url_referer
+    else:
+        page_url = page_url.replace('/api/v1/video?id=', '/#')
+
+        ini_page_url = page_url
 
     resp = httptools.downloadpage(page_url)
 
-    if resp.code == 404:
+    if str(resp.code) == '404':
         return 'Archivo inexistente ó eliminado'
+    elif str(resp.code) == '502':
+        return 'CloudFlare Protection'
 
     data = resp.data
 

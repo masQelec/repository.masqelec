@@ -821,6 +821,9 @@ def play(item):
         elif '/acortalink.' in url:
            return 'Tiene [COLOR plum]Acortador[/COLOR] del enlace'
 
+        elif url == 'https://la.movie/embed.html?v=1':
+            return 'Contenido [COLOR goldenrod]Aún No Disponible[/COLOR]'
+
         if servidor == 'directo':
             new_server = servertools.corregir_other(url).lower()
             if new_server.startswith("http"):

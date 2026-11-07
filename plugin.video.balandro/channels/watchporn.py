@@ -33,14 +33,14 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Buscar vídeo ...', action = 'search', search_type = 'movie', search_video = 'adult', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host  + 'search/?sort_by=post_date&from_videos=1' ))
+    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host + 'search/?sort_by=post_date&from_videos=1' ))
 
-    itemlist.append(item.clone( title = 'Más populares', action = 'list_all', url = host  + 'search/?sort_by=most_commented&from_videos=1' ))
-    itemlist.append(item.clone( title = 'Más valorados', action = 'list_all', url = host  + 'search/?sort_by=rating_month&from_videos=1' ))
-    itemlist.append(item.clone( title = 'Más vistos', action = 'list_all', url = host  + 'search/?sort_by=video_viewed_month&from_videos=1' ))
-    itemlist.append(item.clone( title = 'Más candentes', action = 'list_all', url = host  + 'search/?sort_by=most_commented&from_videos=1' ))
+    itemlist.append(item.clone( title = 'Más populares', action = 'list_all', url = host + 'search/?sort_by=most_commented&from_videos=1' ))
+    itemlist.append(item.clone( title = 'Más valorados', action = 'list_all', url = host + 'search/?sort_by=rating_month&from_videos=1' ))
+    itemlist.append(item.clone( title = 'Más vistos', action = 'list_all', url = host + 'search/?sort_by=video_viewed_month&from_videos=1' ))
+    itemlist.append(item.clone( title = 'Más candentes', action = 'list_all', url = host + 'search/?sort_by=most_commented&from_videos=1' ))
 
-    itemlist.append(item.clone( title = 'Long play', action = 'list_all', url = host  + 'search/?sort_by=duration&from_videos=1' ))
+    itemlist.append(item.clone( title = 'Long play', action = 'list_all', url = host + 'search/?sort_by=duration&from_videos=1' ))
 
     itemlist.append(item.clone( title = 'Por canal', action = 'listas', url = host + 'categories/?sort_by=total_videos&from=1' ))
 
@@ -58,29 +58,34 @@ def list_all(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, 'id="list_videos_videos_list_search_result_items">(.*?)<div class="partners">')
-    if not bloque: bloque = scrapertools.find_single_match(data, 'id="list_videos_common_videos_list_items">(.*?)<div class="partners">')
+    matches = scrapertools.find_multiple_matches(data, '<a class="wp-card__link"(.*?)</a>')
 
-    patron = '<div class="thumb item.*?<a href="(.*?)".*?title="(.*?)".*?data-original="(.*?)"(.*?)</span></a>'
+    for match in matches:
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
 
-    matches = scrapertools.find_multiple_matches(bloque, patron)
+        title = scrapertools.find_single_match(match, 'title="(.*?)"')
 
-    for url, title, thumb, resto in matches:
-        duration = scrapertools.find_single_match(resto, '<span class="thumb__info-item">(.*?)</span>').strip()
+        if not url or not title: continue
 
-        titulo = "[COLOR tan]%s[/COLOR] %s" % (duration, title)
+        thumb = scrapertools.find_single_match(match, 'src="(.*?)"')
 
-        _hd = False
+        if not 'http' in thumb: thumb = scrapertools.find_single_match(match, 'data-original="(.*?)"')
 
-        if '<span class="is-hd' in resto: _hd = True
+        thumb = thumb.replace('/336x189/', '/320x180/')
 
-        itemlist.append(item.clone( action = 'findvideos', url = url, title = titulo, thumbnail = thumb, _hd = _hd,
+        time = scrapertools.find_single_match(match, '<span class="wp-dur">(.*?)</span>')
+
+        titulo = title
+
+        if time: titulo = "[COLOR tan]%s[/COLOR] %s" % (time, title)       
+
+        itemlist.append(item.clone( action = 'findvideos', url = url, title = titulo, thumbnail = thumb,
                                     contentType = 'movie', contentTitle = title, contentExtra='adults' ))
 
     if itemlist:
         bloque = scrapertools.find_single_match(data, '<div class="pagination"(.*?)</ul>')
 
-        next_page = scrapertools.find_single_match(bloque, '<li class="page-current">.*?</li>.*?href="(.*?)"')
+        next_page = scrapertools.find_single_match(bloque, '<span aria-current="page">.*?href="(.*?)"')
 
         ant_page = ''
         sig_page = ''
@@ -151,10 +156,10 @@ def listas(item):
     elif '/categories/' in item.url: text_color = 'violet'
     else: text_color = 'orange'
 
-    bloque = scrapertools.find_single_match(data, 'id="list_categories_categories_list_items">(.*?)</html>')
-    if not bloque: bloque = scrapertools.find_single_match(data, 'id="list_models_models_list_items">(.*?)</html>')
+    bloque = scrapertools.find_single_match(data, 'id="list_categories_categories_list_items">(.*?)</section>')
+    if not bloque: bloque = scrapertools.find_single_match(data, 'id="list_models_models_list_items">(.*?)</section>')
 
-    if '/tags' in item.url: bloque = scrapertools.find_single_match(data, '<ul class="item">(.*?)</html>')
+    if '/tags' in item.url: bloque = scrapertools.find_single_match(data, '<ul class="item">(.*?)</section>')
 
     patron = '<a class="item thumb.*?href="(.*?)".*?title="(.*?)".*?src="(.*?)"'
 
@@ -196,8 +201,6 @@ def listas(item):
 
         if sig_page:
             if '/models/' in item.url:
-                # ~ next_page = scrapertools.find_single_match(item.url, '(.*?)/models/')
-
                 next_page = '/models/?sort_by=total_videos&from=' + str(sig_page)
 
         if next_page:

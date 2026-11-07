@@ -10,9 +10,6 @@ from core import httptools, scrapertools, servertools
 host = 'https://watchpornfree.info/'
 
 
-perpage = 50
-
-
 def do_downloadpage(url, post=None, headers=None):
     timeout = None
     if host in url: timeout = config.get_setting('channels_repeat', default=30)
@@ -24,7 +21,7 @@ def do_downloadpage(url, post=None, headers=None):
 
     if not data:
         if url.startswith(host):
-            if not '?s' in url:
+            if not '/?s' in url:
                 if config.get_setting('channels_re_charges', default=True): platformtools.dialog_notification('WatchPornFree', '[COLOR cyan]Re-Intentanto acceso[/COLOR]')
 
                 timeout = config.get_setting('channels_repeat', default=30)
@@ -51,53 +48,65 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Buscar vídeo ...', action = 'search', search_type = 'movie', search_video = 'adult', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host + 'xxxscenes/' ))
+    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host ))
 
-    itemlist.append(item.clone( title = 'Parodias', action = 'list_all', url = host + 'category/parodies/', text_color = 'pink' ))
+    itemlist.append(item.clone( title = 'Más populares', action = 'list_all', url = host + 'most-popular' ))
 
-    itemlist.append(item.clone( title = 'Películas', action = 'pelis', text_color = 'deepskyblue' ))
+    itemlist.append(item.clone( title = 'Más valorados', action = 'list_all', url = host + 'best-hd-porn' ))
 
-    itemlist.append(item.clone( title = 'Por canal', action = 'categorias', url = host, group = 'estudios' ))
-    itemlist.append(item.clone( title = 'Por categoría', action = 'categorias', url = host, group = 'categorias'))
+    itemlist.append(item.clone( title = 'Películas', action = 'list_all', url = host + 'full-hd-movies', text_color = 'deepskyblue' ))
 
-    itemlist.append(item.clone( title = 'Por año', action = 'anios', url = host))
+    itemlist.append(item.clone( title = 'Por estudio', url = host + 'porn-studios',action = 'estudios' ))
 
-    return itemlist
+    itemlist.append(item.clone( title = 'Por estrella', url = host + 'porn-stars', action = 'pornstars' ))
 
-
-def pelis(item):
-    logger.info()
-    itemlist = []
-
-    itemlist.append(item.clone( title = 'Películas catálogo', action = 'list_all', url = host + 'category/porn-movies' ))
-    itemlist.append(item.clone( title = 'Películas más vistas', action = 'list_all', url = host + '?v_sortby=views' ))
-    itemlist.append(item.clone( title = 'Películas más valoradas', action = 'list_all', url = host + '?r_sortby=highest_rated' ))
+    itemlist.append(item.clone( title = 'Por año', action = 'anios' ))
 
     return itemlist
 
 
-def categorias(item):
+def estudios(item):
     logger.info()
     itemlist = []
 
     data = do_downloadpage(item.url)
-    data = re.sub(r'\n|\r|\t|&nbsp;|<br>', '', data)
+    data = re.sub(r'\n|\r|\t|&nbsp;|<br>|\s{2,}', '', data)
 
-    if item.group == 'estudios': text_color = 'violet'
-    else: text_color = 'moccasin'
+    matches = re.compile('<a class="tcard".*?href="(.*?)".*?src="(.*?)".*?alt="(.*?)"', re.DOTALL).findall(data)
 
-    if item.group == 'estudios':
-        data = scrapertools.find_single_match(data, 'Studios</a>(.*?)</ul>')
-    else:
-        data = scrapertools.find_single_match(data, '>Categories</div>(.*?)</ul>')
+    for url, thumb, title in matches:
+        title = title.replace('&amp;', '&').replace('#038;', '').strip()
 
-    matches = re.compile('href="([^"]+)".*?>([^"]+)</a></li>', re.DOTALL).findall(data)
+        itemlist.append(item.clone (action='list_all', title=title, url=url, thumbnail=thumb, text_color='moccasin' ))
 
-    for url, title in matches:
-        itemlist.append(item.clone (action='list_all', title=title, url=url, text_color=text_color ))
+    if itemlist:
+        next_page = scrapertools.find_single_match(data, 'class="page-numbers current">.*?href="(.*?)"')
 
-    if item.group == 'estudios':
-        return sorted(itemlist, key=lambda x: x.title)
+        if next_page:
+            if '?pg=' in next_page:
+                itemlist.append(item.clone (action='estudios', title='Siguientes ...', url=next_page, text_color = 'coral') )
+
+    return itemlist
+
+
+def pornstars(item):
+    logger.info()
+    itemlist = []
+
+    data = do_downloadpage(item.url)
+    data = re.sub(r'\n|\r|\t|&nbsp;|<br>|\s{2,}', '', data)
+
+    matches = re.compile('<a class="tcard".*?href="(.*?)".*?src="(.*?)".*?alt="(.*?)"', re.DOTALL).findall(data)
+
+    for url, thumb, title in matches:
+        itemlist.append(item.clone (action='list_all', title=title, url=url, thumbnail=thumb, text_color='orange' ))
+
+    if itemlist:
+        next_page = scrapertools.find_single_match(data, 'class="page-numbers current">.*?href="(.*?)"')
+
+        if next_page:
+            if '?pg=' in next_page:
+                itemlist.append(item.clone (action='pornstars', title='Siguientes ...', url=next_page, text_color = 'coral') )
 
     return itemlist
 
@@ -124,35 +133,37 @@ def list_all(item):
     if not item.page: item.page = 0
 
     data = do_downloadpage(item.url)
-    data = re.sub(r'\n|\r|\t|&nbsp;|<br>', '', data)
+    data = re.sub(r'\n|\r|\t|&nbsp;|<br>|\s{2,}', '', data)
 
-    patron = '<article.*?<a href="(.*?)".*?src="(.*?)".*?<div class="Title">(.*?)</div>.*?</article>'
+    matches = re.compile('<article(.*?)</article>', re.DOTALL).findall(data)
 
-    matches = re.compile(patron,re.DOTALL).findall(data)
+    for match in matches:
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
 
-    num_matches = len(matches)
+        title = scrapertools.find_single_match(match, 'alt="(.*?)"')
 
-    for url, thumb, title in matches[item.page * perpage:]:
+        if not url or not title: continue
+
+        title = title.replace('Watch', '').replace('Porn Online Free', '').strip()
+
         title = title.replace('&amp;', '').strip()
 
-        itemlist.append(item.clone (action='findvideos', title=title, url=url, thumbnail=thumb, contentType = 'movie', contentTitle = title, contentExtra='adults') )
+        thumb = scrapertools.find_single_match(match, 'src="(.*?)"')
 
-        if len(itemlist) >= perpage: break
+        titulo = title
+
+        time = scrapertools.find_single_match(match, '<span class="card__dur">(.*?)</span>').strip()
+
+        if time: titulo = "[COLOR tan]%s[/COLOR] %s" % (time, title)
+
+        itemlist.append(item.clone (action='findvideos', title=titulo, url=url, thumbnail=thumb, contentType = 'movie', contentTitle = title, contentExtra='adults') )
 
     if itemlist:
-        buscar_next = True
-        if num_matches > perpage:
-            hasta = (item.page * perpage) + perpage
-            if hasta < num_matches:
-                itemlist.append(item.clone( title='Siguientes ...', page=item.page + 1, action='list_all', text_color='coral' ))
-                buscar_next = False
+        next_page = scrapertools.find_single_match(data, '"Pagination".*?class="page-numbers current">.*?href="(.*?)"')
 
-        if buscar_next:
-            next_page = scrapertools.find_single_match(data,'<a class="next page-numbers" href="([^"]+)">Next')
-
-            if next_page:
-                if '/page/' in next_page:
-                    itemlist.append(item.clone (action='list_all', title='Siguientes ...', url=next_page, page= 0, text_color = 'coral') )
+        if next_page:
+            if '/page/' in next_page:
+                itemlist.append(item.clone (action='list_all', title='Siguientes ...', url=next_page, text_color = 'coral') )
 
     return itemlist
 
@@ -171,16 +182,25 @@ def findvideos(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|&nbsp;|<br>|\s{2,}', '', data)
 
-    bloque = scrapertools.find_single_match(data, '>Watch Online<(.*?)</div></div></div>')
+    bloque = scrapertools.find_single_match(data, 'data-servers="(.*?)</div></div></div>')
 
-    matches = re.compile('href="(.*?)"', re.DOTALL).findall(bloque)
+    matches = scrapertools.find_multiple_matches(bloque, '&quot;u&quot;:&quot;(.*?)&quot;')
 
     ses = 0
 
     for url in matches:
         ses += 1
 
-        if 'vev.io' in url: continue
+        if 'link=' in url: url = scrapertools.find_single_match(url, 'link=(.*?)$')
+
+        if not url: continue
+
+        url = url.replace('\\/', '/')
+
+        if '/?s=' in url: continue
+
+        elif '/playmate.' in url: continue
+        elif 'vev.io' in url: continue
         elif '/rapidgator.' in url: continue
         elif '/uploaded.' in url: continue
         elif '/nitro.' in url: continue
@@ -193,6 +213,8 @@ def findvideos(item):
         elif '/frdl.' in url: continue
         elif '/hitfile.' in url: continue
 
+        url = url.replace('/filemoon.sx/download/', '/filemoon.sx/d/')
+
         servidor = servertools.get_server_from_url(url)
 
         other = ''
@@ -202,43 +224,6 @@ def findvideos(item):
 
         itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url,
                               language = 'Vo', other = other ))
-
-    # ~  Download
-    if '>Download<' in data:
-        bloque = scrapertools.find_single_match(data, '>Download<(.*?)</div></div></div>')
-
-        matches = re.compile('href="(.*?)"', re.DOTALL).findall(bloque)
-
-        for url in matches:
-            ses += 1
-
-            if '/rapidgator.' in url: continue
-            elif '/uploaded.' in url: continue
-            elif '/nitro.' in url: continue
-            elif '/ddownload.' in url: continue
-            elif '/nitroflare.' in url: continue
-            elif '/katfile.' in url: continue
-            elif '/fikper.' in url: continue
-            elif '/turbobit.' in url: continue
-
-            elif '/frdl.' in url: continue
-            elif '/hitfile.' in url: continue
-
-            if '/drivevideo.' in url:
-                if 'link=' in url: url = scrapertools.find_single_match(url, '.*?link=(.*?)$')
-
-            if url:
-                url = url.replace('//filemoon.sx/download/', '//filemoon.sx/d/')
-
-                servidor = servertools.get_server_from_url(url)
-
-                other = 'D'
-
-                if servidor == 'various': other = servertools.corregir_other(url)
-                elif servidor == 'zures': other = servertools.corregir_zures(url)
-
-                itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url,
-                                      language = 'Vo', other = other ))
 
     if not itemlist:
         if not ses == 0:

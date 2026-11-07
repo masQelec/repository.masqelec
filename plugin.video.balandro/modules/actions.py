@@ -83,6 +83,15 @@ def comprobar_nuevos_episodios(item):
     trackingtools.check_and_scrap_new_episodes()
 
 
+def check_last_chrome():
+    logger.info()
+
+    ver_stable_chrome = config.get_setting("ver_stable_chrome", default=True)
+
+    if ver_stable_chrome:
+        last_chrome = config.get_setting('chrome_last_version')
+
+
 def check_addon_updates(item):
     logger.info()
 
@@ -118,6 +127,44 @@ def manto_yourlist(item):
     if platformtools.dialog_yesno(config.__addon_name, '[COLOR red][B]¿ Confirma Eliminar el fichero Lista-proxies.txt ?[/B][/COLOR]'):
         filetools.remove(path)
         platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Fichero Lista-proxies.txt eliminado[/B][/COLOR]' % color_infor)
+
+
+def sel_yourlist(item):
+    logger.info()
+
+    proxies_lists = []
+
+    path_files_proxies = os.path.join(config.get_runtime_path(), 'resources/proxies')
+
+    existe = filetools.exists(path_files_proxies)
+    if not existe:
+       platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Sin Listas de Proxies[/B][/COLOR]' % color_adver)
+       return
+
+    proxies_lists = os.listdir(path_files_proxies)
+
+    if not proxies_lists:
+        platformtools.dialog_ok(config.__addon_name, '[B][COLOR %s]No hay Ningún Fichero de Proxies Personalizado.[/B][/COLOR]' % color_alert)
+        return
+
+    ret = platformtools.dialog_select('Listas Personalizadas de Proxies', proxies_lists)
+
+    if ret == -1: return
+
+    seleccionado = proxies_lists[ret]
+
+    path = os.path.join(config.get_data_path(), 'Lista-proxies.txt')
+
+    if platformtools.dialog_yesno(config.__addon_name, '[COLOR cyan][B]¿ Desea Guardar una copia del fichero [COLOR yellow]' + seleccionado + '[COLOR cyan] en la carpeta por defecto [COLOR chocolate].../addon_data.../plugin.video.balandro[/B][/COLOR] ?'): 
+        origen = filetools.join(path_files_proxies, seleccionado)
+        destino = path
+
+        if not filetools.copy(origen, destino, silent=False):
+            platformtools.dialog_ok(config.__addon_name + ' - Lista-proxies.txt', '[COLOR red][B]Error, no se ha podido copiar el fichero[/B][/COLOR]', origen, destino)
+        else:
+            platformtools.dialog_notification('Fichero copiado', destino)
+
+        config.set_setting('proxies_list_use', seleccionado)
 
 
 def manto_last_fix(item):
@@ -484,7 +531,6 @@ def manto_params(item):
 
         config.set_setting('channel_divxtotal_dominio', '')
         config.set_setting('channel_dontorrents_dominio', '')
-        config.set_setting('channel_dontorrentsin_dominio', '')
 
         config.set_setting('channel_elifilms_dominio', '')
         config.set_setting('channel_elitetorrent_dominio', '')
@@ -510,8 +556,9 @@ def manto_params(item):
         config.set_setting('channel_pelispanda_dominio', '')
         config.set_setting('channel_pelisplushdlat_dominio', '')
         config.set_setting('channel_pelisplushdnz_dominio', '')
-
         config.set_setting('channel_poseidonhd2_dominio', '')
+
+        config.set_setting('channel_repelishd_dominio', '')
 
         config.set_setting('channel_serieskao_dominio', '')
         config.set_setting('channel_seriespapayato_dominio', '')
@@ -589,7 +636,9 @@ def manto_params(item):
         config.set_setting('channels_repeat', '30')
         config.set_setting('servers_waiting', '6')
 
-        config.set_setting('chrome_last_version', '153.0.8010.12')  # ~ 28/8/26
+        last_chrome = config.get_setting('chrome_last_version')
+
+        if last_chrome: config.set_setting('chrome_last_version', last_chrome)
 
         config.set_setting('debug', '0')
 
@@ -649,6 +698,8 @@ def manto_textos(item):
         config.set_setting('search_last_torrent', '')
         config.set_setting('search_last_dorama', '')
         config.set_setting('search_last_anime', '')
+
+        config.set_setting('proxies_list_use', '')
 
         platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Texos restablecidos[/B][/COLOR]' % color_infor)
 
@@ -1636,6 +1687,9 @@ def resumen_fix(item):
         except: pass
 
     if txt:
+        num_version = scrapertools.find_single_match(txt, '"addon_version": "(.*?)"')
+        num_fix = scrapertools.find_single_match(txt, '"fix_version":(.*?),').strip()
+
         tot_txt = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', txt)
 
         blk_channels = scrapertools.find_single_match(tot_txt, '"channels":(.*?)]')
@@ -1657,12 +1711,12 @@ def resumen_fix(item):
                 datos = channeltools.get_channel_parameters(channel)
 
                 if not datos['active']:
-                    txt = '  [COLOR red][B]Desactivado[/B][/COLOR]'
+                    txt = '[B]  [COLOR red]Desactivado[/B][/COLOR]'
 
                     if 'temporary' in datos['clusters']:
-                        txt += ' [COLOR yellow][B]Temporalmente[/B][/COLOR]'
+                        txt += '[B] [COLOR yellow]Temporalmente[/B][/COLOR]'
 
-                res += '  [COLOR cyan][B]' + datos['name'] + '[/B][/COLOR]' + txt + '[CR]'
+                res += '[COLOR cyan][B]  ' + datos['name'] + '[/B][/COLOR]' + txt + '[CR]'
 
             res += '[CR]'
 
@@ -1688,15 +1742,15 @@ def resumen_fix(item):
                 dict_server = jsontools.load(data)
 
                 if dict_server['active'] == False:
-                    txt = '  [COLOR red][B]Desactivado[/B][/COLOR]'
+                    txt = '[B]  [COLOR red]Desactivado[/B][/COLOR]'
 
-                res += '  [COLOR cyan][B]' + dict_server['name'] + '[/B][/COLOR]' + txt + '[CR]'
+                res += '[COLOR cyan][B]  ' + dict_server['name'] + '[/B][/COLOR]' + txt + '[CR]'
 
         if not blk_channels and not blk_servers:
             platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]No hay Resumen del Fix[/COLOR][/B]' % color_infor)
             return
 
-        platformtools.dialog_textviewer('Resumen Fix Instalado', res)
+        platformtools.dialog_textviewer('Resumen Fix Instalado ' + str(num_version) + '-Fix' + str(num_fix), res)
 
 
 def opciones_animeonline(item):
@@ -1733,10 +1787,6 @@ def opciones_divxtotal(item):
 
 def opciones_dontorrents(item):
     item.from_channel = 'dontorrents'
-    opciones_domains_common(item)
-
-def opciones_dontorrentsin(item):
-    item.from_channel = 'dontorrentsin'
     opciones_domains_common(item)
 
 def opciones_elifilms(item):
@@ -1805,6 +1855,10 @@ def opciones_pelisplushdnz(item):
 
 def opciones_poseidonhd2(item):
     item.from_channel = 'poseidonhd2'
+    opciones_domains_common(item)
+
+def opciones_repelishd(item):
+    item.from_channel = 'repelishd'
     opciones_domains_common(item)
 
 def opciones_serieskao(item):
@@ -1895,8 +1949,6 @@ def opciones_domains_common(item):
 
             elif item.from_channel == 'dontorrents': domains.manto_domain_dontorrents(item)
 
-            elif item.from_channel == 'dontorrentsin': domains.manto_domain_dontorrentsin(item)
-
             elif item.from_channel == 'elifilms': domains.manto_domain_elifilms(item)
 
             elif item.from_channel == 'elitetorrent': domains.manto_domain_elitetorrent(item)
@@ -1931,6 +1983,8 @@ def opciones_domains_common(item):
 
             elif item.from_channel == 'poseidonhd2': domains.manto_domain_poseidonhd2(item)
 
+            elif item.from_channel == 'repelishd': domains.manto_domain_repelishd(item)
+
             elif item.from_channel == 'serieskao': domains.manto_domain_serieskao(item)
 
             elif item.from_channel == 'seriespapayato': domains.manto_domain_seriespapayato(item)
@@ -1960,8 +2014,6 @@ def opciones_domains_common(item):
             elif item.from_channel == 'divxtotal': domains.test_domain_divxtotal(item)
 
             elif item.from_channel == 'dontorrents': domains.test_domain_dontorrents(item)
-
-            elif item.from_channel == 'dontorrentsin': domains.test_domain_dontorrentsin(item)
 
             elif item.from_channel == 'elifilms': domains.test_domain_elifilms(item)
 
@@ -1996,6 +2048,8 @@ def opciones_domains_common(item):
             elif item.from_channel == 'pelisplushdnz': domains.test_domain_pelisplushdnz(item)
 
             elif item.from_channel == 'poseidonhd2': domains.test_domain_poseidonhd2(item)
+
+            elif item.from_channel == 'repelishd': domains.test_domain_repelishd(item)
 
             elif item.from_channel == 'serieskao': domains.test_domain_serieskao(item)
 
@@ -2046,3 +2100,4 @@ def quitar_autoplay_one_link(item):
 
     if platformtools.dialog_yesno(config.__addon_name, '[COLOR red][B]¿ Confirma Quitar el Auto Play [/B][/COLOR]Si solo hay [COLOR gold][B]Un enlace[/B][/COLOR] para reproducir ?'):
         config.set_setting('autoplay_one_link', False)
+

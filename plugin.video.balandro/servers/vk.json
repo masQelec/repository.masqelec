@@ -9,6 +9,10 @@
     "ignore_urls": ["https://vk.com/video"],
     "patterns": [
       {
+        "pattern": "(https://vkvideo.ru/video_ext.php\\?oid=[0-9-]+&id=[0-9]+)",
+        "url": "\\1"
+      },
+      {
         "pattern": "/video_ext.php\\?oid=(\\d+)&id=(\\d+)",
         "url": "https://vk.com/video\\1\\2"
       },

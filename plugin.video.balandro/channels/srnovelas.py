@@ -350,14 +350,13 @@ def episodios(item):
 
         if config.get_setting('channels_charges', default=True):
             item.perpage = sum_parts
-            if sum_parts >= 100:
+            if sum_parts > 50:
                 platformtools.dialog_notification('SrNovelas', '[COLOR cyan]Cargando ' + str(sum_parts) + ' elementos[/COLOR]')
         elif tvdb_id:
             if sum_parts > 50:
                 platformtools.dialog_notification('SrNovelas', '[COLOR cyan]Cargando Todos los elementos[/COLOR]')
                 item.perpage = sum_parts
         else:
-
             item.perpage = sum_parts
 
             if sum_parts >= 1000:

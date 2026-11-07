@@ -32,7 +32,7 @@ def import_libs(module):
     addon_xml = filetools.read(filetools.join(path, "addon.xml"))
 
     if addon_xml:
-        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\/]+\/>)')
+        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\\/]+\\/>)')
         require_addons = list(filter(lambda x: not 'xbmc.python' in x and 'optional="true"' not in x, require_addons))
 
         for addon in require_addons:
@@ -73,7 +73,7 @@ def get_video_url(page_url, url_referer=''):
     elif 'dropload' in page_url:
           txt_server = 'Dropload'
 
-          page_url = page_url.replace('/dropload.tv/', '/dropload.io/')
+          page_url = page_url.replace('/dropload.co/', '/dr0pstream.com/')
 
           page_url = page_url.replace('/embed-', '/')
 
@@ -112,20 +112,19 @@ def get_video_url(page_url, url_referer=''):
                   page_url = page_url.replace('/goodstream.one/embed-', '/goodstream.uno/video/embed/')
 
                   page_url = page_url.replace('.html', '')
- 
+
               if not '/video/embed/' in page_url:
                   page_url = page_url.replace('/goodstream.uno/', '/goodstream.uno/video/embed/')
                   page_url = page_url.replace('/goodstream.one/', '/goodstream.uno/video/embed/')
 
                   page_url = page_url.replace('.html', '')
 
-    elif 'filemoon' in page_url or 'fmoonembed' in page_url or 'embedmoon' in page_url or 'moonjscdn' in page_url or 'l1afav' in page_url or 'byseqekaho' in page_url or 'bysedikamoum' in page_url or 'bysevepoin' in page_url or 'byseraguci' in page_url or 'bysewihe' in page_url or 'bysejikuar' in page_url or 'embedplaybyse' in page_url or 'bysekoze' in page_url or 'byse' in page_url:
-          # ~ 19/1/26  Anulado en ResolveUrl
-          # ~ txt_server = 'Filemoon'
-
+    elif 'filemoon' in page_url or 'filemooon' in page_url or 'fmoonembed' in page_url or 'embedmoon' in page_url or 'moonjscdn' in page_url or 'l1afav' in page_url or 'byseqekaho' in page_url or 'bysedikamoum' in page_url or 'bysevepoin' in page_url or 'byseraguci' in page_url or 'bysewihe' in page_url or 'bysejikuar' in page_url or 'embedplaybyse' in page_url or 'bysekoze' in page_url or 'byse' in page_url:
           txt_server = 'Byse'
 
-          page_url = page_url.replace('/filemoon.to/', '/filemoon.sx/').replace('/filemoon.in/', '/filemoon.sx/').replace('/filemoon.nl/', '/filemoon.sx/').replace('/filemoon.wf/', '/filemoon.sx/').replace('/filemoon.eu/', '/filemoon.sx/').replace('/filemoon.art/', '/filemoon.sx/').replace('/filemoon.link/', '/filemoon.sx/').replace('/filemoon.top/', '/filemoon.sx/').replace('/filemoon.lat/', '/filemoon.sx/').replace('/filemoon.org/', '/filemoon.sx/').replace('/filemoon.online/', '/filemoon.sx/')
+          if '/filemoon.org/' in page_url: txt_server = 'Filemoon'
+
+          page_url = page_url.replace('/filemoon.to/', '/filemoon.sx/').replace('/filemoon.in/', '/filemoon.sx/').replace('/filemoon.nl/', '/filemoon.sx/').replace('/filemoon.wf/', '/filemoon.sx/').replace('/filemoon.eu/', '/filemoon.sx/').replace('/filemoon.art/', '/filemoon.sx/').replace('/filemoon.link/', '/filemoon.sx/').replace('/filemoon.top/', '/filemoon.sx/').replace('/filemoon.lat/', '/filemoon.sx/').replace('/filemoon.online/', '/filemoon.sx/')
 
           page_url = page_url.replace('/fmoonembed.pro/', '/filemoon.sx/').replace('/embedmoon.xyz/', '/filemoon.sx/').replace('/moonjscdn.info/', '/filemoon.sx/').replace('/l1afav.net/', '/filemoon.sx/').replace('/byseqekaho.com/', '/filemoon.sx/')
 
@@ -136,6 +135,10 @@ def get_video_url(page_url, url_referer=''):
           page_url = page_url.replace('/bysesukior.com/', '/filemoon.sx/').replace('/byselapuix.com/', '/filemoon.sx/').replace('/bysezoxexe.com/', '/filemoon.sx/')
 
           page_url = page_url.replace('/embedplaybyse.top/', '/filemoon.sx/').replace('/bysekoze.com/', '/filemoon.sx/')
+
+          if '/byse' in page_url:
+               old_url = scrapertools.find_single_match(page_url, 'https://(.*?)/')
+               page_url = page_url.replace('/' + old_url + '/', '/filemoon.sx/')
 
     elif 'streamhub' in page_url:
           txt_server = 'Streamhub'
@@ -256,12 +259,13 @@ def get_video_url(page_url, url_referer=''):
 
           page_url = page_url.replace('/vidguard.to/', '/vgembed.com/').replace('/vgfplay.com/', '/vgembed.com/').replace('/vgfplay.xyz/', '/vgembed.com/').replace('/vgplayer.xyz/', '/vgembed.com/').replace('/v6embed.xyz/', '/vgembed.com/').replace('/vembed.net/', '/vgembed.com/').replace('/vembed.org/', '/vgembed.com/').replace('/vid-guard.com/', '/vgembed.com/').replace('/embedv.net/', '/vgembed.com/').replace('/bembed.net/', '/vgembed.com/')
 
-    elif 'lulustream' in page_url or 'luluvdo' in page_url or 'luluvid' in page_url or 'streamhihi' in page_url or 'luluvdoo' in page_url or 'lulu' in page_url or 'ponmi' in page_url or 'd00ds.site' in page_url:
+    elif 'lulustream' in page_url or 'luluvdo' in page_url or 'luluvid' in page_url or 'streamhihi' in page_url or 'luluvdoo' in page_url or 'luluvido' in page_url or 'lulu' in page_url or 'ponmi' in page_url or 'd00ds.site' in page_url:
           txt_server = 'Lulustream'
 
           page_url = page_url.replace('/luluvdo.com/', '/lulustream.com/').replace('/luluvid.com/', '/lulustream.com/')
           page_url = page_url.replace('/streamhihi.com/', '/lulustream.com/').replace('/luluvdoo/', '/lulustream.com/')
-          page_url = page_url.replace('/lulu.st/', '/lulustream.com/').replace('/ponmi.sbs/', '/lulustream.com/')
+          page_url = page_url.replace('/luluvido.com/', '/lulustream.com/')
+          page_url = page_url.replace('/lulust.com/', '/lulustream.com/').replace('/ponmi.sbs/', '/lulustream.com/')
           page_url = page_url.replace('/d00ds.site/', '/lulustream.com/')
 
     elif 'turboviplay' in page_url or 'emturbovid' in page_url or 'tuborstb' in page_url or 'stbturbo' in page_url or 'turbovidhls' in page_url:
@@ -314,6 +318,17 @@ def get_video_url(page_url, url_referer=''):
           page_url = page_url.replace('/vidhidepro.com/', '/filelions.to/')
 
     elif txt_server == 'Unknow': return 'Desconocido'
+
+    # ~ BYSE  24/10/2026  Anulado pq ResolveUrl Funciona
+    # ~ if txt_server == 'Byse':
+        # ~ if config.get_setting('servers_time', default=True):
+        # ~     platformtools.dialog_notification('Accediendo a', '[COLOR cyan][B]Filemooon[/B][/COLOR]')
+
+        # ~ videos = byse(page_url)
+
+        # ~ if videos:
+        # ~     if 'non_exist' in str(videos):
+        # ~        return 'Archivo inexistente ó eliminado'
 
     # ~ FILELIONS
     if txt_server == 'Filelions':
@@ -394,6 +409,7 @@ def get_video_url(page_url, url_referer=''):
 
         if 'resolveurl.resolver.ResolverError:' in traceback.format_exc():
             trace = traceback.format_exc()
+
             if 'File Removed' in trace or 'File Not Found' in trace or 'The requested video was not found' in trace or 'File deleted' in trace or 'No video found' in trace or 'No playable video found' in trace or 'Video cannot be located' in trace or 'file does not exist' in trace or 'Video not found' in trace or 'Video removed' in trace or 'Stream not found' in trace:
                 return 'Archivo inexistente ó eliminado'
 
@@ -402,6 +418,9 @@ def get_video_url(page_url, url_referer=''):
 
             elif 'Unable to solve captcha' in trace:
                 return 'Unable Solve Captcha'
+
+            elif '2Captcha API key' in trace:
+                return 'Cloudflare reCAPTCHA'
 
             elif 'Cloudflare challenge' in trace:
                 return 'Cloudflare Challenge Check'
@@ -418,7 +437,43 @@ def get_video_url(page_url, url_referer=''):
         elif '<urlopen error' in traceback.format_exc():
             return 'No se puede establecer la conexión'
 
+        elif 'socket.timeout' in traceback.format_exc():
+            return 'Tiempo Máximo de Acceso Excedido'
+
+        elif 'TimeoutError' in traceback.format_exc():
+            return 'Tiempo Máximo de Acceso Excedido'
+
         return 'Sin Respuesta ' + txt_server
+
+
+def byse(page_url):
+    # ~ 14/9/2026  Acceso a FILEMOOON de pq ResolveUrl tarda mucho en responder
+    videos = []
+
+    if '/filemoon.sx/' in page_url:
+        match = page_url.replace('https://filemoon.sx/', '').replace('e/', '').replace('d/', '').replace('download/', '').replace('/', '')
+    else:
+        old_url = scrapertools.find_single_match(page_url, 'https://(.*?)/')
+        page_url = page_url.replace('/' + old_url + '/', '/filemoon.sx/')
+
+        match = page_url.replace('https://filemoon.sx/', '').replace('e/', '').replace('d/', '').replace('download/', '').replace('/', '')
+
+    if match:
+        playback = 'https://filemooon.link/api/videos/%s/embed/playback' % match
+    else:
+        return videos
+
+    headers = {'Referer': page_url}
+
+    try:
+        data = httptools.downloadpage(playback, headers = headers).data
+    except Exception as e:
+        return videos
+
+    if '"error":' in str(data):
+        return 'non_exist'
+
+    return videos
 
 
 def hexupload(page_url):
@@ -437,7 +492,6 @@ def hexupload(page_url):
 
 def wish(page_url):
     # ~ 7/8/2025  Cambio de Dominio pq falla ResolveUrl
-
     videos = []
 
     _page_url = page_url.replace('/streamwish.to/', '/yuguaab.com/')

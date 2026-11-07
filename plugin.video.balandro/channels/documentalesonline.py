@@ -226,7 +226,7 @@ def findvideos(item):
 
         url = url.replace('/www.youtube-nocookie.com/', '/www.youtube.com/')
 
-        if servidor and servidor != 'directo':
+        if servidor != 'directo':
             itemlist.append(Item( channel = item.channel, action = 'play', title = '', server=servidor, url=url, language = 'Esp', other = other ))
 
     if not itemlist:

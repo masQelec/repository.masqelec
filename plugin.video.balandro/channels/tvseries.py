@@ -5,7 +5,7 @@ from core.item import Item
 from core import httptools, scrapertools, servertools, tmdb
 
 
-# ~ links_genres_series host = 'https://cinedeantes2.weebly.com'
+# ~ links_genres_series 'https://cinedeantes2.weebly.com'
 
 host = 'https://seriestvdeantes'
 
@@ -25,25 +25,29 @@ def mainlist_series(item):
 
     itemlist.append(item.clone( channel='youtubetrailers', action='search', title= '[B][COLOR yellow]Buscar[/COLOR] Youtube[/B] ...', thumbnail=config.get_thumb('youtube'), text_color='darksalmon', search_special = 'youtube', search_type = 'all' ))
 
-    itemlist.append(item.clone( title = 'Series de [COLOR hotpink]Ciencia Ficción[/COLOR]', action = 'menu_series', url = host + '-02.weebly.com' ))
+    itemlist.append(item.clone( title = '[B]Catálogos Series:[/B]', folder=False, text_color='hotpink' ))
 
-    itemlist.append(item.clone( title = 'Series de [COLOR hotpink]Comedias[/COLOR]', action = 'menu_series', url = host + '-05.weebly.com' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Ciencia Ficción[/COLOR]', action = 'menu_series', url = host + '-02.weebly.com' ))
 
-    itemlist.append(item.clone( title = 'Series de [COLOR hotpink]Dibujos Animados[/COLOR]', action = 'menu_series', url = host + '-06.weebly.com' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Comedias[/COLOR]', action = 'menu_series', url = host + '-05.weebly.com' ))
 
-    itemlist.append(item.clone( title = 'Series de [COLOR hotpink]Detectives-Espionaje[/COLOR]', action = 'menu_series', url = host + '-04.weebly.com' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Dibujos Animados[/COLOR]', action = 'menu_series', url = host + '-06.weebly.com' ))
 
-    itemlist.append(item.clone( title = 'Series [COLOR hotpink]Policiacas[/COLOR]', action = 'menu_series', url = host + '-03.weebly.com' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Detectives-Espionaje[/COLOR]', action = 'menu_series', url = host + '-04.weebly.com' ))
 
-    itemlist.append(item.clone( title = 'Series de [COLOR hotpink]TVE, Mini Series y en Vose[/COLOR]', action = 'menu_series', url = host + '-07.weebly.com' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Policiacas[/COLOR]', action = 'menu_series', url = host + '-03.weebly.com' ))
 
-    itemlist.append(item.clone( title = 'Series [COLOR hotpink]Variadas[/COLOR]', action = 'menu_series', url = host + '-08.weebly.com' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]TVE, Mini Series y en Vose[/COLOR]', action = 'menu_series', url = host + '-07.weebly.com' ))
 
-    itemlist.append(item.clone( title = 'Series de [COLOR hotpink]Westerns[/COLOR]', action = 'menu_series', url = host + '-01.weebly.com' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Variadas[/COLOR]', action = 'menu_series', url = host + '-08.weebly.com' ))
 
-    itemlist.append(item.clone( title = '[B]YouTube[/B] [COLOR hotpink]Animación[/COLOR]', action = 'youtubes', thumbnail=config.get_thumb('youtube'), text_color = 'moccasin' ))
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Westerns[/COLOR]', action = 'menu_series', url = host + '-01.weebly.com' ))
 
-    itemlist.append(item.clone( title = '[B]YouTube[/B] [COLOR hotpink]Humor[/COLOR]', action = 'youtubes2', thumbnail=config.get_thumb('youtube'), text_color = 'moccasin' ))
+    itemlist.append(item.clone( title = '[B]Youtube:[/B]', folder=False, thumbnail=config.get_thumb('youtube'), text_color='moccasin' ))
+
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Animación[/COLOR]', action = 'youtubes', thumbnail=config.get_thumb('youtube') ))
+
+    itemlist.append(item.clone( title = ' - [COLOR hotpink]Humor[/COLOR]', action = 'youtubes2', thumbnail=config.get_thumb('youtube') ))
 
     return itemlist
 

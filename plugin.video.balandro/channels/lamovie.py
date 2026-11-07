@@ -295,7 +295,8 @@ def list_all(item):
 
         if not data: return itemlist
 
-        jdata = json.loads(data)
+        try: jdata = json.loads(data)
+        except: jdata = ''
 
         if not jdata: return itemlist
 
@@ -310,7 +311,8 @@ def list_all(item):
 
         if not data: return itemlist
 
-        jdata = json.loads(data)
+        try: jdata = json.loads(data)
+        except: jdata = ''
 
         if not jdata: return itemlist
 
@@ -629,7 +631,7 @@ def findvideos(item):
 
 
 def puntuar_calidad(txt):
-    orden = ['CAMRip', 'Dual 720p', '720', '720p', 'HDTV', 'BDRip', 'DVDRip', 'WEBRip', 'Full HD', 'Dual 1080p Ligero', 'Dual 1080p', 'WEB-DL 1080p', '1080', '1080p', 'HD', 'WEBRip 1080p', 'REMUX 1080p' , 'MicroHD 1080p', 'WEB-DL 4k HDR', 'WEB-DL 4k DV HDR', '4K']
+    orden = ['CAMRip', 'Dual 720p', '720', '720p', 'HD 720p', 'HDTV', 'BDRip', 'DVDRip', 'WEBRip', 'Full HD', 'Dual 1080p Ligero', 'Dual 1080p', 'WEB-DL 1080p', '1080', '1080p', 'HD 1080p', 'HD', 'WEBRip 1080p', 'REMUX 1080p' , 'MicroHD 1080p', 'WEB-DL 4k HDR', 'WEB-DL 4k DV HDR', '4K']
     if txt not in orden: return 0
     else: return orden.index(txt) + 1
 
@@ -667,6 +669,9 @@ def play(item):
     if url == 'https://la.movie/embed.html?v=1':
         return 'Contenido [COLOR goldenrod]Aún No Disponible[/COLOR]'
 
+    elif url == 'https://la.movie/embed-embed.html':
+        return 'Contenido [COLOR goldenrod]No Disponible[/COLOR]'
+
     if item.server == 'directo':
         if url == host + 'embed.html?v=1': url = ''
 
@@ -689,7 +694,7 @@ def search(item, texto):
     logger.info()
     try:
         item.busca = 'search'
-        item.terms = texto  # ~ La web quiere los espacion  .replace(" ", "+").lower()
+        item.terms = texto  # ~ La web quiere los espacios  .replace(" ", "+").lower()
         return list_all(item)
     except:
         import sys

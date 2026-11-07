@@ -188,8 +188,9 @@ def findvideos(item):
         url = url.replace('&amp;', '&')
 
         if not 'http' in url:
-            if '|1' in url:
-                url = 'https://waaw.to/e/' + url.replace('|1', '')
+            if '|1' in url: url = 'https://waaw.to/e/' + url.replace('|1', '')
+
+            elif '|4' in url: url = 'https://bysejikuar.com/e/' + url.replace('|4', '')
 
         servidor = servertools.get_server_from_url(url)
 

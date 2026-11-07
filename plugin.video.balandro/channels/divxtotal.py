@@ -193,9 +193,9 @@ def generos(item):
 
     data = do_downloadpage(host + 'peliculas/')
 
-    bloque = scrapertools.find_single_match(data, '<div id="bloque_cat"(.*?)</div>')
+    bloque = scrapertools.find_single_match(data, '<div id=bloque_cat(.*?)</div></div>')
 
-    matches = scrapertools.find_multiple_matches(bloque, "href='(.*?)'.*?'>(.*?)</button>")
+    matches = scrapertools.find_multiple_matches(bloque, "href='(.*?)'.*?>.*?>(.*?)</button>")
 
     for url, title in matches:
         if title == 'Españolas': continue
@@ -242,6 +242,9 @@ def list_all(item):
 
         title = scrapertools.find_single_match(match, 'title="(.*?)"')
 
+        if not title:
+            title = scrapertools.find_single_match(match, 'title=(.*?)rel=bookmark>').strip()
+
         if not url or not title: continue
 
         if not host in url: continue
@@ -251,6 +254,10 @@ def list_all(item):
 
         title = title.replace('- pelicula torrent', '').strip()
         title = title.replace("&#8217;", "'").replace("&#8230;", ':').replace("&#8211;", ':')
+
+        year = scrapertools.find_single_match(title, '(\d{4})')
+        if not year: year = '-'
+        else: title = title.replace('(' + year + ')', '').strip()
 
         titulo = title
 
@@ -288,6 +295,8 @@ def list_all(item):
 
     if itemlist:
         next_url = scrapertools.find_single_match(data, '<ul class="pagination">.*?' + "<li class='active'>" + '.*?</span></a></li><li>' + "<a href='(.*?)'")
+
+        if not next_url: next_url = scrapertools.find_single_match(data, '<ul class=pagination>.*?<li class=active>.*?</span></a></li><li>' + "<a href='(.*?)'")
 
         if next_url:
             if '/page/' in next_url:
@@ -406,8 +415,10 @@ def findvideos(item):
 
     link4 = scrapertools.find_multiple_matches(data, '<a class=linktorrent.*?data-src="(.*?)"')
 
-    if item.match:
-        if not link4:link4 = scrapertools.find_multiple_matches(data, '<a class=linktorrent.*?data-src=(.*?)href=')
+    links = link1 + link2 + link3 + link4
+
+    if not links:
+        link4 = scrapertools.find_multiple_matches(data, '<a class=linktorrent.*?data-src=(.*?)href=')
 
     links = link1 + link2 + link3 + link4
 
@@ -417,6 +428,8 @@ def findvideos(item):
         ses += 1
 
         if link.startswith('??'): continue
+
+        link = link.replace('target=_blank' , '').strip()
 
         other = ''
 

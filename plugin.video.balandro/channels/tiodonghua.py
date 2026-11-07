@@ -488,7 +488,7 @@ def list_last(item):
 
         title = title.replace('Season', '[COLOR tan]Temp.[/COLOR]').replace('season', '[COLOR tan]Temp.[/COLOR]')
 
-        itemlist.append(item.clone( action='episodios', url=url, title=title, thumbnail=thumb,
+        itemlist.append(item.clone( action='temporadas', url=url, title=title, thumbnail=thumb,
                                     contentType='tvshow', contentSerieName=SerieName, contentSeason = season, infoLabels={'year': year} ))
 
     if itemlist:
@@ -515,6 +515,8 @@ def temporadas(item):
     if not temporadas: temporadas = re.compile("<span class='title'>Season(.*?)<", re.DOTALL).findall(data)
 
     for tempo in temporadas:
+        if '&lt;' in tempo: tempo = tempo.split("&lt;")[0]
+
         tempo = tempo.strip()
 
         title = 'Temporada ' + tempo
@@ -730,6 +732,8 @@ def findvideos(item):
 
                     if 'location' in resp.headers:
                         new_url = resp.headers['location']
+                    else:
+                        new_url = url
 
                     if not new_url: continue
 
@@ -766,7 +770,7 @@ def findvideos(item):
                         else:
                            other = url.split("/")[2]
                            other = other.replace('https:', '').strip()
-
+                           other = other.replace('.so', '').replace('.to', '').replace('.cc', '').replace('.lol', '').replace('.online', '').replace('.site', '').replace('.biz', '').replace('.fit', '').replace('.art', '').replace('.com', '').strip()
                     else: other = ''
 
                 elif not servidor == 'directo':
@@ -795,6 +799,8 @@ def findvideos(item):
             continue
 
         if not url: continue
+
+        ses += 1
 
         if '/nephobox.' in url: continue
         elif '.modagamers.' in url: continue
@@ -849,6 +855,7 @@ def findvideos(item):
                 else:
                     other = url.split("/")[2]
                     other = other.replace('https:', '').strip()
+                    other = other.replace('.to', '').replace('.cc', '').replace('.lol', '').replace('.online', '').replace('.site', '').replace('.biz', '').replace('.fit', '').replace('.art', '').replace('.com', '').strip()
             else: other = ''
 
         elif not servidor == 'directo':
@@ -876,6 +883,51 @@ def findvideos(item):
             servidor = servertools.get_server_from_url(url)
 
             itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, url = url, language = 'Vose' ))
+
+    if not itemlist:
+        if '.cloudlatino.' in data:
+            ses += 1
+
+            new_url = item.url.replace('https://tiodonghua.lat/episodios', 'https://tioplayer.cloudlatino.com/api/embeds/')
+
+            data3 = do_downloadpage(new_url)
+
+            matches3 = scrapertools.find_multiple_matches(data3, '"url":"(.*?)"')
+
+            for url in matches3:
+                ses += 1
+
+                if 'tioplayer.' in url: continue
+
+                elif 'tiodonghua.' in url:
+                    if not '.p2pstream.' in url: continue 
+
+                url = url.replace('\\/', '/')
+
+                servidor = servertools.get_server_from_url(url)
+
+                other = servidor
+
+                if servidor == 'various': other = servertools.corregir_other(url)
+
+                if servidor == other:
+                    if servidor == 'zures':
+                        if '/videa.' in url: other = 'Videa'
+                        else:
+                           other = url.split("/")[2]
+                           other = other.replace('https:', '').strip()
+                           other = other.replace('.to', '').replace('.cc', '').replace('.lol', '').replace('.online', '').replace('.site', '').replace('.biz', '').replace('.fit', '').replace('.art', '').replace('.com', '').strip()
+                    else: other = ''
+
+                elif not servidor == 'directo':
+                   if not servidor == 'various': other = ''
+
+                if servidor == 'directo':
+                    if config.get_setting('developer_mode', default=False):
+                        other = url.split("/")[2]
+                        other = other.replace('https:', '').strip()
+
+                itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, url = url, language = 'Vose', other = other ))
 
     if not itemlist:
         if not ses == 0:

@@ -703,6 +703,9 @@ def mainlist(item):
     tit = '[COLOR green][B]Preguntas Frecuentes[/B][/COLOR]'
     context_ayuda.append({'title': tit, 'channel': 'helper', 'action': 'show_help_faq'})
 
+    tit = '[COLOR paleturquoise][B]Mensajes Telegram[/B][/COLOR]'
+    context_ayuda.append({'title': tit, 'channel': 'helper', 'action': 'show_msgfixed'})
+
     tit = '[COLOR fuchsia][B]Temas No Contemplados[/B][/COLOR]'
     context_ayuda.append({'title': tit, 'channel': 'helper', 'action': 'show_not_contemplated'})
 
@@ -1187,7 +1190,8 @@ def channels(item):
             if not 'suggested' in ch['clusters']: continue
 
             if config.get_setting('mnu_simple', default=False):
-                if str(ch['search_types']) == "['documentary']": continue
+                if not config.get_setting('mnu_documentales', default=True):
+                    if str(ch['search_types']) == "['documentary']": continue
 
             if not config.get_setting('mnu_documentales', default=True):
                 if str(ch['search_types']) == "['documentary']": continue
@@ -1207,14 +1211,15 @@ def channels(item):
 
         else:
            if config.get_setting('mnu_simple', default=False):
+
                if ch['searchable'] == False:
                    if 'adults' in ch['clusters']: continue
                    elif 'anime' in ch['clusters']: continue
                    elif 'dorama' in ch['clusters']: continue
-                   elif 'infantil' in ch['clusters']: continue
-                   elif 'tales' in ch['clusters']: continue
                else:
-                   if str(ch['search_types']) == "['documentary']": continue
+                   if str(ch['search_types']) == "['documentary']":
+                      if not config.get_setting('mnu_documentales', default=True): continue
+
                    elif 'enlaces torrent exclusivamente' in ch['notes']: continue
                    elif 'dedicada exclusivamente al dorama' in ch['notes']: continue
 

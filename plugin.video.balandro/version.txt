@@ -1,4 +1,4 @@
-[COLOR coral][B]Balandro[/COLOR]  [COLOR yellow]Version 4.0.32[/COLOR] [COLOR chartreuse] 31 de Agosto de 2026[/B][/COLOR]
+[COLOR coral][B]Balandro[/COLOR]  [COLOR yellow]Version 4.0.34[/COLOR] [COLOR chartreuse] 2 de Noviembre de 2026[/B][/COLOR]
 
  [COLOR yellow][B]CONTACTO:[/B][/COLOR]
     Foro  [COLOR dodgerblue][B][I]www.mimediacenter.info/foro/[/I][/B][/COLOR]  Instalaciones, Tutoriales, Sugerencias, etc.
@@ -24,16 +24,16 @@
 
  [COLOR gold][B]ADD-ONS EXTERNOS:[/B][/COLOR]
     [B][COLOR mediumaquamarine]Motores Torrents Soportados:[/COLOR][/B]
-       plugin.video.elementum [COLOR greenyellow][I] Recomendado[/I][/COLOR]
+       [COLOR fuchsia][B]plugin.video.elementum[/COLOR] [COLOR greenyellow][I] Recomendado[/I][/B][/COLOR]
        plugin.video.torrenter
        plugin.video.torrentin
        plugin.video.torrest
 
     [B][COLOR indianred]Otros Add-ons que pueden necesitarse:[/COLOR][/B]
-       inputstream.adaptive
-       inputstream.ffmpegdirect
-       plugin.video.youtube
-       script.module.resolveurl
+       [COLOR pink][B]inputstream.adaptive[/B][/COLOR]
+       [COLOR pink][B]inputstream.ffmpegdirect[/B][/COLOR]
+       [COLOR fuchsia][B]plugin.video.youtube[/B][/COLOR]
+       [COLOR fuchsia][B]script.module.resolveurl[/B][/COLOR]
 
     [B][COLOR limegreen]Add-Ons Externos Consultas:[/COLOR][/B]
        [COLOR violet][B][I]www.pluginsxbmc.com[/I][/B][/COLOR]
@@ -50,7 +50,7 @@
        Servidores: Sin novedades
 
  [COLOR yellowgreen][B]CANALES QUE REQUIEREN REGISTRARSE (Cuenta):[/B][/COLOR]
-    HdFull
+    [COLOR gold]HdFull[/COLOR]
 
  [COLOR palegreen][B]SITUACION CANALES:[/B][/COLOR]
     [COLOR tomato]Vea la lista en la Ayuda [B]Ultimos Cambios de Dominios[/B][/COLOR]
@@ -72,7 +72,7 @@
     [COLOR tomato]Vea la lista en la Ayuda [B]Ultimos Cambios de Dominios[/B][/COLOR]
 
  [COLOR gold][B]SERVIDORES VIAS ALTERNATIVAS/ADICIONALES QUE PUEDEN NECESITARSE:[/B][/COLOR]
-    inputstream.adaptive
-    inputstream.ffmpegdirect
-    plugin.video.youtube
-    script.module.resolveurl
+    [COLOR pink][B]inputstream.adaptive[/B][/COLOR]
+    [COLOR pink][B]inputstream.ffmpegdirect[/B][/COLOR]
+    [COLOR fuchsia][B]plugin.video.youtube[/B][/COLOR]
+    [COLOR fuchsia][B]script.module.resolveurl[/B][/COLOR]

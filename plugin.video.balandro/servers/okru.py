@@ -33,7 +33,7 @@ def import_libs(module):
     addon_xml = filetools.read(filetools.join(path, "addon.xml"))
 
     if addon_xml:
-        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\/]+\/>)')
+        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\\/]+\\/>)')
         require_addons = list(filter(lambda x: not 'xbmc.python' in x and 'optional="true"' not in x, require_addons))
 
         for addon in require_addons:
@@ -133,6 +133,16 @@ def get_video_url(page_url, url_referer=''):
                return video_urls
 
     data = httptools.downloadpage(page_url).data
+    data = scrapertools.decodeHtmlentities(data).replace('\\', '')
+
+    # ~ videos
+    for type, url in re.findall(r'\{"name":"([^"]+)","url":"([^"]+)"', data, re.DOTALL):
+        url = url.replace("%3B", ";").replace("u0026", "&")
+        if not 'mobile' in type:
+            video_urls.append([type, url])
+
+    if video_urls:
+        return video_urls
 
     if "copyrightsRestricted" in data or "COPYRIGHTS_RESTRICTED" in data or "copyrights_rstricted" in data or "limited_access" in data or "LIMITED_ACCESS" in data:
         return 'Archivo eliminado Violación Copyright'

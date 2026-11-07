@@ -108,6 +108,8 @@ def findvideos(item):
             for url in urls:
                 ses += 1
 
+                if not 'http' in url: continue
+
                 servidor = servertools.get_server_from_url(url)
 
                 other = ''

@@ -536,6 +536,7 @@ def findvideos(item):
 
                 other = ''
                 if servidor == 'various': other = servertools.corregir_other(url)
+                elif servidor == 'zures': other = servertools.corregir_zures(url)
 
                 itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url,
                                       language = lang, other = other ))
@@ -562,6 +563,7 @@ def findvideos(item):
 
         other = ''
         if servidor == 'various': other = servertools.corregir_other(embed)
+        elif servidor == 'zures': other = servertools.corregir_zures(embed)
 
         itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = embed,
                               language = lang, other = other ))

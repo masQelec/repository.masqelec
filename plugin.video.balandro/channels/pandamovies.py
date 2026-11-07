@@ -7,12 +7,12 @@ from core.item import Item
 from core import httptools, scrapertools, servertools
 
 
-host = 'https://pandamovies.pw/'
+host = 'https://pandamovies.org/'
 
 
 def do_downloadpage(url, post=None, headers=None):
     # ~ por si viene de enlaces guardados
-    ant_hosts = ['https://pandamovies.org/']
+    ant_hosts = ['https://pandamovies.pw/']
 
     for ant in ant_hosts:
         url = url.replace(ant, host)
@@ -21,6 +21,7 @@ def do_downloadpage(url, post=None, headers=None):
     if '/release-year/' in url: raise_weberror = False
 
     data = httptools.downloadpage(url, post=post, headers=headers, raise_weberror=raise_weberror).data
+
     return data
 
 
@@ -41,23 +42,16 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Buscar vídeo ...', action = 'search', search_type = 'movie', search_video = 'adult', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]Vídeos:[/B]', folder=False, text_color='moccasin' ))
+    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host  + 'movies' ))
 
-    itemlist.append(item.clone( title = ' - Catálogo', action = 'list_all', url = host  + 'movies' ))
+    itemlist.append(item.clone( title = 'Más populares', action = 'list_all', url = host  + 'most-viewed' ))
 
-    itemlist.append(item.clone( title = ' - Más populares', action = 'list_all', url = host  + 'most-viewed' ))
+    itemlist.append(item.clone( title = 'Por canal', action = 'canales' ))
+    itemlist.append(item.clone( title = 'Por categoría', action = 'categorias' ))
 
-    itemlist.append(item.clone( title = ' - Por canal', action = 'canales', url = host ))
-    itemlist.append(item.clone( title = ' - Por categoría', action = 'categorias', url = host))
-    itemlist.append(item.clone( title = ' - Por estrella', action = 'pornstars' ))
+    itemlist.append(item.clone( title = 'Por estrella', action = 'pornstars', url = host + 'pornstars' ))
 
-    itemlist.append(item.clone( title = ' - Por año', action='anios' ))
-
-    itemlist.append(item.clone( title = '[B]Escenas:[/B]', folder=False, text_color='moccasin' ))
-
-    itemlist.append(item.clone( title = ' - Catálogo', action = 'list_all', url = host  + 'xxxscenes/movies' ))
-
-    itemlist.append(item.clone( title = ' - Por canal', action = 'canales', url = host + 'xxxscenes/' ))
+    itemlist.append(item.clone( title = 'Por año', action='anios' ))
 
     return itemlist
 
@@ -66,53 +60,59 @@ def canales(item):
     logger.info()
     itemlist = []
 
-    data = do_downloadpage(item.url)
+    data = do_downloadpage(host)
 
-    if '/xxxscenes/' in item.url:
-        bloque = scrapertools.find_single_match(data, '>All Scenes<(.*?)</ul>')
-    else:
-        bloque = scrapertools.find_single_match(data, '>Studios<(.*?)</ul>')
+    bloque = scrapertools.find_single_match(data, '>Popular Genres<(.*?)</section>')
 
-    matches = re.compile('<a href="(.*?)">(.*?)</a>', re.DOTALL).findall(bloque)
+    matches = re.compile('href="(.*?)".*?>(.*?)</a>', re.DOTALL).findall(bloque)
 
     for url, title in matches:
-        title = title.replace('&#038;', '&').replace('&#8217;s', "'s").replace('&#8217;', "'s").replace('&amp;', '&')
+        title = title.replace('&#038;', '&').replace('&#8217;s', "'s").replace('&#8217;', "'s").replace('&amp;', '&').strip()
 
         itemlist.append(item.clone (action='list_all', title=title, url=url, text_color = 'violet' ))
 
-    return sorted(itemlist,key=lambda x: x.title)
+    return sorted(itemlist, key=lambda x: x.title)
 
 
 def categorias(item):
     logger.info()
     itemlist = []
 
-    data = do_downloadpage(item.url)
+    data = do_downloadpage(host)
 
-    bloque = scrapertools.find_single_match(data, '>Genres<(.*?)</ul>')
+    bloque = scrapertools.find_single_match(data, '>Top Studios<(.*?)</section>')
 
-    matches = re.compile('<a href="(.*?)">(.*?)</a>', re.DOTALL).findall(bloque)
+    matches = re.compile('href="(.*?)".*?>(.*?)</a>', re.DOTALL).findall(bloque)
 
     for url, title in matches:
+        title = title.replace('&amp;', '&').replace('#038;', '').strip()
+
         itemlist.append(item.clone (action='list_all', title=title, url=url, text_color = 'moccasin' ))
 
-    return sorted(itemlist,key=lambda x: x.title)
+    return sorted(itemlist, key=lambda x: x.title)
 
 
 def pornstars(item):
     logger.info()
     itemlist = []
 
-    data = do_downloadpage(host)
+    data = do_downloadpage(item.url)
 
-    bloque = scrapertools.find_single_match(data, '>Pornstars<(.*?)</ul>')
+    bloque = scrapertools.find_single_match(data, '>Popular<(.*?)</nav>')
 
-    matches = re.compile('<a href="(.*?)">(.*?)</a>', re.DOTALL).findall(bloque)
+    matches = re.compile('href="(.*?)".*?src="(.*?)".*?alt="(.*?)"', re.DOTALL).findall(bloque)
 
-    for url, title in matches:
-        itemlist.append(item.clone( action = 'list_all', title = title, url = url, text_color='orange' ))
-  
-    return sorted(itemlist,key=lambda x: x.title)
+    for url, thumb, title in matches:
+        itemlist.append(item.clone( action = 'list_all', title=title, url=url, thumbnail=thumb, text_color='orange' ))
+
+    if itemlist:
+        next_page = scrapertools.find_single_match(data, 'class="page-numbers current">.*?href="(.*?)"')
+
+        if next_page:
+            if '?pg=' in next_page:
+                itemlist.append(item.clone (action='pornstars', title='Siguientes ...', url=next_page, text_color = 'coral') )
+
+    return itemlist
 
 
 def anios(item):
@@ -137,32 +137,32 @@ def list_all(item):
     data = do_downloadpage(item.url)
     data = re.sub(r"\n|\r|\t|&nbsp;|<br>|<br/>", "", data)
 
-    matches = re.compile('<div data-movie-id=(.*?)</div></div></div>', re.DOTALL).findall(data)
+    matches = re.compile('<article(.*?)</article>', re.DOTALL).findall(data)
 
     for match in matches:
-        url = scrapertools.find_single_match(match, '<a href="(.*?)"')
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
 
-        title = scrapertools.find_single_match(match, '<h2>(.*?)</h2>')
+        title = scrapertools.find_single_match(match, 'alt="(.*?)"')
 
         if not url or not title: continue
 
-        title = title.replace('&#038;', '&').replace('&#8217;s', "'s").replace('&#8217;', "'s").replace('&#8211;', '').replace('&amp;', '')
+        title = title.replace('Watch', '').replace('Porn Online Free', '').strip()
 
-        thumb = scrapertools.find_single_match(match, 'data-lazy-src="(.*?)"')
-        if not thumb: thumb = scrapertools.find_single_match(match, '<img src="(.*?)"')
+        title = title.replace('&#038;', '&').replace('&#8217;s', "'s").replace('&#8217;', "'s").replace('&#8211;', '').replace('&amp;', '').strip()
 
-        time = scrapertools.find_single_match(match, '<span class="mli-info1">(.*?)</span>').strip()
+        thumb = scrapertools.find_single_match(match, 'src="(.*?)"')
 
-        time = time.replace('hrs.', 'h').strip()
-        time = time.replace('mins.', 'm').replace('mins', 'm').replace('min', 'm').strip()
+        titulo = title
 
-        titulo = "[COLOR tan]%s[/COLOR] %s" % (time, title)
+        time = scrapertools.find_single_match(match, '<span class="card__dur">(.*?)</span>').strip()
+
+        if time: titulo = "[COLOR tan]%s[/COLOR] %s" % (time, title)
 
         itemlist.append(item.clone (action='findvideos', title=titulo, url=url, thumbnail=thumb,
                                     contentType = 'movie', contentTitle = title, contentExtra='adults' ))
 
     if itemlist:
-        next_page = scrapertools.find_single_match(data, "<div id='pagination'.*?<li class='active'>.*?href='(.*?)'")
+        next_page = scrapertools.find_single_match(data, '"Pagination".*?class="page-numbers current">.*?href="(.*?)"')
 
         if next_page:
             if '/page/' in next_page:
@@ -187,16 +187,9 @@ def findvideos(item):
 
     ses = 0
 
-    bloque1 = scrapertools.find_single_match(data, '<div id="pettabs">(.*?)</div></div></div>')
+    bloque = scrapertools.find_single_match(data, 'data-servers="(.*?)</div></div></div>')
 
-    matches1 = scrapertools.find_multiple_matches(bloque1, 'href="(.*?)"')
-
-    # ~ Download
-    bloque2 = scrapertools.find_single_match(data, '>Download<(.*?)</div></div></div>')
-
-    matches2 = scrapertools.find_multiple_matches(bloque2, 'href="(.*?)"')
-
-    matches = matches1 + matches2
+    matches = scrapertools.find_multiple_matches(bloque, '&quot;u&quot;:&quot;(.*?)&quot;')
 
     for url in matches:
         ses += 1
@@ -205,12 +198,16 @@ def findvideos(item):
 
         if not url: continue
 
-        if '/frdl.' in url: continue
+        url = url.replace('\\/', '/')
+
+        if '/?s=' in url: continue
+
+        elif '/playmate.' in url: continue
+        elif '/frdl.' in url: continue
         elif '/drivevideo.' in url: continue
         elif '/snowdayonline.' in url: continue
         elif '/freepopnews.' in url: continue
         elif '/filepv.' in url: continue
-        elif '/vinovo.' in url: continue
 
         elif '.seekplayer.' in url: continue
         elif '.streamkithmc.' in url: continue
@@ -223,6 +220,11 @@ def findvideos(item):
 
         elif '/pooptv.' in url: continue
         elif '=pooptv.me' in url: continue
+
+        elif '/director/' in url: continue
+        elif '/actor/' in url: continue
+        elif '/category/' in url: continue
+        elif '/release-year/' in url: continue
 
         ref = url
 
@@ -239,7 +241,7 @@ def findvideos(item):
         if other == 'Lulustream': force_input = True
 
         if servidor == 'kinoger':
-            if config.get_setting('developer_team'): other = url
+            if config.get_setting('developer_team'): other = url.replace('https://', '').strip()
         else: ref = ''
 
         if not servidor == 'directo':

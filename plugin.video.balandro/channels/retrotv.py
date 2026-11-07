@@ -153,7 +153,7 @@ def list_all(item):
         year = scrapertools.find_single_match(match, '<span class="Year">(.*?)</span>')
         if not year: year = '-'
 
-        title = title.replace('&#038;', '&')
+        title = title.replace('&#038;', '&').replace('&#8211;', '').strip()
 
         name = title
 
@@ -285,7 +285,7 @@ def temporadas(item):
 
     data = do_downloadpage(item.url)
 
-    matches = re.compile(' data-tab="(.*?)">Temporada', re.DOTALL).findall(data)
+    matches = re.compile('data-tab="(.*?)"', re.DOTALL).findall(data)
 
     for tempo in matches:
         title = 'Temporada ' + tempo
@@ -318,7 +318,7 @@ def episodios(item):
 
     season = str(item.contentSeason)
 
-    bloque = scrapertools.find_single_match(data, ' data-tab="' + season + '">.*?<tbody>(.*?)</tbody>' )
+    bloque = scrapertools.find_single_match(data, 'data-tab="' + season + '">.*?<tbody>(.*?)</tbody>' )
 
     matches = scrapertools.find_multiple_matches(bloque, '<tr(.*?)</tr>')
 
@@ -368,8 +368,7 @@ def episodios(item):
                 else: item.perpage = 50
 
     for data_epi in matches[item.page * item.perpage:]:
-        title = scrapertools.find_single_match(data_epi, ' alt="Imagen.*?<a href=.*?>(.*?)</a>')
-        if not title: title = scrapertools.find_single_match(data_epi, ' alt=.*?Imagen.*?<a href=.*?>(.*?)</a>')
+        title = scrapertools.find_single_match(data_epi, '<td class="MvTbTtl">.*?<a href=.*?>(.*?)</a>')
 
         url = scrapertools.find_single_match(data_epi, '<a href="(.*?)"')
 
@@ -424,25 +423,53 @@ def findvideos(item):
 
         if srv == 'various': link_other = servertools.corregir_other(_srv)
 
-        url = scrapertools.find_single_match(data, ' id="Opt' + str(opt) + '".*?src="(.*?)".*?</div>')
+        url = scrapertools.find_single_match(data, 'id="Opt' + str(opt) + '".*?src="(.*?)".*?</div>')
 
-        if url.endswith('.png') or url.endswith('.webp'): url = ''
+        if url.endswith('.jpg') or url.endswith('.png') or url.endswith('.webp'): url = ''
 
         if not url or url == 'https://':
             datar = (str(data).replace('src=&quot;', 'src="').replace('&quot;', '"'))
 
-            url = scrapertools.find_single_match(datar, ' id="Opt' + str(opt) + '".*?src="(.*?)"')
+            url = scrapertools.find_single_match(datar, 'id="Opt' + str(opt) + '".*?src="(.*?)"')
 
         if url.startswith('//') == True:
             datar = (str(data).replace('src=&quot;', 'src="').replace('&quot;', '"'))
 
-            url = scrapertools.find_single_match(str(datar), ' id="Opt' + str(opt) + '".*?src="(.*?)"')
+            url = scrapertools.find_single_match(str(datar), 'id="Opt' + str(opt) + '".*?src="(.*?)"')
 
         if not url: continue
 
         servidor = srv
 
-        if 'opción' in srv or 'servidor' in srv:
+        new_url = ''
+
+        if '/?trembed=' in url:
+            new_url = url
+
+            new_url = new_url.replace('&amp;#038;', '&').replace('&#038;', '&').replace('&amp;', '&').strip()
+
+            datat = do_downloadpage(new_url)
+
+            new_url = scrapertools.find_single_match(datat, 'src="(.*?)"')
+
+            if new_url: url = new_url
+
+        if 'option' in srv:
+            if '/vk.' in new_url or '/vkvideo.' in new_url:
+                servidor = 'vk'
+                link_other = ''
+            elif '/ok.' in new_url:
+               servidor = 'okru'
+               link_other = ''
+            elif '/sendvid.' in new_url:
+               servidor = 'sendvid'
+               link_other = ''
+            else:
+               servidor = servertools.get_server_from_url(new_url)
+
+               link_other = servertools.corregir_other(new_url)
+
+        elif 'opción' in srv or 'servidor' in srv:
             link_other = srv
             servidor = 'directo'
 
@@ -479,13 +506,16 @@ def findvideos(item):
         ses += 1
 
         servidor = scrapertools.find_single_match(match, 'alt="Descargar(.*?)"')
+
         servidor = servidor.replace('.', '').strip()
 
         if not servidor: continue
 
         servidor = servertools.corregir_servidor(servidor)
 
-        url = scrapertools.find_single_match(match, ' href="(.*?)"')
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
+
+        if '/ouo.' in url: continue
 
         itemlist.append(Item( channel = item.channel, action = 'play', url = url, server = servidor, title = '', language = 'Lat', other = 'd' ))
 
@@ -500,6 +530,8 @@ def findvideos(item):
 def play(item):
     logger.info()
     itemlist = []
+
+    servidor = item.server
 
     url = item.url.replace('&amp;#038;', '&').replace('&#038;', '&').replace('&amp;', '&').strip()
 
@@ -555,9 +587,10 @@ def play(item):
 
         if url.startswith('//') == True: url = 'https:' + url
 
-        url = url.replace('&amp;#038;', '&').replace('&#038;', '&').replace('&amp;', '&').strip()
+        if item.server == 'directo':
+            url = url.replace('&amp;#038;', '&').replace('&#038;', '&').replace('&amp;', '&').strip()
 
-        servidor = servertools.get_server_from_url(url)
+            servidor = servertools.get_server_from_url(url)
 
         if servidor == 'directo':
             new_server = servertools.corregir_other(url).lower()

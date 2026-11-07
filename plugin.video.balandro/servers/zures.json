@@ -3,7 +3,7 @@
   "name": "Zures",
 
   "active": true,
-  "notes": "Alternative vía: Script.Module.ResolveUrl (Abyss,  Allviid,  Amdahost,  Asianload,  Asianplay,  Bigshare,  Bigwarp,  BowFile,  Cloudfile,  Cloudmail,  Dailyuploads,  Darkibox,  Dembed,  Downace,  Fastdrive,  Fastplay,  Filegram,  Gostream,  Gupload,  Letsupload,  Liivideo,  Myupload,  Neohd,  Oneupload,  Pandafiles,  Rovideo,  Savefiles,  Send,  Streamable,  Streamdav,  Streamcool,  Streamgzzz,  Streamix, Streamoupload,  Streamup,  SwiftLoad,  Turbovid,  Tusfiles,  Udrop,  Updown,  Uploadbaz,  Uploadflix,  Uploadhub,  Uploady,  Upvid,  Veev,  Veoh,  Vidara,  Vidbasic,  Vidbob,  Videa,  Vidlook,  Vidmx,  Vidnest, Vido,  Vidpro,  Vidsonic,  Vidstore,  Vidtube,  Vimeos,  Vipss,  Vkprime,  Wecima,  Worlduploads,  Ztreamhub)",
+  "notes": "Alternative vía: Script.Module.ResolveUrl (Abyss,  Allviid,  Amdahost,  Asianload,  Asianplay,  Bigshare,  Bigwarp,  BowFile,  Cloudfile,  Cloudmail,  Dailyuploads,  Darkibox,  Dembed,  Downace,  Dzen,  Fastdrive,  Fastplay,  Filegram,  Gostream,  Gupload,  Letsupload,  Liivideo,  Myupload,  Neohd,  Oneupload,  Pandafiles,  Rovideo,  Savefiles,  Send,  Streamable,  Streamdav,  Streamcool,  Streamgzzz,  Streamix, Streamoupload,  Streamup,  SwiftLoad,  Turbovid,  Tusfiles,  Udrop,  Updown,  Uploadbaz,  Uploadflix,  Uploadhub,  Uploady,  Upvid,  Veev,  Veoh,  Vidara,  Vidbasic,  Vidbob,  Videa,  Vidlook,  Vidmx,  Vidnest, Vido,  Vidpro,  Vidsonic,  Vidstore,  Vidtube,  Vimeos,  Vinovo,  Vipss,  Vkprime,  Wecima,  Worlduploads,  Ztreamhub)",
 
   "find_videos": {
     "ignore_urls": [],
@@ -149,15 +149,15 @@
         "url": "https://uploady.io/\\1"
       },
       {
-        "pattern": "https://veev.to/(?:d/|e)([0-9a-zA-Z]+)",
+        "pattern": "https://veev.to/(?:d/|e/)([0-9a-zA-Z]+)",
         "url": "https://veev.to/e/\\1"
       },
       {
-        "pattern": "https://veev.pro/(?:d/|e)([0-9a-zA-Z]+)",
+        "pattern": "https://veev.pro/(?:d/|e/)([0-9a-zA-Z]+)",
         "url": "https://veev.to/e/\\1"
       },
       {
-        "pattern": "https://doods.to/(?:d/|e)([0-9a-zA-Z]+)",
+        "pattern": "https://doods.to/(?:d/|e/)([0-9a-zA-Z]+)",
         "url": "https://veev.to/e/\\1"
       },
       {
@@ -213,15 +213,15 @@
         "url": "https://updown.cam/\\2"
       },
       {
-        "pattern": "https://videa.hu/(.*)",
+        "pattern": "https://videa.hu/([0-9a-zA-Z]+)",
         "url": "https://videa.hu/\\1"
       },
       {
-        "pattern": "https://videakid.hu/(.*)",
+        "pattern": "https://videakid.hu/([0-9a-zA-Z]+)",
         "url": "https://videakid.hu/\\1"
       },
       {
-        "pattern": "https://swiftload.io/(?:d/|e/|v)([0-9a-zA-Z]+)",
+        "pattern": "https://swiftload.io/(?:d/|e/|v/)([0-9a-zA-Z]+)",
         "url": "https://swiftload.io/v/\\1"
       },
       {
@@ -273,11 +273,11 @@
         "url": "https://savefiles.com/e/\\1"
       },
       {
-        "pattern": "https://savefiles.top/(?:embed-|e/|v)([0-9a-zA-Z]+)",
+        "pattern": "https://savefiles.top/(?:embed-|e/|v/)([0-9a-zA-Z]+)",
         "url": "https://savefiles.com/e/\\1"
       },
       {
-        "pattern": "https://streamhls.to/(?:embed-|e/|v)([0-9a-zA-Z]+)",
+        "pattern": "https://streamhls.to/(?:embed-|e/|v/)([0-9a-zA-Z]+)",
         "url": "https://savefiles.com/e/\\1"
       },
       {
@@ -301,11 +301,15 @@
         "url": "https://vimeos.net/embed-\\1.html"
       },
       {
+        "pattern": "https://vimeos.net/(?:e/|d/)([0-9a-zA-Z]+)",
+        "url": "https://vimeos.net/embed-\\1.html"
+      },
+      {
         "pattern": "https://vidnest.io/embed-([0-9a-zA-Z]+).html",
         "url": "https://vidnest.io/embed-\\1.html"
       },
       {
-        "pattern": "https://vidnest.io/(?:e/|d)([0-9a-zA-Z]+)",
+        "pattern": "https://vidnest.io/(?:e/|d/)([0-9a-zA-Z]+)",
         "url": "https://vidnest.io/embed-\\1.html"
       },
       {
@@ -313,7 +317,7 @@
         "url": "https://vidnest.io/embed-\\1.html"
       },
       {
-        "pattern": "https://vidnest.live/(?:e/|d)([0-9a-zA-Z]+)",
+        "pattern": "https://vidnest.live/(?:e/|d/)([0-9a-zA-Z]+)",
         "url": "https://vidnest.io/embed-\\1.html"
       },
       {
@@ -321,27 +325,43 @@
         "url": "https://bigshare.io/watch/\\1"
       },
       {
-        "pattern": "https://streamix.so/(?:e/|/v)([0-9a-zA-Z]+)",
+        "pattern": "https://streamix.so/(?:e/|v/)([0-9a-zA-Z]+)",
         "url": "https:/streamix.so/v/\\1"
       },
       {
-        "pattern": "https://stmix.io/(?:e/|/v)([0-9a-zA-Z]+)",
+        "pattern": "https://stmix.io/(?:e/|v/)([0-9a-zA-Z]+)",
         "url": "https:/streamix.so/v/\\1"
       },
       {
-        "pattern": "https://vidara.so/(?:e/|v/)([0-9a-zA-Z]+)",
-        "url": "https:/vidara.so/v/\\1"
+        "pattern": "(https://vidara.(?:so|to|cc|lol|online|site|biz|fit|art|com)/(?:e/|v/)[0-9a-zA-Z]+)",
+        "url": "\\1"
       },
       {
-        "pattern": "https://vidara.to/(?:e/|v/)([0-9a-zA-Z]+)",
-        "url": "https:/vidara.to/v/\\1"
+        "pattern": "(https://vidaraa.(?:so|to|cc|lol|online|site|biz|fit|art|com)/(?:e/|v/)[0-9a-zA-Z]+)",
+        "url": "\\1"
       },
       {
-        "pattern": "https://vidaraa.cc/(?:e/|v/)([0-9a-zA-Z]+)",
-        "url": "https:/vidara.to/v/\\1"
+        "pattern": "(https://viewdara.(?:so|to|cc|lol|online|site|biz|fit|art|com)/(?:e/|v/)[0-9a-zA-Z]+)",
+        "url": "\\1"
+      },
+      {
+        "pattern": "(https://vidwara.(?:so|to|cc|lol|online|site|biz|fit|art|com)/(?:e/|v/)[0-9a-zA-Z]+)",
+        "url": "\\1"
+      },
+      {
+        "pattern": "(https://vidvara.(?:so|to|cc|lol|online|site|biz|fit|art|com)/(?:e/|v/)[0-9a-zA-Z]+)",
+        "url": "\\1"
       },
       {
         "pattern": "https://vidsonic.net/(?:d/|e/)([0-9a-zA-Z]+)",
+        "url": "https://vidsonic.net/e/\\1"
+      },
+      {
+        "pattern": "https://vixeo.io/(?:d/|e/)([0-9a-zA-Z]+)",
+        "url": "https://vidsonic.net/e/\\1"
+      },
+      {
+        "pattern": "https://vsonic.click/(?:d/|e/)([0-9a-zA-Z]+)",
         "url": "https://vidsonic.net/e/\\1"
       },
       {
@@ -351,6 +371,18 @@
       {
         "pattern": "(https://gupload.xyz/data/e/[A-z0-9]+)",
         "url": "\\1"
+      },
+      {
+        "pattern": "(https://gupload.site/data/e/[A-z0-9]+)",
+        "url": "\\1"
+      },
+      {
+        "pattern": "https://dzen.ru/(?:video/|embed/|watch/)([0-9a-zA-Z]+)",
+        "url": "https://dzen.ru/embed/\\1"
+      },
+      {
+        "pattern": "(https://vinovo.)(?:to|si)/(?:e/|d)([0-9a-zA-Z]+)",
+        "url": "https://vinovo.to/e/\\2"
       }
     ]
   }

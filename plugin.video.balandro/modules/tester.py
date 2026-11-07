@@ -41,6 +41,8 @@ if txt_status:
     for match in matches:
         match = match.strip()
 
+        if match == '][': continue
+
         if '[COLOR orchid]' in match: srv_pending += '[B' + match + '/I][/B][/COLOR][CR]'
 
     # ~ Incidencias
@@ -50,6 +52,8 @@ if txt_status:
 
     for match in matches:
         match = match.strip()
+
+        if match == '][': continue
 
         if '[COLOR moccasin]' in match: con_incidencias += '[B' + match + '/I][/B][/COLOR][CR]'
 
@@ -61,6 +65,8 @@ if txt_status:
     for match in matches:
         match = match.strip()
 
+        if match == '][': continue
+
         if '[COLOR moccasin]' in match: no_accesibles += '[B' + match + '/I][/B][/COLOR][CR]'
 
     # ~ Con Problemas
@@ -71,8 +77,9 @@ if txt_status:
     for match in matches:
         match = match.strip()
 
-        if '[COLOR moccasin]' in match: con_problemas += '[B' + match + '/I][/B][/COLOR][CR]'
+        if match == '][': continue
 
+        if '[COLOR moccasin]' in match: con_problemas += '[B' + match + '/I][/B][/COLOR][CR]'
 
 txt_provs = '[COLOR plum][B]Obtenga Nuevos Proxies desde[/B][/COLOR] [COLOR yellow][B]All-providers[/B][/COLOR], [COLOR yellow][B]Proxyscrape.com[/B][/COLOR], [COLOR yellow][B]Us-proxy.com[/B][/COLOR] ó los [COLOR magenta][B]Recomendados[/B][/COLOR][CR]'
 txt_proxs = '[COLOR red][B]Configure Proxies a Usar ...[/B][/COLOR][CR]'
@@ -90,6 +97,8 @@ txt_legal = 'legal: [COLOR springgreen][B]Copyright infringement[/B][/COLOR]'
 txt_sorry = '[CR]sorry: [COLOR springgreen][B]Contact your hosting Provider[/B][/COLOR]'
 txt_false = '[COLOR springgreen][B]Falso Positivo.[/B][/COLOR][COLOR goldenrod][B] Parece que está redireccionando a otra Web.[/B][/COLOR]'
 txt_verif = '[COLOR limegreen][B]Podría estar Correcto (verificar la Web vía internet)[/B][/COLOR]'
+txt_obras = '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+txt_lites = '[CR]lite: [COLOR springgreen][B]Podría Tener el Acceso Temporalmemte Restringido al Contenido[/B][/COLOR]'
 
 timeout = config.get_setting('httptools_timeout', default=15)
 
@@ -99,15 +108,15 @@ espera = config.get_setting('servers_waiting', default=6)
 dominioshdfull = [
          'https://hdfull.today/',
          'https://hdfull.love/',
-         'https://hdfull.sbs/',
+         'https://hdfull.org/',
 
          'https://www3.hdfull.one/',
          'https://www2.hdfull.one/',
          'https://hdfull.monster/',
          'https://hdfull.tel/',
          'https://hdfull.buzz/',
+         'https://hdfull.sbs/',
          'https://hdfull.one/',
-         'https://hdfull.org/',
 
          'https://new.hdfull.one/'
          ]
@@ -117,7 +126,7 @@ channels_poe = [
         ['gdrive', 'https://drive.google.com/drive/']
         ]
 
-channels_despised = ['pandramaio', 'peliculasflix', 'ytsmx']
+channels_despised = ['pandramaio', 'peliculasflix', 'pelisplushdlat', 'ytsoficial']
 
 servers_poe = ['directo', 'm3u8hls', 'torrent', 'vk']
 
@@ -535,13 +544,9 @@ def test_channel(channel_name):
 
             txt_clons = ''
 
-            if channel_id == 'dontorrents': txt_clons = 'DivxATope, DonTorrent21, DonTorrentsIn, EliteDivx, MejorTorrentApp, MejorTorrentIn, ReinvenTorrent, TodoTorrents, TomaDivx'
-
-            elif channel_id == 'doramasflix': txt_clons = 'DoramasFlixIn, DoramasFlixIo'
+            if channel_id == 'doramasflix': txt_clons = 'DoramasFlixIn, DoramasFlixIo'
 
             elif channel_id == 'entrepeliculasyseries': txt_clons = 'MegaDedeOficial, PelisGratisHd'
-
-            elif channel_id == 'seriesgato': txt_clons = 'GatoTv'
 
             elif channel_id == 'homecine': txt_clons = 'PelisPediaIs, SeriesMetroN'
 
@@ -555,25 +560,15 @@ def test_channel(channel_name):
         if 'clone' in str(params['clusters']):
             txt_clones = ''
 
-            if channel_id == 'divxatope': txt_clones = 'DonTorrents'
-            elif channel_id == 'dontorrent21': txt_clones = 'DonTorrents'
-            elif channel_id == 'dontorrentsin': txt_clones = 'DonTorrents'
-            elif channel_id == 'doramasflixin': txt_clones = 'DoramasFlix'
+            if channel_id == 'doramasflixin': txt_clones = 'DoramasFlix'
             elif channel_id == 'doramasflixio': txt_clones = 'DoramasFlix'
-            elif channel_id == 'elitedivx': txt_clones = 'DonTorrents'
-            elif channel_id == 'gatotv': txt_clones = 'SeriesGato'
             elif channel_id == 'megadedeoficial': txt_clones = 'EntrePeliculasySeries'
-            elif channel_id == 'mejortorrentapp': txt_clones = 'DonTorrents'
-            elif channel_id == 'mejortorrentin': txt_clones = 'DonTorrents'
             elif channel_id == 'mundodonghuaxyz': txt_clones = 'MundoDonghua'
             elif channel_id == 'pelisgratishd': txt_clones = 'EntrePeliculasySeries'
             elif channel_id == 'pelispediais': txt_clones = 'HomeCine'
             elif channel_id == 'pelisplushdnz': txt_clones = 'SeriesKao'
-            elif channel_id == 'reinventorrent': txt_clones = 'DonTorrents'
             elif channel_id == 'serieskao': txt_clones = 'PelisPlusHdNz'
             elif channel_id == 'seriesmetron': txt_clones = 'HomeCine'
-            elif channel_id == 'tomadivx': txt_clones = 'DonTorrents'
-            elif channel_id == 'todotorrents': txt_clones = 'DonTorrents'
 
             if txt_clones:
                 txt_diag  += '[CR]clone: ' + '[COLOR turquoise][B]Clon del Canal Principal[/COLOR][COLOR gold] ' + txt_clones + '[/B][/COLOR]'
@@ -794,19 +789,6 @@ def test_channel(channel_name):
                       if host:
                           platformtools.dialog_notification(config.__addon_name + ' [COLOR palegreen][B]' + channel_name + '[/COLOR][/B]', '[COLOR cyan][B]' + host + '[/COLOR][/B]')
 
-          if channel_id == 'dontorrents':
-              try:
-                 data_tor_proxy = httptools.downloadpage('https://donproxies.com/').data
-              except:
-                 data_tor_proxy = ''
-
-              if data_tor_proxy:
-                  tor_proxy = scrapertools.find_single_match(data_tor_proxy, 'Pulse el boton inferior para que se le genere un proxy.*?<a href="(.*?)".*?>Ingresar al Proxy Generado<')
-                  if tor_proxy:
-                      if not tor_proxy.endswith('/'): tor_proxy = tor_proxy + '/'
-
-                  if not host == tor_proxy: host = tor_proxy
-
           if not host:
               try:
                  data = filetools.read(filename_py)
@@ -1011,6 +993,10 @@ def test_channel(channel_name):
                         platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
                         avisado = True
 
+                    elif 'lite:' in txt:
+                        platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
+                        avisado = True
+
                     elif 'Se pueden Eliminar los Proxies' in txt:
                         avis_causas = txt_erase
 
@@ -1049,7 +1035,14 @@ def test_channel(channel_name):
                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
                    avisado = True
 
+               elif 'obras:' in txt:
+                   avis_causas = '[COLOR goldenrod][B]Está en Mantenimiento.[/B][/COLOR]'
+
+                   platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
+                   avisado = True
+
                elif 'Podría estar Correcto' in txt: pass
+
                else:
                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
 
@@ -1088,9 +1081,19 @@ def test_channel(channel_name):
                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
                    avisado = True
 
+               elif 'lite:' in txt:
+                   platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
+                   avisado = True
+
                elif 'Se pueden Eliminar los Proxies' in txt:
                    avis_causas = txt_erase
  
+                   platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
+                   avisado = True
+
+               elif 'obras:' in txt:
+                   avis_causas = '[COLOR goldenrod][B]Está en Mantenimiento.[/B][/COLOR]'
+
                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + channel_name.capitalize() + '[/B][/COLOR]', '[COLOR red][B][I]El test del Canal NO ha resultado Satisfactorio.[/I][/B][/COLOR]', avis_causas, '[COLOR cyan][B]Por favor, compruebe la información del Test del Canal.[/B][/COLOR]')
                    avisado = True
 
@@ -1126,6 +1129,8 @@ def test_channel(channel_name):
             elif 'Falso Positivo.' in txt: return txt
             elif 'invalid:' in txt: return txt
             elif 'CloudFlare Human Verify' in txt: return txt
+            elif 'obras:' in txt: return txt
+            elif 'lite:' in txt: return txt
 
             return ''
 
@@ -1139,8 +1144,11 @@ def test_channel(channel_name):
             elif 'No Accesible:' in txt: return txt
             elif 'invalid:' in txt: return txt
             elif 'CloudFlare Human Verify' in txt: return txt
+            elif 'obras:' in txt: return txt
+            elif 'lite:' in txt: return txt
 
             elif 'Podría estar Correcto' in txt: return ''
+
             else:
                 platformtools.dialog_textviewer(channel_name.upper(), txt)
                 return txt
@@ -1303,6 +1311,7 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
                     break
 
                 if not incidencia: incidencia = 'vea Últimos Cambios de Dominios en la Ayuda'
+                else: incidencia = incidencia + '[/COLOR]'
 
                 txt += '[COLOR tan][B]' + incidencia + '[/B][/COLOR][CR]'
 
@@ -1336,6 +1345,8 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
                 txt += '[CR][CR][COLOR darkcyan][B]Con Problema:[/B][/COLOR] '
                 problems = scrapertools.find_multiple_matches(str(con_problemas), '[COLOR moccasin](.*?)[/B][/COLOR]')
 
+                problems = scrapertools.find_multiple_matches(str(con_problemas), '[COLOR moccasin](.*?)[/B][/COLOR]')
+
                 for problem in problems:
                     if not host_problem in problem: continue
 
@@ -1345,6 +1356,8 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
 
                 if not problema: problema = 'vea Últimos Cambios de Dominios en la Ayuda'
                 else: problema = problema + '[/COLOR]'
+
+                if problema == '[COLOR red]/I][/B][[/COLOR]': problema = 'vea Aviso Información Canal'
 
                 txt += '[COLOR tan][B]' + problema + '[/B][/COLOR][CR]'
 
@@ -1382,7 +1395,11 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
         host_no_points = host_no_points.replace('.', '')
 
     if response.sucess == False:
-        if 'getaddrinfo failed' in str(response.code): txt += '[CR]domain: [COLOR darkgoldenrod][B]No se puede acceder a este sitio web.[/B][/COLOR][CR]'
+        if 'getaddrinfo failed' in str(response.code):
+            txt += '[CR]domain: [COLOR darkgoldenrod][B]No se puede acceder a este sitio web.[/B][/COLOR][CR]'
+
+            if channel_id in str(channels_despised): txt += '[CR]tester: [COLOR darkred][B]Despreciado.[/B][/COLOR][CR]'
+
         elif 'No address associated with hostname' in str(response.code): txt += '[CR]domain: [COLOR darkgoldenrod][B]Inaccesible no se puede acceder a este sitio.[/B][/COLOR][CR]'
 
         elif '| 502: Bad gateway</title>' in str(response.data): txt += '[CR][COLOR darkgoldenrod][B]Host error Bad Gateway[/B][/COLOR][CR]'
@@ -1412,9 +1429,11 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
             if '| 502: Bad gateway</title>' in response.data or '| 522: Connection timed out</title>' in response.data: txt += '[CR]gate: [COLOR orangered][B]Host error[/B][/COLOR]'
             elif '<title>Attention Required! | Cloudflare</title>' in response.data: txt += '[CR]blocked: [COLOR orangered][B]Cloudflare[/B][/COLOR]'
             elif '<title>Just a moment...</title>' in response.data or '<title>Just a moment please...</title>' in response.data: txt += '[CR]blocked: [COLOR orangered][B]Cloudflare[/B][/COLOR][COLOR red][B] Protection[/B][/COLOR]'
+            elif '<title>Verificando…</title>' in response.data: txt += '[CR]blocked: [COLOR orangered][B]Cloudflare[/B][/COLOR][COLOR red][B] Verification[/B][/COLOR]'
+
             elif '/images/trace/captcha/nojs/h/transparent.' in response.data: txt += '[CR]captcha: [COLOR orangered][B]Invisible Captcha[/B][/COLOR]'
             elif '<title>Access Denied</title>' in response.data: txt += '[CR]acces: [COLOR orangered][B]Denegado[/B][/COLOR]'
-            elif 'se encuentra en mantenimiento' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+            elif 'se encuentra en mantenimiento' in response.data: txt += txt_obras
 
             elif '<h1>Index of /</h1>' in response.data or 'Index of /</h1>' in response.data :
                   txt += '[CR]obras: [COLOR springgreen][B]Puede estar en mantenimiento[/B][/COLOR]'
@@ -1436,18 +1455,24 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
         if  '<span class="error-description">Access denied</span>' in response.data: txt += '[CR]acces: [COLOR orangered][B]Denegado[/B][/COLOR]'
         elif ">The page you’re looking for could have been deleted or never have existed" in response.data: txt += '[CR]acces: [COLOR orangered][B]Web Sin Información [COLOR red]Borrada ó Inexistente[/B][/COLOR]'
 
+        else:
+            if str(response.code) == '200':
+                if not len(response.data) == 0:
+                    if len(response.data) < 3000: txt += txt_lites
+
         if len(response.data) >= 1000:
-            if 'Estamos en mantenimiento, por favor inténtelo más tarde' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+            if 'Estamos en mantenimiento, por favor inténtelo más tarde' in response.data: txt += txt_obras
 
-            elif '>Página en mantenimiento<' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+            elif '>Página en mantenimiento<' in response.data: txt += txt_obras
 
-            elif '<h1>Index of /</h1>' in response.data or 'Index of /</h1>' in response.data :
-                 txt += '[CR]obras: [COLOR springgreen][B]Puede estar en mantenimiento[/B][/COLOR]'
+            elif '<h1>Index of /</h1>' in response.data or 'Index of /</h1>' in response.data : txt += txt_obras
 
-            elif 'This site is currently under construction' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+            elif 'This site is currently under construction' in response.data: txt += txt_obras
 
-            elif '>MANTENIMIENTO<' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
-            elif '¡ALGO ESTÁ PASANDO!' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+            elif 'is being upgraded' in response.data: txt += txt_obras
+
+            elif '>MANTENIMIENTO<' in response.data: txt += txt_obras
+            elif '¡ALGO ESTÁ PASANDO!' in response.data: txt += txt_obras
 
             elif '/cgi-sys/defaultwebpage.cgi' in str(response.data): txt += '[CR]status: [COLOR red][B]Suspendida[/B][/COLOR]'
             elif '>This site is currently suspended<' in response.data: txt += '[CR]status: [COLOR red][B]Suspendida[/B][/COLOR]'
@@ -1558,16 +1583,16 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
         else:
             if len(response.data) < 1000:
                 if not 'Diagnosis:' in txt: txt += '[CR][CR][COLOR moccasin][B]Diagnosis:[/B][/COLOR]'
-
+ 
                 if '<title>Account Suspended</title>' in response.data: txt += '[CR]status: [COLOR goldenrod][B]Suspendida[/B][/COLOR]'
                 elif '>This site is currently suspended<' in response.data: txt += '[CR]status: [COLOR goldenrod][B]Suspendida[/B][/COLOR]'
                 elif '>This website has been suspended!<' in response.data: txt += '[CR]status: [COLOR red][B]Suspendida[/B][/COLOR]'
-                elif 'The website is under maintenance' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
-                elif 'The server is temporarily busy' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
-                elif 'This site is currently under construction' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
 
-                elif '>MANTENIMIENTO<' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
-                elif '¡ALGO ESTÁ PASANDO!' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+                elif 'The website is under maintenance' in response.data: txt += txt_obras
+                elif 'The server is temporarily busy' in response.data: txt += txt_obras
+                elif 'This site is currently under construction' in response.data: txt += txt_obras
+                elif '>MANTENIMIENTO<' in response.data: txt += txt_obras
+                elif '¡ALGO ESTÁ PASANDO!' in response.data: txt += txt_obras
 
                 elif '/cgi-sys/defaultwebpage.cgi' in response.data: txt += txt_sorry
                 elif '/www.alliance4creativity.com/' in new_web: txt += '[CR]legal: [COLOR springgreen][B]Copyright infringement[/B][/COLOR]'
@@ -1675,7 +1700,9 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
                 if not 'Datos:' in txt: txt += '[CR][CR][COLOR moccasin][B]Datos:[/B][/COLOR][CR]'
                 elif not 'Sugerencias:' in txt: txt += '[CR][CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
 
-                if 'No se puede acceder a este sitio web' in txt or 'Inaccesible no se puede acceder a este sitio web' in txt: txt += '[COLOR olive][B]Inaccesible[/B][/COLOR][CR]'
+                if 'No se puede acceder a este sitio web' in txt or 'Inaccesible no se puede acceder a este sitio web' in txt:
+                    txt += '[COLOR olive][B]Inaccesible[/B][/COLOR][CR]'
+                    txt += txt_blocs
 
                 txt += '[COLOR springgreen][B]Sin Información de Datos.[/B][/COLOR][CR]'
 
@@ -1700,7 +1727,7 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
                      txt += str(response.data).strip() + '[CR]'
 
     if 'active: True' in txt:
-        if 'Invisible Captcha' in txt or 'Obtenga nuevos proxies' in txt or 'Host error' in txt or 'No se puede establecer una' in txt or 'Cloudflare' in txt or 'Protection' in txt or 'Unknow' in txt or 'invalid:' in txt:
+        if 'Invisible Captcha' in txt or 'Obtenga nuevos proxies' in txt or 'Host error' in txt or 'No se puede establecer una' in txt or 'Cloudflare' in txt or 'Protection' in txt or 'Unknow' in txt or 'invalid:' in txt or 'Obras:' in txt:
             if not 'Sugerencias:' in txt:
                 if len(response.data) == 0: txt += '[CR]'
                 elif len(response.data) > 1000: txt += '[CR]'
@@ -1759,17 +1786,18 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
 
                 elif 'Cloudflare' in txt or 'Protection' in txt:
                     if not 'code: [COLOR springgreen][B]200' in str(txt):
-                        if not 'Sugerencias:' in txt: txt += '[CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
+                        if not 'lite:' in txt:
+                            if not 'Sugerencias:' in txt: txt += '[CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
 
-                        if 'actuales:' in txt:
-                            if 'Sin proxies' in txt: txt += txt_proxs
-                            else:
-                               if not 'Configure Nuevos Proxies a Usar' in txt: txt += txt_pnews
-                               txt += txt_provs
+                            if 'actuales:' in txt:
+                                if 'Sin proxies' in txt: txt += txt_proxs
+                                else:
+                                   if not 'Configure Nuevos Proxies a Usar' in txt: txt += txt_pnews
+                                   txt += txt_provs
 
-                        else: txt += txt_coffs
+                            else: txt += txt_coffs
 
-                        txt += txt_routs
+                            txt += txt_routs
 
                 elif 'Unknow' in txt:
                     if not 'Sugerencias:' in txt: txt += '[CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
@@ -1799,6 +1827,11 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
                            txt += txt_provs
 
                     txt += txt_routs
+
+                elif 'Obras:' in txt:
+                    if not 'Sugerencias:' in txt: txt += '[CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
+
+                    txt += txt_obras
 
                 else:
                     if not 'Sugerencias:' in txt: txt += '[CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
@@ -1847,7 +1880,9 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
                         if not 'Inaccesible' in txt and not 'Sin Información de Datos.' in txt:
                             if not 'Sugerencias:' in txt: txt += '[CR][CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
 
-                            if 'No se puede acceder a este sitio web' in txt or 'Inaccesible no se puede acceder a este sitio web' in txt: txt += '[COLOR olive][B]Inaccesible[/B][/COLOR][CR]'
+                            if 'No se puede acceder a este sitio web' in txt or 'Inaccesible no se puede acceder a este sitio web' in txt:
+                                txt += '[COLOR olive][B]Inaccesible[/B][/COLOR][CR]'
+                                txt += txt_blocs
 
                             txt += '[COLOR springgreen][B]Sin Información de Datos.[/B][/COLOR][CR]'
                 else:
@@ -1877,12 +1912,13 @@ def acces_channel(channel_name, host, txt_dominio, dominio, txt, ant_hosts, foll
                         if not 'CloudFlare Human Verify' in txt:
                             if not str(response.code) == '403' and not str(response.code) == '500':
                                 if not 'Dominio Expirado' in txt:
-                                    if not 'Sugerencias:' in txt: txt += '[CR][CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
+                                    if not 'lite:' in txt:
+                                        if not 'Sugerencias:' in txt: txt += '[CR][CR][COLOR moccasin][B]Sugerencias:[/B][/COLOR][CR]'
 
-                                    if 'Sin proxies' in txt: txt += txt_proxs
-                                    else:
-                                       if not 'Configure Nuevos Proxies a Usar' in txt: txt += txt_pnews
-                                       txt += txt_provs
+                                        if 'Sin proxies' in txt: txt += txt_proxs
+                                        else:
+                                           if not 'Configure Nuevos Proxies a Usar' in txt: txt += txt_pnews
+                                           txt += txt_provs
 
                 if not 'Headers:' in txt:
                     if response.sucess == False:
@@ -2194,6 +2230,7 @@ def acces_server(server_name, url, txt, follow_redirects=None):
             if '| 502: Bad gateway</title>' in response.data or '| 522: Connection timed out</title>' in response.data: txt += '[CR]gate: [COLOR orangered][B]Host error[/B][/COLOR]'
             elif '<title>Attention Required! | Cloudflare</title>' in response.data: txt += '[CR]blocked: [COLOR orangered][B]Cloudflare[/B][/COLOR]'
             elif '<title>Just a moment...</title>' in response.data or '<title>Just a moment please...</title>' in response.data: txt += '[CR]blocked: [COLOR orangered][B]Cloudflare[/B][/COLOR][COLOR red][B] Protection[/B][/COLOR]'
+            elif '<title>Verificando…</title>' in response.data: txt += '[CR]blocked: [COLOR orangered][B]Cloudflare[/B][/COLOR][COLOR red][B] Verification[/B][/COLOR]'
             elif '/images/trace/captcha/nojs/h/transparent.' in response.data: txt += '[CR]captcha: [COLOR orangered][B]Invisible Captcha[/B][/COLOR]'
             elif '<title>Access Denied</title>' in response.data: txt += '[CR]acces: [COLOR orangered][B]Denegado[/B][/COLOR]'
             else:
@@ -2246,8 +2283,9 @@ def acces_server(server_name, url, txt, follow_redirects=None):
             if len(response.data) < 1000:
                 if not 'Diagnosis:' in txt: txt += '[CR][CR][COLOR moccasin][B]Diagnosis:[/B][/COLOR]'
 
-                if 'The website is under maintenance' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
-                elif 'The server is temporarily busy' in response.data: txt += '[CR]obras: [COLOR springgreen][B]Está en mantenimiento[/B][/COLOR]'
+                if 'The website is under maintenance' in response.data: txt += txt_obras
+                elif 'The server is temporarily busy' in response.data: txt += txt_obras
+
                 elif '/cgi-sys/defaultwebpage.cgi' in response.data: txt += txt_sorry
                 elif '/www.alliance4creativity.com/' in new_web: txt += '[CR]legal: [COLOR springgreen][B]Copyright infringement[/B][/COLOR]'
 

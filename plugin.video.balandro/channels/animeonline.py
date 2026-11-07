@@ -226,10 +226,12 @@ def pelis(item):
     logger.info()
     itemlist = []
 
-    itemlist.append(item.clone( title = 'Catálogo [COLOR deepskyblue]Películas[/COLOR]', action = 'list_all', url = host + 'pelicula/' ))
+    itemlist.append(item.clone( title = '[COLOR deepskyblue][B]Películas:[/B][/COLOR]', action='' ))
 
-    itemlist.append(item.clone( title = 'Más vistas', action = 'list_all', url = host + 'tendencias/?get=movies' ))
-    itemlist.append(item.clone( title = 'Más valoradas', action = 'list_all', url = host + 'ratings/?get=movies' ))
+    itemlist.append(item.clone( title = ' - Catálogo', action = 'list_all', url = host + 'pelicula/' ))
+
+    itemlist.append(item.clone( title = ' - Más vistas', action = 'list_all', url = host + 'tendencias/?get=movies' ))
+    itemlist.append(item.clone( title = ' - Más valoradas', action = 'list_all', url = host + 'ratings/?get=movies' ))
 
     return itemlist
 

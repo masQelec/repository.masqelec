@@ -90,24 +90,22 @@ def mainlist_animes(item):
 
     itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host + 'tv/?page=1', search_type = 'tvshow' ))
 
-    itemlist.append(item.clone( title = 'Últimos episodios', action = 'list_all', url = host + 'tv/?status=&type=&sub=&order=latest&page=1' , search_type = 'tvshow', text_color = 'cyan' ))
+    itemlist.append(item.clone( title = 'Últimos episodios', action = 'list_all', url = host + 'tv/?status=&type=&sub=&orden=recientes&page=1' , search_type = 'tvshow', text_color = 'cyan' ))
 
     itemlist.append(item.clone( title = 'Últimos animes', action = 'last_animes', search_type = 'tvshow', text_color = 'moccasin' ))
 
-    itemlist.append(item.clone( title = 'Actualizados', action = 'list_all', url = host + 'tv/?status=&type=&sub=&order=update&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Actualizados', action = 'list_all', url = host + 'tv/?status=&type=&sub=&orden=actualizados&page=1', search_type = 'tvshow' ))
     itemlist.append(item.clone( title = 'En emisión', action = 'list_all', url = host + 'tv/?status=ongoing&page=1', search_type = 'tvshow' ))
-    itemlist.append(item.clone( title = 'Finalizados', action = 'list_all', url = host + 'tv/?status=completed&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Finalizados', action = 'list_all', url = host + 'tv/?estado=finalizado&orden=recientes&page=1', search_type = 'tvshow' ))
 
-    itemlist.append(item.clone( title = 'Más vistos', action = 'list_all', url = host + 'tv/?sub=&order=popular&page=1', search_type = 'tvshow' ))
-    itemlist.append(item.clone( title = 'Más valorados', action = 'list_all', url = host + 'tv/?status=&type=&order=rating&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Más vistos', action = 'list_all', url = host + 'tv/?sub=&orden=popularidad&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Más valorados', action = 'list_all', url = host + 'tv/?status=&type=&orden=rating&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Más esperados', action = 'list_all', url = host + 'tv/?status=&type=&orden=esperados&page=1', search_type = 'tvshow' ))
 
-    itemlist.append(item.clone( title = 'Proximamente', action = 'list_all', url = host + 'tv/?status=upcoming&page=1', search_type = 'tvshow', text_color='yellowgreen' ))
+    itemlist.append(item.clone( title = 'Sin censura', action = 'list_all', url = host + 'tv/?censura=uncensored&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Censurados', action = 'list_all', url = host + 'tv/?censura=censored&page=1', search_type = 'tvshow' ))
 
-    itemlist.append(item.clone( title = 'Series', action = 'list_all', url = host + 'tv/?status=&type=tv&order=update&page=1', search_type = 'tvshow', text_color = 'hotpink' ))
-    itemlist.append(item.clone( title = 'Películas', action = 'list_all', url = host + 'tv/?status=&type=movie&order=update&page=1', search_type = 'movie', text_color='deepskyblue' ))
-
-    itemlist.append(item.clone( title = 'Onas', action = 'list_all', url = host + 'tv/?status=&type=ona&order=update&page=1', search_type = 'tvshow' ))
-    itemlist.append(item.clone( title = 'Ovas', action = 'list_all', url = host + 'tv/?type=ova&sub=&order=update&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Proximamente', action = 'list_all', url = host + 'tv/?estado=proximo&page=1', search_type = 'tvshow', text_color='yellowgreen' ))
 
     itemlist.append(item.clone( title = 'Por idioma', action = 'idiomas', search_type = 'tvshow' ))
 
@@ -122,11 +120,11 @@ def last_animes(item):
 
     itemlist.append(item.clone( title = 'Últimos animes', action = 'list_all', url = host + 'tv/?status=&type=&sub=&page=1', search_type = 'tvshow' ))
 
-    itemlist.append(item.clone( title = 'Últimos animes en castellano', action = 'list_all',  url = host + 'tv/?sub=cast&order=latest&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Últimos animes en castellano', action = 'list_all',  url = host + 'tv/?sub=cast&orden=recientes&page=1', search_type = 'tvshow' ))
 
     itemlist.append(item.clone( title = 'Últimos animes en latino', action = 'list_all', url = host + 'tv/?status=&type=&sub=dub&page=1',search_type = 'tvshow' ))
 
-    itemlist.append(item.clone( title = 'Últimos animes subtitulados', action = 'list_all', url = host + 'tv/?sub=sub&order=&page=1', search_type = 'tvshow' ))
+    itemlist.append(item.clone( title = 'Últimos animes subtitulados', action = 'list_all', url = host + 'tv/?sub=sub&orden=&page=1', search_type = 'tvshow' ))
 
     return itemlist
 
@@ -135,9 +133,9 @@ def idiomas(item):
     logger.info()
     itemlist = []
 
-    itemlist.append(item.clone( title = 'En castellano', action = 'list_all', url = host + 'tv/?sub=cast&order=update&page=1', text_color='moccasin' ))
-    itemlist.append(item.clone( title = 'En latino', action = 'list_all', url = host + 'tv/?sub=dub&order=update&page=1', text_color='moccasin' ))
-    itemlist.append(item.clone( title = 'Subtitulado', action = 'list_all', url = host + 'tv/?sub=sub&order=update&page=1', text_color='moccasin' ))
+    itemlist.append(item.clone( title = 'En castellano', action = 'list_all', url = host + 'tv/?sub=cast&=uactualizados&page=1', text_color='moccasin' ))
+    itemlist.append(item.clone( title = 'En latino', action = 'list_all', url = host + 'tv/?sub=dub&orden=actualizados&page=1', text_color='moccasin' ))
+    itemlist.append(item.clone( title = 'Subtitulado', action = 'list_all', url = host + 'tv/?sub=sub&orden=actualizados&page=1', text_color='moccasin' ))
 
     return itemlist
 
@@ -149,15 +147,15 @@ def generos(item):
     data = do_downloadpage(host + 'tv/')
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, '> Género <(.*?)</ul>')
+    bloque = scrapertools.find_single_match(data, 'géneros<(.*?)>Temporada<')
 
-    matches = re.compile('value="(.*?)".*?<label for=.*?">(.*?)</label>').findall(bloque)
+    matches = re.compile('value="(.*?)".*?>(.*?)</option>').findall(bloque)
 
     for value, title in matches:
         if title == '144fps': continue
         elif title == '4K': continue
 
-        url = host + 'tv/?genre[]=' + value + '&status=&type=&sub=&order=&page=1'
+        url = host + 'tv/?genero=' + value + '&status=&type=&sub=&orden=&page=1'
 
         itemlist.append(item.clone( title = title, action = 'list_all', url = url, text_color='springgreen' ))
 
@@ -171,25 +169,27 @@ def list_all(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, '>Modo Texto<(.*?)</div></div></div>')
-    if not bloque: bloque = scrapertools.find_single_match(data, '<h1(.*?)</div></div></div>')
+    bloque = scrapertools.find_single_match(data, '>Limpiar<(.*?)</main>')
+    if not bloque: bloque = scrapertools.find_single_match(data, '<h1(.*?)</main>')
 
     matches = re.compile('<article(.*?)</article>').findall(bloque)
 
     for match in matches:
-        url = scrapertools.find_single_match(match, '<a href="(.*?)"')
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
 
         title = scrapertools.find_single_match(match, 'title="(.*?)"')
+        if not title: title = scrapertools.find_single_match(match, 'alt="(.*?)"')
 
         if not url or not title: continue
 
         thumb = scrapertools.find_single_match(match, '<img src="(.*?)"')
+        if not thumb: thumb = scrapertools.find_single_match(match, 'data-src="(.*?)"')
 
         year = scrapertools.find_single_match(title, '(\d{4})')
         if year: title = title.replace('(' + year + ')', '').replace('(' + year + ' )', '').strip()
         else: year = '-'
 
-        title = title.replace('&#8217;', "'").replace('&#8211;', '').replace('&#215;', 'x')
+        title = title.replace('&#8217;', "'").replace('&#8211;', '').replace('&#215;', 'x').replace('&#038;', '&')
 
         tipo = 'movie' if '>Pelicula<' in match else 'tvshow'
         sufijo = '' if item.search_type != 'all' else tipo
@@ -239,8 +239,8 @@ def list_all(item):
     tmdb.set_infoLabels(itemlist)
 
     if itemlist:
-         if '<div class="pagination">' in data:
-             next_page = scrapertools.find_single_match(data, '<div class="pagination">.*?class="page-numbers current">.*?href="(.*?)"')
+         if 'pagination">' in data:
+             next_page = scrapertools.find_single_match(data, 'pagination">.*?class="page-numbers current">.*?href="(.*?)"')
          else:
              bloque = scrapertools.find_single_match(data, '</article></div>(.*?)</i></a>')
 
@@ -248,7 +248,8 @@ def list_all(item):
              else: next_page = scrapertools.find_single_match(bloque, '<a href="(.*?)"')
 
          if next_page:
-             if 'page=' in next_page: next_page = host + 'tv/' + next_page
+             if 'page=' in next_page:
+                 if not host in next_page: next_page = host + 'tv/' + next_page
 
              if 'page=' in next_page or '/page/' in next_page:
                  itemlist.append(item.clone( title = 'Siguientes ...', url = next_page, action = 'list_all', text_color = 'coral' ))
@@ -266,9 +267,9 @@ def episodios(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, '<div class="eplister">(.*?)</ul></div></div>')
+    bloque = scrapertools.find_single_match(data, 'id="episodios"(.*?)</section>')
 
-    matches = scrapertools.find_multiple_matches(bloque, '<a href="(.*?)".*?<div class="epl-num">(.*?)</div>.*?<div class="epl-title">(.*?)</div>')
+    matches = scrapertools.find_multiple_matches(bloque, '<article(.*?)</article>')
 
     if not matches:
         if 'Próximamente<' in data:
@@ -320,7 +321,17 @@ def episodios(item):
                     item.perpage = sum_parts
                 else: item.perpage = 50
 
-    for url, epis, title in matches[item.page * item.perpage:]:
+    for match in matches[item.page * item.perpage:]:
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
+
+        title = scrapertools.find_single_match(match, 'alt="(.*?)"')
+
+        epis = scrapertools.find_single_match(match, 'card-code">(.*?)</span>')
+
+        epis = epis.replace('EP', '').strip()
+
+        thumb = scrapertools.find_single_match(match, 'data-src="(.*?)"')
+
         if str(item.contentSeason) == 'Final' or str(item.contentSeason) == 'FINAL': item.contentSeason = 1
 
         title = title.replace('&#8217;', "'").replace('&#8211;', '').replace('&#215;', 'x')
@@ -341,7 +352,7 @@ def episodios(item):
         titulo = titulo.replace('Episodio', '[COLOR goldenrod]Epis.[/COLOR]').replace('episodio', '[COLOR goldenrod]Epis.[/COLOR]')
         titulo = titulo.replace('Capítulo', '[COLOR goldenrod]Epis.[/COLOR]').replace('capítulo', '[COLOR goldenrod]Epis.[/COLOR]').replace('Capitulo', '[COLOR goldenrod]Epis.[/COLOR]').replace('capitulo', '[COLOR goldenrod]Epis.[/COLOR]')
 
-        itemlist.append(item.clone( action='findvideos', url = url, title = titulo,
+        itemlist.append(item.clone( action='findvideos', url = url, title = titulo, thumbnail = thumb,
                                     contentType = 'episode', contentSeason=item.contentSeason, contentEpisodeNumber=epis ))
 
         if len(itemlist) >= item.perpage:
@@ -387,7 +398,92 @@ def findvideos(item):
 
     ses = 0
 
-    if '>Servidores' in data:
+    new_url = scrapertools.find_single_match(data, '<iframe src="(.*?)"')
+
+    if new_url == 'about:blank': new_url = scrapertools.find_single_match(data, '<iframe.*?data-src="(.*?)"')
+
+    if new_url:
+        new_url = new_url.replace('&amp;', '&').replace('&#038;', '&').strip()
+
+        if '/mytsumi.' in new_url:
+            id = ''
+
+            new_url = new_url.replace('&amp;', '&').strip()
+
+            if '/multiplayer/options.php?' in new_url:
+                id = scrapertools.find_single_match(new_url, '&value=(.*?)&')
+            elif '/container.php?' in new_url:
+                id = scrapertools.find_single_match(new_url, 'id=(.*?)&')
+
+            if id:
+                if '/multiplayer/options.php?' in new_url:
+                    datam = do_downloadpage('https://mytsumi.com/multiplayer/contenedor.php?id=' + id)
+                else:
+                    datam = do_downloadpage('https://mytsumi.com/container.php?id=' + id + '&open=1')
+
+                matches1 = re.compile('"tab_name":.*?"url":"(.*?)"', re.DOTALL).findall(datam)
+                matches2 = re.compile('"server_id".*?"download_url":"(.*?)"', re.DOTALL).findall(datam)
+
+                matches3 = re.compile('data-player-url="(.*?)"', re.DOTALL).findall(datam)
+
+                matches4 = re.compile('<a class="mytsumi-language-option.*?href="(.*?)"', re.DOTALL).findall(datam)
+
+                matchesm = matches1 + matches2 + matches3 + matches4
+
+                for link in matchesm:
+                    link = link.replace('\\/' ,'/')
+
+                    link = link.replace('&amp;', '&')
+
+                    if '/short.' in link: continue
+
+                    elif '.fireload.' in link: continue
+                    elif 'terabox.' in link: continue
+                    elif '.abyssplayer.' in link: continue
+
+                    if '/mytsumi.' in link:
+                        datap = do_downloadpage(link)
+
+                        matchesp = re.compile('data-player-url="(.*?)"', re.DOTALL).findall(datap)
+
+                        for linkp in matchesp:
+                            if '/mytsumi.com/' in linkp: continue
+
+                            elif '/short.' in linkp: continue
+
+                            elif '.fireload.' in linkp: continue
+                            elif 'terabox.' in linkp: continue
+                            elif '.abyssplayer.' in linkp: continue
+
+                            url = linkp
+
+                            servidor = servertools.get_server_from_url(url)
+
+                            url = servertools.normalize_url(servidor, url)
+
+                            other = ''
+                            if servidor == 'various': other = servertools.corregir_other(url)
+                            elif servidor == 'zures': other = servertools.corregir_zures(url)
+
+                            itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url, language = '?', other = other ))
+
+                        continue
+
+                    url = link
+
+                    servidor = servertools.get_server_from_url(url)
+
+                    url = servertools.normalize_url(servidor, url)
+
+                    other = ''
+                    if servidor == 'various': other = servertools.corregir_other(url)
+                    elif servidor == 'zures': other = servertools.corregir_zures(url)
+                    else:
+                       if '/mytsumi.' in url: other = 'Mytsumi'
+
+                    itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url, language = lang, other = other ))
+
+    elif '>Servidores' in data:
         bloque = scrapertools.find_single_match(data, '>Servidores(.*?)</select>')
 
         matches = re.compile('<option value="(.*?)".*?data-index="(.*?)">(.*?)</option>', re.DOTALL).findall(bloque)
@@ -416,56 +512,15 @@ def findvideos(item):
 
                 if not url.startswith("http"): continue
 
-                if 'player.animeyt' in url: continue
+                if '/mytsumi.' in url: continue
+
+                elif 'player.animeyt' in url: continue
                 elif 'jetload.' in url: continue
                 elif '.tioanime.' in url: continue
                 elif '.fembed.' in url: continue
                 elif 'petardas.online' in url: continue
 
                 elif '.abyssplayer.' in url: continue
-
-                if '/mytsumi.' in url:
-                    id = ''
-
-                    if '/multiplayer/options.php?' in url:
-                        id = scrapertools.find_single_match(url, '&value=(.*?)&')
-
-                    if id:
-                        datam = do_downloadpage('https://mytsumi.com/multiplayer/contenedor.php?id=' + id)
-
-                        matches1 = re.compile('"tab_name":.*?"url":"(.*?)"', re.DOTALL).findall(datam)
-                        matches2 = re.compile('"server_id".*?"download_url":"(.*?)"', re.DOTALL).findall(datam)
-
-                        matchesm = matches1 + matches2
-
-                        for link in matchesm:
-                            link = link.replace('\\/' ,'/')
-
-                            link = link.replace('&amp;', '&')
-
-                            if '/ytplay.' in link: continue
-                            elif '/short.' in link: continue
-
-                            elif '.fireload.' in link: continue
-                            elif 'terabox.' in link: continue
-                            elif '.abyssplayer.' in link: continue
-
-                            url = link
-
-                            servidor = servertools.get_server_from_url(url)
-
-                            url = servertools.normalize_url(servidor, url)
-
-                            other = ''
-                            if servidor == 'various': other = servertools.corregir_other(url)
-                            elif servidor == 'zures': other = servertools.corregir_zures(url)
-                            else:
-                               if '/mytsumi.' in url: other = 'Mytsumi'
-
-                            itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url,
-                                                 language = lang, other = other ))
-
-                        continue
 
                 if url.endswith('vipbanner.html'): continue
 
@@ -621,7 +676,6 @@ def play(item):
     if '/mytsumi.' in url: url = ''
     elif '/short.' in url: url = ''
     elif '/repro.' in url: url = ''
-    elif '/ytplay.' in url: url = ''
 
     elif '/animeyt2.' in url: url = ''
     elif '/aniwen.' in url: url = ''
@@ -676,7 +730,7 @@ def corregir_SerieName(SerieName):
 def _epis(item):
     logger.info()
 
-    item.url = host + 'tv/?status=&type=&sub=&order=latest&page=1'
+    item.url = host + 'tv/?status=&type=&sub=&orden=recientes&page=1'
     item.search_type = 'tvshow'
 
     return list_all(item)

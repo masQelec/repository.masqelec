@@ -231,6 +231,9 @@ def findvideos(item):
 
         if not url: continue
 
+        if '/powvideo.' in url: continue
+        elif '/streamplay.' in url: continue
+
         if match == 'ts11' or match == 'ts1': lang = 'Esp'
         elif match == 'ts21' or match == 'ts2': lang = 'Lat'
         elif match == 'ts31' or match == 'ts3': lang = 'Vose'

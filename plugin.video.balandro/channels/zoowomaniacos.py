@@ -1,82 +1,26 @@
 ﻿# -*- coding: utf-8 -*-
 
-import re, string
+import re, base64
 
 from platformcode import config, logger, platformtools
-from core.item import Item
 from core import httptools, scrapertools, servertools, jsontools, tmdb
+
+from core.item import Item
 
 
 host = 'https://zoowomaniacos.org/'
 
 
-host_opts = host + 'alternativo3/server.php'
+url_opts = host + 'alternativo3/server.php'
+
+_ref = host + 'home/'
+
+_opt_las_1001 = 'TGFzJTIwMTAwMQ=='
 
 
-perpage = 22
+perpage = 10
 
-
-epochs = [
-   ('Años 10'),
-   ('Años 1900'),
-   ('Años 20'),
-   ('Años 30'),
-   ('Años 40'),
-   ('Años 50'),
-   ('Años 60'),
-   ('Años 70'),
-   ('Años 80'),
-   ('Años 90'),
-   ('Antigua Grecia'),
-   ('Antigua Roma'),
-   ('Antiguo Egipto'),
-   ('Crisis económica 2008'),
-   ('Guerra Chino-Japonesa (II)'),
-   ('Guerra Civil Española'),
-   ('Guerra de Corea'),
-   ('Guerra de independencia americana'),
-   ('Guerra de Iraq'),
-   ('Guerra de la Indepencia Española'),
-   ('Guerra de Secesión'),
-   ('Guerra de Vietnam'),
-   ('Guerra del Golfo'),
-   ('Guerra Fría'),
-   ('Historia de España'),
-   ('I Guerra Mundial'),
-   ('II Guerra Mundial'),
-   ('Revolución Cubana'),
-   ('Revolución cultural china'),
-   ('Revolución Francesa'),
-   ('Revolución Mexicana'),
-   ('Revolución Rusa'),
-   ('Siglo XII'),
-   ('Siglo XIII'),
-   ('Siglo XIV'),
-   ('Siglo XV'),
-   ('Siglo XVI'),
-   ('Siglo XVII'),
-   ('Siglo XVIII'),
-   ('Siglo XIX')
-   ]
-
-
-writers = [
-   ('Alberto Moravia'),
-   ('Alejandro Dumas'),
-   ('Benito Pérez Galdós'),
-   ('Charles Dickens'),
-   ('Clásicos literarios'),
-   ('David H. Lawrence'),
-   ('Dostoievski'),
-   ('Émile Zola'),
-   ('George Orwell'),
-   ('Graham Greene'),
-   ('Pio Baroja'),
-   ('Ray Bradbury'),
-   ('Shakespeare'),
-   ('Tennessee Williams'),
-   ('Thomas Mann')
-   ]
+limitant = 0
 
 
 def do_downloadpage(url, post=None, headers=None):
@@ -93,39 +37,31 @@ def mainlist_pelis(item):
     logger.info()
     itemlist = []
 
-    itemlist.append(item.clone ( title = 'Búsquedas:', action = '', folder=False, text_color='plum' ))
-    itemlist.append(item.clone ( title = ' - Buscar película ...', action = 'search', search_type = 'movie', text_color = 'deepskyblue' ))
+    itemlist.append(item.clone (title = 'Buscar película ...', action = 'search', search_type = 'movie', text_color = 'deepskyblue' ))
 
-    itemlist.append(item.clone ( title = ' - Buscar persona ... [COLOR aquamarine]dirección ó intérprete[/COLOR]', action = 'search', grupo = 'agrupa', search_type = 'person', text_color = 'salmon' ))
-
-    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host_opts ))
-
-    itemlist.append(item.clone( title = 'Las 1001 que hay que ver', action= 'list_all', url = host_opts, text_color = 'cyan',
-                                pane = 'Las 1001',
-                                post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': 'Las 1001', 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''},
+    itemlist.append(item.clone (title = 'Catálogo', action = 'list_all', url = url_opts,
+                                ref = _ref,
+                                post = {'order': 1, 'limit': perpage, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo'},
                                 ))
 
-    itemlist.append(item.clone( title = 'Películas de culto', action= 'list_all', url = host_opts, text_color = 'moccasin',
-                                pane = 'Película de Culto',
-                                post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': 'Película de Culto', 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''},
+    itemlist.append(item.clone (title = 'Las 1001 que hay que ver', action= 'list_all', url = url_opts, text_color = 'cyan',
+                                ref = host + 'home/1001.php',
+                                post = {'order': 1, 'limit': perpage, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o1]': _opt_las_1001},
                                 ))
 
-    itemlist.append(item.clone( title = 'Versión original', action= 'list_all', url = host_opts,
-                                pane = 'VO',
-                                post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': 'VO', 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''},
-                                ))
+    itemlist.append(item.clone (title = 'Por género', action = 'generos' ))
 
-    itemlist.append(item.clone( title = 'Por género', action = 'generos' ))
-    itemlist.append(item.clone( title = 'Por año', action = 'anios' ))
+    itemlist.append(item.clone (title = 'Por año', action = 'anios' ))
 
-    itemlist.append(item.clone( title = 'Por época', action = 'epocas' ))
-    itemlist.append(item.clone( title = 'Por escritor', action = 'escritores' ))
+    itemlist.append(item.clone (title = 'Por país', action = 'paises' ))
 
-    itemlist.append(item.clone( title = 'Por país', action = 'paises' ))
+    itemlist.append(item.clone ( title = '[B]Directores:[/B]', folder=False, text_color='moccasin' ))
 
-    itemlist.append(item.clone( title = 'Personas', action = 'directores', letra = 'Todos', text_color = 'salmon' ))
+    itemlist.append(item.clone (title = ' - Por director', action = 'directores', letra = 'Todos' ))
 
-    itemlist.append(item.clone( title = '[COLOR salmon]Por persona[/COLOR] (A-Z)', action = 'alfabetico' ))
+    itemlist.append(item.clone (title = ' - Por letra (A - Z)', action = 'alfabetico' ))
+
+    itemlist.append(item.clone (title = ' - Buscar director ...', action = 'search', one_director=True, search_type = 'person' ))
 
     return itemlist
 
@@ -134,221 +70,190 @@ def generos(item):
     logger.info()
     itemlist = []
 
-    genres = []
+    headers = {'Referer': _ref}
 
-    post = {'start': '', 'length': 20, 'metodo': 'ObtenerListaTotal'}
-    headers = {'Referer': host + 'home/buscador.php'}
+    post = {'metodo': 'getGenre'}
 
-    data = do_downloadpage(host_opts, post = post, headers = headers)
+    data = do_downloadpage(url_opts, post = post, headers = headers)
 
     jdata = jsontools.load(data)
 
-    bloque = scrapertools.find_single_match(str(jdata), "'options':.*?'a5':(.*?)'a4':")
-    if not bloque: bloque = scrapertools.find_single_match(str(jdata), "'options':.*?'a5':(.*?)'a3':") # PY3
+    matches = scrapertools.find_multiple_matches(str(jdata), "'id':.*?'(.*?)'.*?'val':.*?'(.*?)'")
 
-    matches = scrapertools.find_multiple_matches(str(bloque), "'label': '(.*?)'.*?'value': '(.*?)'")
-
-    _epochs = str(list(epochs))
-    _writers = str(list(writers))
-
-    for value, label in matches:
-        if '\\' in label:
-           title = label.decode("unicode_escape")
-           title = title.encode('latin1').decode('utf8')
-        else:
-           title = label
-
-        if title:
-            if value in str(_epochs): continue
-            elif value in str(_writers): continue
-
-            genres.append([value, title])
-
-    for x in genres:
-        title = x[1]
-        # ~ genre = x[0] PY3
-        genre = title
+    for genre, title in matches:
+        title = title.replace('&amp;', '&').strip()
 
         if config.get_setting('descartar_xxx', default=False):
             if title == 'Animación para Adultos': continue
             elif title == 'Erótico': continue
             elif title == 'Pornografía': continue
 
-        if title == 'Las 1001': continue
-        elif title == 'Película de Culto': continue
-        elif title == 'VO': continue
-
         if title == 'Animación para Adultos': title = title + ' (+18)'
         elif title == 'Erótico': title = title + ' (+18)'
         elif title == 'Pornografía': title = title + ' (+18)'
 
-        title = title.replace('&amp;', '&')
+        title = title.replace('África', 'Africa').replace('Émile', 'Emile').replace('Ópera', 'Opera')
 
-        title = title.replace('África', 'Africa').replace('Ópera', 'Opera')
+        _genre = base64.b64encode(genre.encode("UTF-8")).decode("UTF-8")
 
-        post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': genre, 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''}
+        post = {'order': 1, 'limit': perpage, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o1]': _genre}
 
-        itemlist.append(item.clone( title = title, action = 'list_all', url = host_opts, pane = genre, post = post, text_color = 'deepskyblue' ))
+        itemlist.append(item.clone (title = title, action = 'list_all',
+                                    url = url_opts,
+                                    ref = _ref,
+                                    post = post,
+                                    genre = genre,
+                                    option = _genre,
+                                    text_color = 'deepskyblue' ))
 
-    return sorted(itemlist,key=lambda x: x.title)
+    return sorted(itemlist, key=lambda x: x.title)
 
 
 def anios(item):
     logger.info()
     itemlist = []
 
-    from datetime import datetime
-    current_year = int(datetime.today().year)
+    headers = {'Referer': _ref}
 
-    for x in range(current_year, 1894, -1):
-        any = str(x)
+    post = {'metodo': 'getYear'}
 
-        post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': '', 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': any, 'searchPanes[a6][0]': ''}
+    data = do_downloadpage(url_opts, post = post, headers = headers)
 
-        itemlist.append(item.clone( title = any, action = 'list_all', url = host_opts, any = any, post = post, text_color = 'deepskyblue' ))
+    jdata = jsontools.load(data)
 
-    return itemlist
+    matches = scrapertools.find_multiple_matches(str(jdata), "'id':.*?'(.*?)'.*?'val':.*?'(.*?)'")
 
+    for year, title in matches:
+        _year = base64.b64encode(year.encode("UTF-8")).decode("UTF-8")
 
-def epocas(item):
-    logger.info()
-    itemlist = []
+        post = {'order': 1, 'limit': perpage, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o2]': _year}
 
-    for x in epochs:
-        title = x
-        epoca = title
+        itemlist.append(item.clone (title = title, action = 'list_all',
+                                    url = url_opts,
+                                    ref = _ref,
+                                    post = post,
+                                    year = year,
+                                    option = _year,
+                                    text_color = 'deepskyblue' ))
 
-        post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': epoca, 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''}
-
-        itemlist.append(item.clone( title = title, action = 'list_all', url = host_opts, pane = epoca, post = post, text_color = 'darkcyan' ))
-
-    return itemlist
-
-
-def escritores(item):
-    logger.info()
-    itemlist = []
-
-    for x in writers:
-        title = x
-        writer = title
-
-        post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': writer, 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''}
-
-        itemlist.append(item.clone( title = title, action = 'list_all', url = host_opts, pane = writer, post = post, text_color = 'tan' ))
-
-    return itemlist
+    return sorted(itemlist, key=lambda x: x.title, reverse=True)
 
 
 def paises(item):
     logger.info()
     itemlist = []
 
-    countries = []
+    headers = {'Referer': _ref}
 
-    post = {'start': '', 'length': 20, 'metodo': 'ObtenerListaTotal'}
-    headers = {'Referer': host + 'home/buscador.php'}
+    post = {'metodo': 'getCountry'}
 
-    data = do_downloadpage(host_opts, post = post, headers = headers)
+    data = do_downloadpage(url_opts, post = post, headers = headers)
 
     jdata = jsontools.load(data)
 
-    bloque = scrapertools.find_single_match(str(jdata), "'options':.*?'a6':(.*?)'data'")
-    if not bloque: bloque = scrapertools.find_single_match(str(jdata), "'options':.*?'a6':(.*?)'a5':") # PY3
+    matches = scrapertools.find_multiple_matches(str(jdata), "'id':.*?'(.*?)'.*?'val':.*?'(.*?)'")
 
-    matches = scrapertools.find_multiple_matches(str(bloque), "'label': '(.*?)'.*?'value': '(.*?)'")
+    for country, title in matches:
+        title = title.replace('&amp;', '&').strip()
 
-    for value, label in matches:
-        if '\\' in label:
-           title = label.decode("unicode_escape")
-           title = title.encode('latin1').decode('utf8')
-        else:
-           title = label
+        if title == 'u': title = title.replace('u', 'U')
 
-        if title:
-            countries.append([value, title])
+        _country = base64.b64encode(country.encode("UTF-8")).decode("UTF-8")
 
-    for x in countries:
-        title = x[1]
-        # ~ country = x[0] PY3
-        country = title
+        post = {'order': 1, 'limit': perpage, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o3]': _country}
 
-        title = title.strip()
+        itemlist.append(item.clone (title = title, action = 'list_all',
+                                    url = url_opts,
+                                    ref = _ref,
+                                    post = post,
+                                    country = country,
+                                    option = _country,
+                                    text_color = 'moccasin' ))
 
-        post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': '', 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': country}
-
-        itemlist.append(item.clone( title = title, action = 'list_all', url = host_opts, country = country, post = post, text_color = 'moccasin' ))
-
-    return sorted(itemlist,key=lambda x: x.title)
-
-
-def alfabetico(item):
-    logger.info()
-    itemlist = []
-
-    for letra in string.ascii_uppercase:
-        itemlist.append(item.clone (action = "directores", title = letra, letra = letra, text_color = 'salmon' ))
-
-    return itemlist
+    return sorted(itemlist, key=lambda x: x.title)
 
 
 def directores(item):
     logger.info()
     itemlist = []
 
-    directors = []
-
     if not item.paginacion: item.paginacion = 0
 
-    post = {'start': '', 'length': 20, 'metodo': 'ObtenerListaTotal'}
-    headers = {'Referer': host + 'home/buscador.php'}
+    paginacion = 20000
+    if item.letra == 'Todos': paginacion = 200
 
-    data = do_downloadpage(host_opts, post = post, headers = headers)
+    if config.get_setting('channels_charges', default=True):
+        if item.letra == 'Todos':
+            platformtools.dialog_notification('ZoowoManiacos', '[COLOR blue]Cargando directores[/COLOR]')
+        else:
+            if not item.one_director:
+                platformtools.dialog_notification('ZoowoManiacos', '[COLOR blue]Seleccionado directores[/COLOR]' + '  Letra: ' + item.letra.upper())
+            else:
+                platformtools.dialog_notification('ZoowoManiacos', '[COLOR blue]Buscando director[/COLOR]')
+
+    headers = {'Referer': _ref}
+
+    post = {'metodo': 'getDirector'}
+
+    data = do_downloadpage(url_opts, post = post, headers = headers)
 
     jdata = jsontools.load(data)
 
-    bloque = scrapertools.find_single_match(str(jdata), "'options':.*?'a3':(.*?)'a5':")
-    if not bloque: bloque = scrapertools.find_single_match(str(jdata), "'options':.*?'a3':(.*?)}}}") # PY3
+    matches = scrapertools.find_multiple_matches(str(jdata), "'id':.*?'(.*?)'.*?'val':.*?'(.*?)'")
 
-    matches = scrapertools.find_multiple_matches(str(bloque), "'label': '(.*?)'.*?'value': '(.*?)'")
+    num_matches = len(matches)
 
-    for value, label in matches:
-        if '\\' in label:
-           title = label.decode("unicode_escape")
-           title = title.encode('latin1').decode('utf8')
-        else:
-           title = label
+    for director, title in matches[item.paginacion * paginacion:]:
+        if title == '5 minutes to live': continue
 
-        if title:
-            if item.filtro_search:
-               if not item.filtro_search.lower() in title.lower(): continue
-            else:
-               if not item.letra == 'Todos':
-                   if not title[:1] == item.letra: continue
+        if title == 'laho': title = 'Laho'
+        elif title == 'passolini': title = 'Passolini'
 
-            directors.append([value, title])
+        if item.letra:
+            if not item.letra == 'Todos':
+                letra_director = director[:1]
 
-    paginacion = 100000
-    if item.letra == 'Todos': paginacion = 500
+                if not letra_director.lower() == item.letra.lower(): continue
+        elif item.one_director:
+            if item.text_director:
+                title_director = director
 
-    num_matches = len(directors)
+                if not item.text_director.lower() in title_director.lower(): continue
 
-    for x in directors[item.paginacion * paginacion:]:
-        title = x[1]
-        # ~ director = x[0] PY3
-        director = title
+        title = title.replace('Á', 'A').replace('É', 'E').replace('Í', 'I').replace('Ó', 'O').replace('Ú', 'U')
 
-        post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a3][0]': director, 'search[value]': '', 'searchPanes[a4][0]': '', 'searchPanes[a5][0]': '', 'searchPanes[a6][0]': ''}
+        title = title.replace('&amp;', '&').strip()
 
-        itemlist.append(item.clone( title = title, action = 'list_all', url = host_opts, director = director, post = post, text_color = 'salmon' ))
+        _director = base64.b64encode(director.encode("UTF-8")).decode("UTF-8")
 
-        if len(itemlist) >= paginacion: break
+        post = {'order': 1, 'limit': perpage, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o4]': _director}
+
+        itemlist.append(item.clone (title = title, action = 'list_all',
+                                    url = url_opts,
+                                    ref = _ref,
+                                    post = post,
+                                    director = director,
+                                    option = _director,
+                                    text_color = 'paleturquoise' ))
+
+        if len(itemlist) > paginacion: break
 
     if itemlist:
         if num_matches > paginacion:
             hasta = ((item.paginacion * paginacion) + paginacion)
+
             if hasta < num_matches:
                 itemlist.append(item.clone( title='Siguientes ...', paginacion = item.paginacion + 1, action='directores', text_color='coral' ))
+
+    return sorted(itemlist, key=lambda x: x.title)
+
+
+def alfabetico(item):
+    logger.info()
+    itemlist = []
+
+    for letra in 'abcdefghijklmnopqrstuvwxyz':
+        itemlist.append(item.clone ( title = letra.upper(), action = 'directores', letra = letra, text_color = 'paleturquoise' ))
 
     return itemlist
 
@@ -357,73 +262,81 @@ def list_all(item):
     logger.info()
     itemlist = []
 
-    if not item.start: item.start = 0
-    if not item.tex_search: item.tex_search = ''
-    if not item.director: item.director = ''
-    if not item.pane: item.pane = ''
-    if not item.any: item.any = ''
-    if not item.country: item.country = ''
+    if not item.pags: item.pags = 1
 
-    start = str(item.start)
-    pane = str(item.pane)
-    search = str(item.tex_search)
-    director = str(item.director)
-    any = str(item.any)
-    country = str(item.country)
+    option = str(item.option)
 
-    if not item.post:
-       post = {'start': start, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'search[value]': search, 'searchPanes[a3][0]': director, 'searchPanes[a4][0]': any, 'searchPanes[a5][0]': pane, 'searchPanes[a6][0]': country}
-    else:
-       post = item.post
+    post = item.post
 
-    # ~ Menu Principal Generos
-    if item.zoo_genre:
-        pane = item.zoo_genre
-        post = {'start': start, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': pane, 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''}
+    headers = {'Referer': item.ref}
 
-    data = do_downloadpage(item.url, post = post)
+    data = do_downloadpage(item.url, post = post, headers = headers)
 
     jdata = jsontools.load(data)
 
-    try:
-        for elem in jdata['data']:
-            title_alt = elem.get('a2', '')
+    matches = scrapertools.find_multiple_matches(str(jdata), "'a1':(.*?)'total':")
 
-            try:
-                title = title_alt.split('-')[0].strip()
-                title_alt = title_alt.split('-')[1].strip()
-            except:
-                title = title_alt
+    for match in matches:
+        _id = scrapertools.find_single_match(str(match), "'(.*?)',")
 
-            direccion = elem.get('a3', '0')
+        title = scrapertools.find_single_match(str(match), "'a2': '(.*?)',")
 
-            titulo = title + ' - ' + direccion
+        if not _id or not title: continue
 
-            _id = elem.get('a1', '0')
+        direccion = scrapertools.find_single_match(str(match), "'a3': '(.*?)',")
 
-            year = elem.get('a4', '0')
-            if not year: year = '-'
+        titulo = title + ' - ' + direccion
 
-            thumb = '%swp/wp-content/uploads/%s' % (host[:-1], elem.get('a8', ''))
+        year = scrapertools.find_single_match(str(match), "'a4': '(.*?)',")
+        if not year: year = '-'
 
-            plot = elem.get('a100', '')
+        thumb = scrapertools.find_single_match(str(match), "'a8': '(.*?)',")
 
-            itemlist.append(item.clone( action='findvideos', _id=_id, title=titulo, thumbnail=thumb,
-                                        contentType='movie', contentTitle=title, contentTitleAlt = title_alt, infoLabels={'year': year, 'plot': plot} ))
-    except:
-        return itemlist
+        if thumb: thumb = host + 'wp-content/uploads/' + thumb
+
+        plot = scrapertools.find_single_match(str(match), "'a100': '(.*?)',")
+
+        itemlist.append(item.clone (action='findvideos', _match = match, title = titulo, thumbnail = thumb,
+                                    contentType='movie', contentTitle=title, infoLabels={'year': year, 'plot': plot} ))
 
     tmdb.set_infoLabels(itemlist)
 
     if itemlist:
-       if len(itemlist) == perpage:
-           start = int(start) + perpage
+        if not item.limit: limit = perpage
+        else: limit = int(item.limit) * perpage
 
-           zoo_genre = item.zoo_genre
+        limitant = int(item.pags) * perpage
 
-           post = {'start': start, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'search[value]': search, 'searchPanes[a3][0]': director, 'searchPanes[a4][0]': any, 'searchPanes[a5][0]': pane, 'searchPanes[a6][0]': country}
-	
-           itemlist.append(item.clone (url = item.url, post = post, start = start, pane = pane, search = search, director = director, any = any, country = country, title = 'Siguientes ...', action = 'list_all', text_color='coral' ))
+        if option:
+            if item.tex_search:
+                post = {'order': 1, 'limit': limit, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o5]': option}
+
+            elif item.year:
+                post = {'order': 1, 'limit': limit, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o2]': option}
+
+            elif item.country:
+                post = {'order': 1, 'limit': limit, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o3]': option}
+
+            elif item.director:
+                post = {'order': 1, 'limit': limit, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o4]': option}
+
+            else:
+                post = {'order': 1, 'limit': limit, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o1]': option}
+
+        elif '1001.php' in item.ref:
+            post = {'order': 1, 'limit': limit, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o1]': _opt_las_1001}
+
+        else:
+            post = {'order': 1, 'limit': limit, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo'}
+
+        itemlist.append(item.clone (title = 'Siguientes ...', action = 'list_all', text_color='coral',
+                                    url = item.url,
+                                    ref = item.ref,
+                                    pags = item.pags + 1,
+                                    limit = limit,
+                                    limitant = limitant,
+                                    post = post,
+                                    option = option ))
 
     return itemlist
 
@@ -460,58 +373,33 @@ def findvideos(item):
             'nl': 'NL'
             }
 
-    # ~ https://proyectox.yoyatengoabuela.com/playerex.php?id=
-    det_url = host + 'testplayer.php?id=' + item._id
-
-    data = do_downloadpage(det_url)
-
-    matches = scrapertools.find_multiple_matches(data, '<div id="option-(.*?)".*?src="(.*?)"')
+    if not item._match: return
 
     ses = 0
 
-    for opt, lnk in matches:
-        # ~ the puppet masters  y  masters del universo
-        if not item._id == '19997':
-            if lnk == 'https://ok.ru/videoembed/1683045747235': continue
-            elif lnk == 'https://ok.ru/videoembed/332656282246': continue
+    matches = scrapertools.find_multiple_matches(str(item._match), '{"name":(.*?)}')
 
+    for match in matches:
         ses += 1
 
-        servidor = servertools.get_server_from_url(lnk)
+        lang = scrapertools.find_single_match(str(match), '"idioma":"(.*?)"')
 
-        lnk = servertools.normalize_url(servidor, lnk)
-
-        patron = '<a class="options" href="#option-' + str(opt) + '">.*?/flags/(.*?).png'
-
-        lngs = scrapertools.find_multiple_matches(data, patron)
-
-        other = ''
-
-        try:
-            if len(lngs) > 1:
-                other = str(lngs[i])
-                other = IDIOMAS.get(other, other)
-        except:
-            pass
-
-        lang = scrapertools.find_single_match(data, patron)
+        if not lang:
+            if '"VOSE' in match: lang = 'vose'
+            elif '"SPA' in match: lang = 'es'
+            else: lang = '?'
 
         lang = IDIOMAS.get(lang, lang)
 
-        if lang == other: other = ''
-        else:
-           if other:
-               lang = other
-               other = ''
+        url = scrapertools.find_single_match(str(match), '"url":"(.*?)"')
 
-        if lang == '': lang = '?'
+        url = url.replace('\\/', '/')
 
-        itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = lnk, language = lang, other = other ))
+        servidor = servertools.get_server_from_url(url)
 
-        if 'ZXLQ3000' in item.title:
-            if lnk.endswith('.mp4') == True: servidor = 'directo'
+        url = servertools.normalize_url(servidor, url)
 
-            itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = lnk, language = lang, other = other ))
+        itemlist.append(Item( channel = item.channel, action = 'play', title = '', server=servidor, url=url, language=lang ))
 
     if not itemlist:
         if not ses == 0:
@@ -524,21 +412,10 @@ def findvideos(item):
 def _las1001(item):
     logger.info()
 
-    item.url = host_opts
-    item.pane = 'Las 1001'
+    item.url = url_opts
+    item.ref = host + 'home/1001.php'
 
-    item.post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': 'Las 1001', 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''}
-
-    return list_all(item)
-
-
-def _culto(item):
-    logger.info()
-
-    item.url = host_opts
-    item.pane = 'Película de Culto'
-
-    item.post = {'start': 0, 'length': perpage, 'metodo': 'ObtenerListaTotal', 'searchPanes[a5][0]': 'Película de Culto', 'search[value]': '', 'searchPanes[a3][0]': '', 'searchPanes[a4][0]': '', 'searchPanes[a6][0]': ''}
+    item.post = {'order': 1, 'limit': perpage, 'limitant': 0, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o1]': _opt_las_1001}
 
     return list_all(item)
 
@@ -547,13 +424,20 @@ def search(item, texto):
     logger.info()
     try:
         item.tex_search = texto.replace(" ", "+")
-        item.url = host_opts
 
-        if item.grupo == 'agrupa':
-            item.filtro_search = texto
-            return directores(item)
+        _option = item.tex_search = base64.b64encode(item.tex_search.encode("UTF-8")).decode("UTF-8")
 
-        return list_all(item)
+        item.option = _option
+
+        if not item.one_director:
+            post = {'order': 1, 'limit': perpage, 'limitant': limitant, 'metodo': 'ObtenerListaTotalAlternativo', 'options[o5]': _option}
+
+            item.url = url_opts
+            item.post = post
+            return list_all(item)
+
+        item.text_director = texto
+        return directores(item)
     except:
         import sys
         for line in sys.exc_info():

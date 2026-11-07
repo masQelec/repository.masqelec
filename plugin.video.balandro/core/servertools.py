@@ -412,7 +412,7 @@ def corregir_servidor(servidor):
 
     elif servidor in ['evoplay']: return 'evoload'
 
-    elif servidor in ['streamta.pe', 'strtapeadblock', 'strtapeadblocker', 'streamtapeadblock', 'streamadblockplus', 'adblockstrtech', 'adblockstrtape', 'adblockstreamtape', 'adblockeronstape', 'playstp', 'strcloud', 'strtpe', 'stape', 'strtape', 'scloud', 'shavetape', 'stapewithadblock', 'streamtapeadblockuser', 'stapadblockuser', 'adblocktape', 'streamta.site', 'streamadblocker', 'stp', 'tapewithadblock.org', 'adblocktape.wiki', 'antiadtape.com', 'tapeblocker.com', 'streamnoads.com', 'tapeadvertisement', 'tapeadvertisement', 'tapeadvertisement', 'gettapeads', 'tapepops']: return 'streamtape'
+    elif servidor in ['streamta.pe', 'strtapeadblock', 'strtapeadblocker', 'streamtapeadblock', 'streamadblockplus', 'adblockstrtech', 'adblockstrtape', 'adblockstreamtape', 'adblockeronstape', 'playstp', 'strcloud', 'strtpe', 'stape', 'strtape', 'scloud', 'shavetape', 'stapewithadblock', 'streamtapeadblockuser', 'stapadblockuser', 'adblocktape', 'streamta.site', 'streamadblocker', 'stp', 'tapewithadblock.org', 'adblocktape.wiki', 'antiadtape.com', 'tapeblocker.com', 'streamnoads.com', 'tapeadvertisement', 'tapeadvertisement', 'tapeadvertisement', 'gettapeads', 'tapepops', 'advertape', 'advtpe']: return 'streamtape'
 
     elif servidor in ['streams1', 'streams2']: return 'streams3'
 
@@ -428,7 +428,7 @@ def corregir_servidor(servidor):
 
     elif servidor in ['vtube', 'vidhdthe', 'vtplay', 'vtbe']: return 'playtube'
 
-    elif servidor in ['voe.sx', 'voesx', 'voe-', 'voeun', '-voe', 'reputationsheriffkennethsand', 'fittingcentermondaysunday.com', 'tinycat-voe-fashion.com', 'scatch176duplicities.com', 'voex', 'yodelswartlike', 'nectareousoverelate', 'apinchcaseation', 'strawberriesporail', 'crownmakermacaronicism', 'cigarlessarefy', 'generatesnitrosate', 'figeterpiazine', 'timberwoodanotia', 'tubelessceliolymph', 'wolfdyslectic', 'metagnathtuggers', 'chromotypic', 'gamoneinterrupted', 'rationalityaloelike', 'valeronevijao', 'availedsmallest', 'prefulfilloverdoor', 'jayservicestuff', 'brookethoughi', 'jasonresponsemeasure', 'graceaddresscommunity', 'shannonpersonalcost', 'paulkitchendark', 'roberteachfinal', 'cindyeyefinal', 'josephseveralconcern', 'alleneconomicmatter', 'ryanagoinvolve', 'loriwithinfamily', 'rebeccaneverbase', 'morganoperationface', 'erikcoldperson', 'jasminetesttry', 'robertplacespace', 'robertordercharacter', 'donaldlineelse', 'lisatrialidea', 'jamessoundcost', 'brittneystandardwestern', 'sandratableother', 'maxfinishseveral', 'chuckle-tube', 'kristiesoundsimply', 'adrianmissionminute', 'richardsignfish', 'jennifercertaindevelopment', 'diananatureforeign', 'jonathansociallike', 'mariatheserepublican', 'johnalwayssame', 'kellywhatcould', 'jilliandescribecompany', 'lukesitturn', 'mikaylaarealike', 'christopheruntilpoint', 'walterprettytheir', 'crystaltreatmenteast', 'lauradaydo', 'lancewhosedifficult', 'dianaavoidthey', 'jefferycontrolmodel.com', 'marissasharecareer.com', 'charlestoughrace.com', 'ianrequireadult.com', 'timmaybealready', 'jessicayeahcatch', 'johnbeyondnation', 'jeanprofessorcentral', 'juliewomanwish', 'garylargeavailable', 'jennifereconomicgive', 'pamelachangemission', 'ellenpoliticalfollow', 'caseyimpactstation', 'matthewhotelscience', 'jessicachoosemake', 'stevenfamilyedge', 'tracylocalschool']: return 'voe'
+    elif servidor in ['voe.sx', 'voesx', 'voe-', 'voeun', '-voe', 'reputationsheriffkennethsand', 'fittingcentermondaysunday.com', 'tinycat-voe-fashion.com', 'scatch176duplicities.com', 'voex', 'yodelswartlike', 'nectareousoverelate', 'apinchcaseation', 'strawberriesporail', 'crownmakermacaronicism', 'cigarlessarefy', 'generatesnitrosate', 'figeterpiazine', 'timberwoodanotia', 'tubelessceliolymph', 'wolfdyslectic', 'metagnathtuggers', 'chromotypic', 'gamoneinterrupted', 'rationalityaloelike', 'valeronevijao', 'availedsmallest', 'prefulfilloverdoor', 'jayservicestuff', 'brookethoughi', 'jasonresponsemeasure', 'graceaddresscommunity', 'shannonpersonalcost', 'paulkitchendark', 'roberteachfinal', 'cindyeyefinal', 'josephseveralconcern', 'alleneconomicmatter', 'ryanagoinvolve', 'loriwithinfamily', 'rebeccaneverbase', 'morganoperationface', 'erikcoldperson', 'jasminetesttry', 'robertplacespace', 'robertordercharacter', 'donaldlineelse', 'lisatrialidea', 'jamessoundcost', 'brittneystandardwestern', 'sandratableother', 'maxfinishseveral', 'chuckle-tube', 'kristiesoundsimply', 'adrianmissionminute', 'richardsignfish', 'jennifercertaindevelopment', 'diananatureforeign', 'jonathansociallike', 'mariatheserepublican', 'johnalwayssame', 'kellywhatcould', 'jilliandescribecompany', 'lukesitturn', 'mikaylaarealike', 'christopheruntilpoint', 'walterprettytheir', 'crystaltreatmenteast', 'lauradaydo', 'lancewhosedifficult', 'dianaavoidthey', 'jefferycontrolmodel.com', 'marissasharecareer.com', 'charlestoughrace.com', 'ianrequireadult.com', 'timmaybealready', 'jessicayeahcatch', 'johnbeyondnation', 'jeanprofessorcentral', 'juliewomanwish', 'garylargeavailable', 'jennifereconomicgive', 'pamelachangemission', 'ellenpoliticalfollow', 'caseyimpactstation', 'matthewhotelscience', 'jessicachoosemake', 'stevenfamilyedge', 'tracylocalschool', 'eugenemakedraw', 'johnfullwonder', 'katherineschoolphone', 'jamesbornmain', 'jeremyparticipantanything', 'teresapoliticallearn', 'megankiddifference', 'claireguessthousand', 'derricknationtop']: return 'voe'
 
     elif servidor in ['dai.ly']: return 'dailymotion'
 
@@ -476,15 +476,15 @@ def corregir_servidor(servidor):
 
     elif servidor in ['clickndownload']: return 'clicknupload'
 
-    elif servidor in ['mixdrop', 'mixdroop', 'mixdrp', 'mdy48tn97', 'md3b0j6hj', 'mdbekjwqa', 'mdfx9dc8n', 'mdzsmutpcvykb', 'mxdrop', 'm1xdrop', 'miixdrop', 'miiixdrop']: return 'mixdrop'
+    elif servidor in ['mixdrop', 'mixdroop', 'mixdrp', 'mdy48tn97', 'md3b0j6hj', 'mdbekjwqa', 'mdfx9dc8n', 'mdzsmutpcvykb', 'mxdrop', 'm1xdrop', 'miixdrop', 'miiixdrop', 'miiiixdrop']: return 'mixdrop'
 
     elif servidor in ['vidoza', 'videzz']: return 'vidoza'
 
     elif servidor == 'uptostream': return 'uptobox'
 
-    elif servidor in ['tubeload', 'mvidoo', 'rutube', 'filemoon', 'moonplayer', 'streamhub', 'uploadever', 'videowood', 'yandex', 'yadi.', 'fastupload', 'dropload', 'dr0pstream', 'streamwish', 'krakenfiles', 'hexupload', 'hexload', 'desiupload', 'filelions', 'youdbox', 'yodbox', 'youdboox', 'vudeo', 'embedgram', 'embedrise', 'embedwish', 'wishembed', 'vidguard', 'vgfplay', 'v6embed', 'vgembed', 'vembed', 'vid-guard', 'strwish', 'azipcdn', 'awish', 'dwish', 'mwish', 'swish', 'lulustream', 'luluvdo', 'luluvid', 'lion', 'alions', 'dlions', 'mlions', 'turboviplay', 'emturbovid', 'tuborstb', 'stbturbo', 'turbovidhls', 'streamvid' 'upload.do', 'uploaddo', 'file-upload', 'wishfast', 'doodporn', 'vidello', 'vidroba', 'vidspeed', 'sfastwish', 'fviplions', 'moonmov', 'flaswish', 'vkspeed', 'vkspeed7', 'obeywish', 'twitch', 'vidhide', 'hxfile', 'drop', 'embedv', 'vgplayer', 'userload', 'uploadraja', 'cdnwish', 'goodstream', 'asnwish', 'flastwish', 'jodwish', 'fmoonembed', 'embedmoon', 'moonjscdn', 'rumble', 'bembed', 'javlion', 'streamruby', 'sruby', 'rubystream', 'stmruby', 'rubystm', 'rubyvid', 'rubyvidhub', 'swhoi', 'listeamed', 'go-streamer.net', 'fsdcmo', 'fdewsdc', 'peytonepre', 'ryderjet', 'smoothpre', 'movearnpre', 'seraphinap', 'seraphinapl', 'qiwi', 'swdyu', 'streamhihi', 'luluvdoo', 'lulu', 'ponmi', 'wishonly', 'streamsilk', 'playerwish', 'hlswish', 'iplayerhls', 'hlsflast', 'ghbrisk', 'cybervynx', 'streamhg', 'stbhg', 'dhcplay', 'wish', 'stblion', 'terabox', 'dhtpre', 'dramacool', 'morencius', 'l1afav', 'byseqekaho', 'bysedikamoum', 'bysevepoin', 'byseraguci', 'bysewihe', 'bysejikuar', 'bysesukior', 'byselapuix', 'bysezoxexe', 'embedplaybyse', 'bysekoze', 'byse', 'hlsflex', 'swiftplayers', 'gradehgplus', 'tryzendm', 'hglink',  'hailindihg', 'guxhag', 'habetar', 'yuguaab', 'mivalyo', 'taylorplayer', 'xenolyzb', 'hgplaycdn', 'videoland', 'bingezove', 'dinisglows', 'dingtezuni', 'dintezuvio', 'callistanise', 'minochinos', 'earnvids', 'd00ds.site', 'davioad', 'haxloppd', 'dumbalag', 'kravaxxa', 'hgbazooka', 'cavanhabg', 'uasopt', 'hgcloud', 'vibuxer', 'hanerix', 'masukestin', 'audinifer']: return 'various'
+    elif servidor in ['tubeload', 'mvidoo', 'rutube', 'filemoon', 'filemooon', 'moonplayer', 'streamhub', 'uploadever', 'videowood', 'yandex', 'yadi.', 'fastupload', 'dropload', 'dr0pstream', 'streamwish', 'krakenfiles', 'hexupload', 'hexload', 'desiupload', 'filelions', 'youdbox', 'yodbox', 'youdboox', 'vudeo', 'embedgram', 'embedrise', 'embedwish', 'wishembed', 'vidguard', 'vgfplay', 'v6embed', 'vgembed', 'vembed', 'vid-guard', 'strwish', 'azipcdn', 'awish', 'dwish', 'mwish', 'swish', 'lulustream', 'luluvdo', 'luluvid', 'lion', 'alions', 'dlions', 'mlions', 'turboviplay', 'emturbovid', 'tuborstb', 'stbturbo', 'turbovidhls', 'streamvid' 'upload.do', 'uploaddo', 'file-upload', 'wishfast', 'doodporn', 'vidello', 'vidroba', 'vidspeed', 'sfastwish', 'fviplions', 'moonmov', 'flaswish', 'vkspeed', 'vkspeed7', 'obeywish', 'twitch', 'vidhide', 'hxfile', 'drop', 'embedv', 'vgplayer', 'userload', 'uploadraja', 'cdnwish', 'goodstream', 'asnwish', 'flastwish', 'jodwish', 'fmoonembed', 'embedmoon', 'moonjscdn', 'rumble', 'bembed', 'javlion', 'streamruby', 'sruby', 'rubystream', 'stmruby', 'rubystm', 'rubyvid', 'rubyvidhub', 'swhoi', 'listeamed', 'go-streamer.net', 'fsdcmo', 'fdewsdc', 'peytonepre', 'ryderjet', 'smoothpre', 'movearnpre', 'seraphinap', 'seraphinapl', 'qiwi', 'swdyu', 'streamhihi', 'luluvdoo', 'luluvido', 'lulu', 'ponmi', 'wishonly', 'streamsilk', 'playerwish', 'hlswish', 'iplayerhls', 'hlsflast', 'ghbrisk', 'cybervynx', 'streamhg', 'stbhg', 'dhcplay', 'wish', 'stblion', 'terabox', 'dhtpre', 'dramacool', 'morencius', 'l1afav', 'byseqekaho', 'bysedikamoum', 'bysevepoin', 'byseraguci', 'bysewihe', 'bysejikuar', 'bysesukior', 'byselapuix', 'bysezoxexe', 'embedplaybyse', 'bysekoze', 'byse', 'hlsflex', 'swiftplayers', 'gradehgplus', 'tryzendm', 'hglink',  'hailindihg', 'guxhag', 'habetar', 'yuguaab', 'mivalyo', 'taylorplayer', 'xenolyzb', 'hgplaycdn', 'videoland', 'bingezove', 'dinisglows', 'dingtezuni', 'dintezuvio', 'callistanise', 'minochinos', 'earnvids', 'd00ds.site', 'davioad', 'haxloppd', 'dumbalag', 'kravaxxa', 'hgbazooka', 'cavanhabg', 'uasopt', 'hgcloud', 'vibuxer', 'hanerix', 'masukestin', 'audinifer']: return 'various'
 
-    elif servidor in ['abyss', 'allviid', 'cloudfile', 'cloudmail', 'dailyuploads', 'darkibox', 'dembed', 'downace', 'fastdrive', 'filegram', 'gostream', 'letsupload', 'liivideo', 'myupload', 'neohd', 'oneupload', 'pandafiles', 'rovideo', 'send', 'streamable', 'streamdav', 'streamgzzz', 'streamoupload', 'turbovid', 'tusfiles', 'uploadba', 'uploadflix', 'uploadhub', 'uploady', 'veev', 'doods', 'veoh', 'vidbob', 'vidlook', 'vidmx', 'vidnest', 'vido.', 'vidpro', 'vidstore', 'vipss', 'vkprime', 'worlduploads', 'ztreamhub', 'amdahost', 'updown', 'videa', 'asianplay', 'swiftload', 'udrop', 'vidtube', 'bigwarp', 'bgwp', 'wecima']: return 'zures'
+    elif servidor in ['abyss', 'allviid', 'cloudfile', 'cloudmail', 'dailyuploads', 'darkibox', 'dembed', 'downace', 'dzen', 'fastdrive', 'filegram', 'gostream', 'letsupload', 'liivideo', 'myupload', 'neohd', 'oneupload', 'pandafiles', 'rovideo', 'send', 'streamable', 'streamdav', 'streamgzzz', 'streamoupload', 'turbovid', 'tusfiles', 'uploadba', 'uploadflix', 'uploadhub', 'uploady', 'veev', 'doods', 'veoh', 'vidbob', 'vidlook', 'vidmx', 'vidnest', 'vido.', 'vidpro', 'vidstore', 'vipss', 'vkprime', 'worlduploads', 'ztreamhub', 'amdahost', 'updown', 'videa', 'asianplay', 'swiftload', 'udrop', 'vidtube', 'bigwarp', 'bgwp', 'wecima', 'vinovo']: return 'zures'
 
     else: return servidor
 
@@ -511,7 +511,7 @@ def corregir_other(srv):
 
     elif 'upload.do' in srv or 'uploaddo' in srv: srv = 'Upload'
 
-    elif 'filemoon' in srv or 'fmoonembed' in srv or 'embedmoon' in srv or 'moonjscdn' in srv or 'l1afav' in srv or 'byseqekaho' in srv or 'bysedikamoum' in srv or 'bysevepoin' in srv or 'byseraguci' in srv or 'bysewihe' in srv or 'bysejikuar' in srv or 'bysesukior' in srv or 'byselapuix' in srv or 'bysezoxexe' in srv or 'embedplaybyse' in srv or 'bysekoze' in srv or 'byse' in srv: srv = 'Filemoon'
+    elif 'filemoon' in srv or 'filemooon' in srv or 'fmoonembed' in srv or 'embedmoon' in srv or 'moonjscdn' in srv or 'l1afav' in srv or 'byseqekaho' in srv or 'bysedikamoum' in srv or 'bysevepoin' in srv or 'byseraguci' in srv or 'bysewihe' in srv or 'bysejikuar' in srv or 'bysesukior' in srv or 'byselapuix' in srv or 'bysezoxexe' in srv or 'embedplaybyse' in srv or 'bysekoze' in srv or 'byse' in srv: srv = 'Filemoon'
 
     elif 'streamhub' in srv: srv = 'Streamhub'
     elif 'uploadever' in srv: srv = 'Uploadever'
@@ -531,7 +531,7 @@ def corregir_other(srv):
 
     elif 'vidguard' in srv or 'vgfplay' in srv or 'vgembed' in srv or 'v6embed' in srv or 'vembed' in srv or 'vid-guard' in srv or 'embedv' in srv or 'vgplayer' in srv or 'bembed' in srv or 'listeamed' in srv or 'go-streamer.net' in srv: srv = 'Vidguard'
 
-    elif 'lulustream' in srv or 'luluvdo' in srv or 'luluvid' in srv or 'streamhihi' in srv or 'lulustream' in srv or 'luluvdoo' in srv or 'lulu' in srv or 'ponmi' in srv or 'd00ds.site' in srv: srv = 'Lulustream'
+    elif 'lulustream' in srv or 'luluvdo' in srv or 'luluvid' in srv or 'streamhihi' in srv or 'lulustream' in srv or 'luluvdoo' in srv or 'luluvido' in srv or 'lulu' in srv or 'ponmi' in srv or 'd00ds.site' in srv: srv = 'Lulustream'
 
     elif 'turboviplay' in srv or 'emturbovid' in srv or 'tuborstb' in srv or 'stbturbo' in srv or 'turbovidhls' in srv: srv = 'Turboviplay'
 
@@ -567,7 +567,7 @@ def corregir_other(srv):
 
     elif 'streamruby' in srv or 'sruby' in srv or 'rubystream' in srv or 'stmruby' in srv or 'rubystm' in srv or 'rubyvid' in srv or 'rubyvidhub' in srv: srv = 'Streamruby'
 
-    elif 'abyss' in srv or 'allviid' in srv or 'cloudfile' in srv or 'cloudmail' in srv or 'dailyuploads' in srv or 'darkibox' in srv or 'dembed' in srv or 'downace' in srv or 'fastdrive' in srv or 'fastplay' in srv or 'filegram' in srv or 'gostream' in srv or 'letsupload' in srv or 'liivideo' in srv or 'myupload' in srv or 'neohd' in srv or 'oneupload' in srv or 'pandafiles' in srv or 'rovideo' in srv or 'send' in srv or 'streamable' in srv or 'streamdav' in srv or 'streamgzzz' in srv or 'streamoupload' in srv or 'turbovid' in srv or 'tusfiles' in srv or 'uploadba' in srv or 'uploadflix' in srv or 'uploadhub' in srv or 'uploady' in srv or 'upvid' in srv or 'veev' in srv or 'doods' in srv or 'veoh' in srv or 'vidbob' in srv or 'vidlook' in srv or 'vidmx' in srv or 'vidnest' in srv or 'vid' in srv or 'vidpro' in srv or 'vipss' in srv or 'vkprime' in srv or 'worlduploads' in srv or 'ztreamhub' in srv or 'amdahost' in srv or 'updown' in srv or 'videa' in srv or 'asianplay' in srv or 'swiftload' in srv or 'udrop' in srv or 'vidtube' in srv or 'bigwarp' in srv or 'bgwp' in srv or 'wecima' in srv or 'asianload' in srv or 'savefiles' in srv or 'streamhls' in srv or 'vidbasic' in srv or 'vidb' in srv or 'vimeos' in srv or 'bigshare' in srv or 'streamix' in srv or 'stmix' in srv or 'vidara' in srv or 'vidsonic' in srv or 'bowfile' in srv or 'gupload' in srv: srv = 'Zures'
+    elif 'abyss' in srv or 'allviid' in srv or 'cloudfile' in srv or 'cloudmail' in srv or 'dailyuploads' in srv or 'darkibox' in srv or 'dembed' in srv or 'downace' in srv or 'dzen' in srv or 'fastdrive' in srv or 'fastplay' in srv or 'filegram' in srv or 'gostream' in srv or 'letsupload' in srv or 'liivideo' in srv or 'myupload' in srv or 'neohd' in srv or 'oneupload' in srv or 'pandafiles' in srv or 'rovideo' in srv or 'send' in srv or 'streamable' in srv or 'streamdav' in srv or 'streamgzzz' in srv or 'streamoupload' in srv or 'turbovid' in srv or 'tusfiles' in srv or 'uploadba' in srv or 'uploadflix' in srv or 'uploadhub' in srv or 'uploady' in srv or 'upvid' in srv or 'veev' in srv or 'doods' in srv or 'veoh' in srv or 'vidbob' in srv or 'vidlook' in srv or 'vidmx' in srv or 'vidnest' in srv or 'vid' in srv or 'vidpro' in srv or 'vipss' in srv or 'vkprime' in srv or 'worlduploads' in srv or 'ztreamhub' in srv or 'amdahost' in srv or 'updown' in srv or 'videa' in srv or 'asianplay' in srv or 'swiftload' in srv or 'udrop' in srv or 'vidtube' in srv or 'bigwarp' in srv or 'bgwp' in srv or 'wecima' in srv or 'asianload' in srv or 'savefiles' in srv or 'streamhls' in srv or 'vidbasic' in srv or 'vidb' in srv or 'vimeos' in srv or 'bigshare' in srv or 'streamix' in srv or 'stmix' in srv or 'vidara' in srv or 'viewdara' in srv or 'vidwara' in srv or 'vidvara' in srv or 'vidsonic' in srv or 'vixeo' in srv or 'vsonic' in srv or 'bowfile' in srv or 'gupload' in srv or 'vinovo' in srv: srv = 'Zures'
 
     return srv
 
@@ -583,6 +583,7 @@ def corregir_zures(srv):
     elif 'darkibox' in srv: srv = 'darkibox'
     elif 'dembed' in srv or 'asianplay' in srv: srv = 'dembed'
     elif 'downace' in srv: srv = 'downace'
+    elif 'dzen' in srv: srv = 'dzen'
     elif 'fastdrive' in srv: srv = 'fastdrive'
     elif 'fastplay' in srv: srv = 'fastplay'
     elif 'filegram' in srv: srv = 'filegram'
@@ -620,6 +621,7 @@ def corregir_zures(srv):
     elif 'vidtube' in srv: srv = 'vidtube'
     elif 'vido.' in srv: srv = 'vid'
     elif 'vimeos' in srv: srv = 'vimeos'
+    elif 'vinovo' in srv: srv = 'vinovo'
     elif 'vipss' in srv: srv = 'vipss'
     elif 'vkprime' in srv: srv = 'vkprime'
     elif 'worlduploads' in srv: srv = 'worlduploads'
@@ -633,8 +635,8 @@ def corregir_zures(srv):
     elif 'asianload' in srv: srv = 'asianload'
     elif 'bigshare' in srv: srv = 'bigshare'
     elif 'streamix' in srv or 'stmix' in srv: srv = 'streamix'
-    elif 'vidara' in srv: srv = 'vidara'
-    elif 'vidsonic' in srv: srv = 'vidsonic'
+    elif 'vidara' in srv or 'viewdara' in srv or 'vidwara' in srv or 'vidvara' in srv: srv = 'vidara'
+    elif 'vidsonic' in srv or 'vixeo' in srv or 'vsonic' in srv: srv = 'vidsonic'
     elif 'bowfile' in srv: srv = 'bowfile'
     elif 'gupload' in srv: srv = 'gupload'
 

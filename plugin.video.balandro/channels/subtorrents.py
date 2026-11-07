@@ -229,7 +229,7 @@ def list_all(item):
             datac = data
 
         patron = '<div class="w3l-movie-text">.*?<a href="(.*?)".*?title="(.*?)".*?' + "<img src='(.*?)'.*?</a></div>"
- 
+
         matches = re.compile(patron, re.DOTALL).findall(datac)
 
     if datac:
@@ -459,6 +459,10 @@ def play(item):
         if url_base64.endswith('.torrent'): item.url = url_base64
 
     if item.url.endswith('.torrent'):
+        # ~ por si viene de enlaces guardados
+        for ant in ant_hosts:
+            item.url = item.url.replace(ant, host)
+
         if config.get_setting('proxies', item.channel, default=''):
             if PY3:
                 from core import requeststools

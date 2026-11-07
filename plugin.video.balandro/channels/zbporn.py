@@ -164,16 +164,16 @@ def findvideos(item):
     data = do_downloadpage(item.url)
     data = re.sub(r"\n|\r|\t|&nbsp;|<br>|<br/>", "", data)
 
-    videos1 = scrapertools.find_multiple_matches(data, "video_url: '(.*?)'.*?video_url_text: '(.*?)'")
+    videos1 = scrapertools.find_multiple_matches(data, "video_url: '(.*?)'")
 
-    videos2 = scrapertools.find_multiple_matches(data, "video_alt_url: '(.*?)'.*?video_alt_url_text: '(.*?)'")
+    videos2 = scrapertools.find_multiple_matches(data, "video_alt_url: '(.*?)'")
 
     videos = videos1 + videos2
 
-    for url, qlty in videos:
-        qlty = qlty.replace('High Quality', 'HQ')
+    for url in videos:
+        if not url: continue
 
-        itemlist.append(Item( channel = item.channel, action='play', title='', url=url, server='directo', quality = qlty, language = 'Vo') )
+        itemlist.append(Item( channel = item.channel, action='play', title='', url=url, server='directo', language = 'Vo') )
 
     return itemlist
 

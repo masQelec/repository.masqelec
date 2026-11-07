@@ -29,8 +29,16 @@
         "url": "\\1/videos/watch/\\2"
       },
       {
+        "pattern": "peertube.tv/videos/(?:watch|embed)/([A-z0-9-]+)",
+        "url": "https://peertube.uno/videos/watch/\\1"
+      },
+      {
         "pattern": "peertube.uno/videos/(?:watch|embed)/([A-z0-9-]+)",
         "url": "https://peertube.uno/videos/watch/\\1"
+      },
+      {
+        "pattern": "peertube.uno/videos/(?:watch|embed)/([A-z0-9-]+)",
+        "url": "https://peertube.stream/videos/watch/\\1"
       }
     ]
   }

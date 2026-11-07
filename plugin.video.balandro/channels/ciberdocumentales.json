@@ -11,7 +11,7 @@
   "categories": ["documentary"],
   "language": ["cast"],
 
-  "clusters": ["onlyone", "categories", "docs"],
+  "clusters": ["onlyone", "suggested", "categories", "docs"],
 
   "notes": "Documentales en castellano."
 }

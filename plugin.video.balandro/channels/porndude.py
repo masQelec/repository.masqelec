@@ -34,23 +34,25 @@ def mainlist_pelis(item):
 
         config.set_setting('ses_pin', True)
 
-    itemlist.append(item.clone( title = '[B]BigWank[/B]', action = 'mainlist_submenu', ch = 'bigwank', host = 'https://www.bigwank.com/', thumbnail = 'https://i.postimg.cc/N0DNJB4D/bigwank.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = 'Sub-Canales [B]PornDude:[/B]', action = '', text_color = 'darkorange' ))
 
-    itemlist.append(item.clone( title = '[B]FapGuru[/B]', action = 'mainlist_submenu', ch = 'fapguru', host = 'https://www.fapguru.com/', thumbnail = 'https://i.postimg.cc/dQgpbQ2t/fapguru.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]BigWank[/B]', action = 'mainlist_submenu', ch = 'bigwank', host = 'https://www.bigwank.com/', thumbnail = 'https://i.postimg.cc/N0DNJB4D/bigwank.png', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]PornCake[/B]', action = 'mainlist_submenu', ch = 'porncake', host = 'https://www.porncake.com/', thumbnail = 'https://i.postimg.cc/QxWS1pWj/porncake.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]FapGuru[/B]', action = 'mainlist_submenu', ch = 'fapguru', host = 'https://www.fapguru.com/', thumbnail = 'https://i.postimg.cc/dQgpbQ2t/fapguru.png', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]PornGo[/B]', action = 'mainlist_submenu', ch = 'porngo', host = 'https://www.porngo.com/', thumbnail = 'https://i.postimg.cc/p9dFtR2C/porngo.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]PornCake[/B]', action = 'mainlist_submenu', ch = 'porncake', host = 'https://www.porncake.com/', thumbnail = 'https://i.postimg.cc/QxWS1pWj/porncake.png', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]PornPapa[/B]', action = 'mainlist_submenu', ch = 'pornpapa', host = 'https://www.pornpapa.com/', thumbnail = 'https://i.postimg.cc/Y0cry05W/pornpapa.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]PornGo[/B]', action = 'mainlist_submenu', ch = 'porngo', host = 'https://www.porngo.com/', thumbnail = 'https://i.postimg.cc/p9dFtR2C/porngo.png', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]PornTry[/B]', action = 'mainlist_submenu', ch = 'porntry', host = 'https://www.porntry.com/', thumbnail = 'https://i.postimg.cc/jSdvDGKJ/porntry.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]PornPapa[/B]', action = 'mainlist_submenu', ch = 'pornpapa', host = 'https://www.pornpapa.com/', thumbnail = 'https://i.postimg.cc/Y0cry05W/pornpapa.png', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]TitsHub[/B]', action = 'mainlist_submenu', ch = 'titshub', host = 'https://www.titshub.com/', thumbnail = 'https://i.postimg.cc/T3GqZBh4/titshub.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]PornTry[/B]', action = 'mainlist_submenu', ch = 'porntry', host = 'https://www.porntry.com/', thumbnail = 'https://i.postimg.cc/jSdvDGKJ/porntry.png', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]VeryFreePorn[/B]', action = 'mainlist_submenu', ch = 'veryfreeporn', host = 'https://www.veryfreeporn.com/', thumbnail = 'https://i.postimg.cc/QNmTFVM0/veryfreeporn.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]TitsHub[/B]', action = 'mainlist_submenu', ch = 'titshub', host = 'https://www.titshub.com/', thumbnail = 'https://i.postimg.cc/T3GqZBh4/titshub.png', text_color = 'orange' ))
 
-    itemlist.append(item.clone( title = '[B]XxxFiles[/B]', action = 'mainlist_submenu', ch = 'xxxfiles', host = 'https://www.xxxfiles.com/', thumbnail = 'https://i.postimg.cc/ry0jBvN8/xxxfiles.png', text_color = 'orange' ))
+    itemlist.append(item.clone( title = '- [B]VeryFreePorn[/B]', action = 'mainlist_submenu', ch = 'veryfreeporn', host = 'https://www.veryfreeporn.com/', thumbnail = 'https://i.postimg.cc/QNmTFVM0/veryfreeporn.png', text_color = 'orange' ))
+
+    itemlist.append(item.clone( title = '- [B]XxxFiles[/B]', action = 'mainlist_submenu', ch = 'xxxfiles', host = 'https://www.xxxfiles.com/', thumbnail = 'https://i.postimg.cc/ry0jBvN8/xxxfiles.png', text_color = 'orange' ))
 
     return itemlist
 

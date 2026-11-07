@@ -2,7 +2,7 @@
 
 import re
 
-from platformcode import config, logger, platformtools
+from platformcode import config, logger
 from core.item import Item
 from core import httptools, scrapertools, servertools, tmdb
 
@@ -23,8 +23,6 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone ( title = 'Buscar película ...[COLOR plum](excepto en YouTube)[/COLOR]', action = 'search', search_type = 'movie', text_color = 'deepskyblue' ))
 
-    itemlist.append(item.clone ( title = 'YouTube', action = 'youtubes', thumbnail=config.get_thumb('youtube'), search_type = 'movie', text_color = 'moccasin' ))
-
     itemlist.append(item.clone ( title = 'Con acento español', action = 'list_films', url = host + 'especial-peliculas-con-acento-espanol/', search_type = 'movie' ))
 
     itemlist.append(item.clone ( title = 'Sagas', action = 'sagas', url = host + 'sagas/sagas-pag1/', search_type = 'movie' ))
@@ -38,26 +36,19 @@ def mainlist_pelis(item):
     itemlist.append(item.clone ( title = 'Por dirección, guionista, productor', action = 'listas', url = host + 'directores/directores-pag1/', group = 'Directores' ))
     itemlist.append(item.clone ( title = 'Por compositor, escritor, novelista', action = 'listas', url = host + 'otras-biografias/', group = 'Otras biografías' ))
 
-    return itemlist
+    itemlist.append(item.clone( title = '[B]Youtube:[/B]', folder=False, thumbnail=config.get_thumb('youtube'), text_color='moccasin' ))
 
+    itemlist.append(item.clone ( title = ' - Cine Clásico', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=r9y9RcsBv9k&list=PL5Elc2OLiWk6pkscyMTC6DCbE4GIeqfAe&index=2', thumbnail=config.get_thumb('youtube') ))
 
-def youtubes(item):
-    logger.info()
-    itemlist = []
+    itemlist.append(item.clone ( title = ' - Cine Clásico Español', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=OVjZTR0w_n4&list=PLhgZbivoHwSViCGE5ljvi8cYTgouloz_-', thumbnail=config.get_thumb('youtube') ))
 
-    text_color = 'moccasin'
+    itemlist.append(item.clone ( title = ' - Otras de Cine Clásico', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=_ppHqkSS_uQ&list=PL5Elc2OLiWk6pkscyMTC6DCbE4GIeqfAe', thumbnail=config.get_thumb('youtube') ))
 
-    itemlist.append(item.clone ( title = 'Cine Clásico', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=r9y9RcsBv9k&list=PL5Elc2OLiWk6pkscyMTC6DCbE4GIeqfAe&index=2', text_color=text_color ))
+    itemlist.append(item.clone ( title = ' - Bud Spencer & Terence Hill', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=PuMlIOHBaqg&list=PLy-qmp54bpB2yopTCH_4G5WLnniNQerQf', thumbnail=config.get_thumb('youtube') ))
 
-    itemlist.append(item.clone ( title = 'Cine Clásico Español', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=OVjZTR0w_n4&list=PLhgZbivoHwSViCGE5ljvi8cYTgouloz_-', text_color=text_color ))
+    itemlist.append(item.clone ( title = ' - Cantinflas', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=U5neiehwYMk&list=PLEN1o4MXDPxA-o78qTZRqEU-XgRUyh76u', thumbnail=config.get_thumb('youtube') ))
 
-    itemlist.append(item.clone ( title = 'Otras de Cine Clásico', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=_ppHqkSS_uQ&list=PL5Elc2OLiWk6pkscyMTC6DCbE4GIeqfAe', text_color=text_color ))
-
-    itemlist.append(item.clone ( title = 'Bud Spencer & Terence Hill', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=PuMlIOHBaqg&list=PLy-qmp54bpB2yopTCH_4G5WLnniNQerQf', text_color=text_color ))
-
-    itemlist.append(item.clone ( title = 'Cantinflas', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=U5neiehwYMk&list=PLEN1o4MXDPxA-o78qTZRqEU-XgRUyh76u', text_color=text_color ))
-
-    itemlist.append(item.clone ( title = 'Westerns', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=1g_SGZn4_-c&list=PLLxxgrF1QnBjEvwkfWLPkr-CLEeEHJuWl', text_color=text_color ))
+    itemlist.append(item.clone ( title = ' - Westerns', action = 'list_tubes', url = 'https://www.youtube.com/watch?v=1g_SGZn4_-c&list=PLLxxgrF1QnBjEvwkfWLPkr-CLEeEHJuWl', thumbnail=config.get_thumb('youtube') ))
 
     return itemlist
 

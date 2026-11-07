@@ -3,7 +3,7 @@
   "name": "TubeOnline",
   "thumbnail": "tubeonline.jpg",
 
-  "active": true,
+  "active": false,
 
   "searchable": true,
   "search_types": ["movie"],
@@ -13,5 +13,5 @@
 
   "clusters": ["adults", "languages", "kids", "docs", "vos"],
 
-  "notes": "Películas por géneros."
+  "notes": "Web ANULADA. Películas por géneros."
 }

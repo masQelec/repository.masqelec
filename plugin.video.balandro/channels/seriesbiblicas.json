@@ -5,13 +5,13 @@
 
   "active": true,
 
-  "searchable": false,
+  "searchable": true,
   "search_types": ["all", "movie", "tvshow"],
 
   "categories": ["movie", "tvshow"],
   "language": ["cast", "lat", "vose"],
 
-  "clusters": ["rankings", "classic", "lists", "kids", "vos", "bibles"],
+  "clusters": ["classic", "lists", "kids", "vos", "bibles"],
 
   "notes": "Películas y Series. Con temas Bíblicos."
 }

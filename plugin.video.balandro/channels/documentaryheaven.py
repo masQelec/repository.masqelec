@@ -55,6 +55,9 @@ def list_all(item):
 
     for match in matches:
         url = scrapertools.find_single_match(match, 'href="(.*?)"')
+
+        if not url: url = scrapertools.find_single_match(match, 'href=(.*?)title=').strip()
+
         title = scrapertools.find_single_match(match, 'title="(.*?)"')
 
         if not url or not title: continue
@@ -77,6 +80,8 @@ def list_all(item):
     if itemlist:
         next_page = scrapertools.find_single_match(data, '<li class="active">.*?</a>.*?href="(.*?)"')
 
+        if not next_page: next_page = scrapertools.find_single_match(data, 'class=next-btn>.*?href=(.*?)>NEXT PAGE')
+
         next_page = next_page.strip()
 
         if next_page:
@@ -96,14 +101,33 @@ def findvideos(item):
 
     url = scrapertools.find_single_match(data, 'itemprop="embedUrl" content="(.*?)"')
 
+    if '/?listType=' in url: url = ''
+
     if url:
         i += 1
 
         servidor = servertools.get_server_from_url(url)
 
-        if servidor and servidor != 'directo':
+        if servidor != 'directo':
             itemlist.append(Item( channel = item.channel, action = 'play', title = '', url = url, server = servidor, language = 'Vo' ))
 
+    if not itemlist:
+        if 'plays on Youtube' in data:
+            bloque = scrapertools.find_single_match(data, 'plays on Youtube(.*?)</div>')
+
+            matches = scrapertools.find_multiple_matches(bloque, '<a href="(.*?)"')
+
+            for match in matches:
+                i += 1
+
+                url = match
+
+                servidor = servertools.get_server_from_url(url)
+
+                if servidor != 'directo':
+                    itemlist.append(Item( channel = item.channel, action = 'play', title = '', url = url, server = servidor, language = 'Vo' ))
+
+                
     if not itemlist:
         if not i == 0:
             platformtools.dialog_notification(config.__addon_name, '[COLOR tan][B]Sin enlaces Soportados[/B][/COLOR]')

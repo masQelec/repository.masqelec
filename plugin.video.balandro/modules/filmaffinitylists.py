@@ -1044,7 +1044,7 @@ def list_names_anyo(item):
         if not title: title = scrapertools.find_single_match(match, 'alt="(.*?)"')
 
         if not title: continue
- 
+
         search_type = 'movie'
 
         thumb = scrapertools.find_single_match(match, 'data-srcset="(.*?).jpg')
@@ -1263,6 +1263,7 @@ def list_sel(item):
 
     matches = scrapertools.find_multiple_matches(data, '<li class="position">(.*?)</ul>')
     if not matches: matches = scrapertools.find_multiple_matches(data, '<li>(.*?)</li>')
+    if not matches: matches = scrapertools.find_multiple_matches(data, '<div class="col">(.*?)</a>')
 
     for match in matches:
         title = scrapertools.find_single_match(match, ' title="(.*?)"').strip()
@@ -1368,7 +1369,7 @@ def _oscars(item):
 def _oscars_categories(item):
     logger.info()
     itemlist = []
-    
+
     data = httptools.downloadpage(item.url).data
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
@@ -1397,7 +1398,7 @@ def _oscars_categories(item):
 
         itemlist.append(item.clone( action = 'find_search', title = titulo, search_type = 'movie', name = title,
                                     contentTitle = title, infoLabels={'year': '-'} ))
-        
+
     tmdb.set_infoLabels(itemlist)
 
     return itemlist

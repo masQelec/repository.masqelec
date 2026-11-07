@@ -1,6 +1,6 @@
 ﻿# -*- coding: utf-8 -*-
 
-import re
+import re, base64
 
 from platformcode import config, logger, platformtools
 from core.item import Item
@@ -42,6 +42,8 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone ( title = 'Por género', action = 'generos', search_type = 'movie' ))
 
+    itemlist.append(item.clone ( title = 'Por país', action = 'paises', search_type = 'movie' ))
+
     itemlist.append(item.clone ( title = 'Listas:', search_type = 'movie', text_color = 'moccasin' ))
 
     itemlist.append(item.clone ( title = ' - Orden alfabético', action = 'list_all', url = host + 'movies?filter=alpha', search_type = 'movie' ))
@@ -76,7 +78,81 @@ def generos(item):
     matches = scrapertools.find_multiple_matches(bloque, '<option value="(.*?)".*?>(.*?)</option>')
 
     for url, title in matches:
+        if title == 'Tráilers de Películas': continue
+
+        elif title == 'Series': continue
+        elif title == 'Blu-ray': continue
+        elif title == 'DVD': continue
+
+        elif title == 'Rusia': continue
+        elif title == 'Italia': continue
+        elif title == 'Francia': continue
+        elif title == 'España': continue
+        elif title == 'Alemania': continue
+        elif title == 'Suecia': continue
+        elif title == 'Mexico': continue
+        elif title == 'Reino Unido': continue
+        elif title == 'Estados Unidos': continue
+        elif title == 'Argentina': continue
+        elif title == 'Indonesia': continue
+        elif title == 'Japón': continue
+        elif title == 'Jordania': continue
+        elif title == 'Noruega': continue
+        elif title == 'Grecia': continue
+        elif title == 'Australia': continue
+        elif title == 'Islandia': continue
+        elif title == 'Checoslovaquia': continue
+        elif title == 'Palestina': continue
+        elif title == 'China': continue
+        elif title == 'Túnez': continue
+        elif title == 'Polonia': continue
+
         title = title.replace('Épico', 'Epico')
+
+        itemlist.append(item.clone( action='list_all', title=title, url=url, text_color = 'deepskyblue' ))
+
+    return sorted(itemlist, key = lambda it: it.title)
+
+
+def paises(item):
+    logger.info()
+    itemlist = []
+
+    logger.info()
+    itemlist = []
+
+    data = do_downloadpage(host + 'movies')
+    data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
+
+    bloque = scrapertools.find_single_match(data, '>Géneros<(.*?)</select>')
+
+    matches = scrapertools.find_multiple_matches(bloque, '<option value="(.*?)".*?>(.*?)</option>')
+
+    for url, title in matches:
+        if title == 'Rusia': pass
+        elif title == 'Italia': pass
+        elif title == 'Francia': pass
+        elif title == 'España': pass
+        elif title == 'Alemania': pass
+        elif title == 'Suecia': pass
+        elif title == 'Mexico': pass
+        elif title == 'Reino Unido': pass
+        elif title == 'Estados Unidos': pass
+        elif title == 'Argentina': pass
+        elif title == 'Indonesia': pass
+        elif title == 'Japón': pass
+        elif title == 'Jordania': pass
+        elif title == 'Noruega': pass
+        elif title == 'Grecia': pass
+        elif title == 'Australia': pass
+        elif title == 'Islandia': pass
+        elif title == 'Checoslovaquia': pass
+        elif title == 'Palestina': pass
+        elif title == 'China': pass
+        elif title == 'Túnez': pass
+        elif title == 'Polonia': pass
+
+        else: continue
 
         itemlist.append(item.clone( action='list_all', title=title, url=url, text_color = 'deepskyblue' ))
 
@@ -131,6 +207,8 @@ def findvideos(item):
     logger.info()
     itemlist = []
 
+    links = []
+
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
@@ -148,6 +226,8 @@ def findvideos(item):
 
     matches = scrapertools.find_multiple_matches(data, '<iframe.*?src="(.*?)".*?</iframe>')
 
+    if not matches: matches = scrapertools.find_multiple_matches(data, '{source:"(.*?)"')
+
     ses = 0
 
     for url in matches:
@@ -155,6 +235,11 @@ def findvideos(item):
 
         if url.startswith("//"): url = 'https:' + url
 
+        if not 'http' in url:
+            url = url.replace('encrypt:' , '').strip()
+
+            url = base64.b64decode(url).decode("utf-8")
+ 
         servidor = servertools.get_server_from_url(url)
 
         if servertools.is_server_available(servidor):
@@ -167,7 +252,13 @@ def findvideos(item):
             if not config.get_setting('developer_mode', default=False): continue
             other = url.replace('https://', '').strip()
 
+        elif servidor == 'youtube': other = 'Tráiler'
+
         url = servertools.normalize_url(servidor, url)
+
+        if url in str(links): continue
+
+        links.append(url)
 
         itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url, language = lang, other = other ))
 

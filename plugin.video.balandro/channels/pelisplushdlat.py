@@ -7,7 +7,7 @@ from core.item import Item
 from core import httptools, scrapertools, servertools, tmdb
 
 
-host = 'https://www.pelisplushd.la/'
+host = 'https://pelisplushd.la/'
 
 
 # ~ por si viene de enlaces guardados
@@ -17,9 +17,8 @@ ant_hosts = ['https://pelisplushd.lat/', 'https://www1.pelisplushd.lat/', 'https
              'https://www18.pelisplushd.to/', 'https://www19.pelisplushd.to/', 'https://www20.pelisplushd.to/',
              'https://www23.pelisplushd.to/', 'https://www24.pelisplushd.to/', 'https://ww3.pelisplushd.to/',
              'https://ww4.pelisplushd.to/', 'https://ww5.pelisplushd.to/', 'https://www25.pelisplushd.to/',
-             'https://www26.pelisplushd.to/']
+             'https://www26.pelisplushd.to/', 'https://www.pelisplushd.la/', 'https://pelisplushd.to/']
              
-
 
 domain = config.get_setting('dominio', 'pelisplushdlat', default='')
 

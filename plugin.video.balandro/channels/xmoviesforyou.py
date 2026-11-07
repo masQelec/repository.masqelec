@@ -50,7 +50,9 @@ def mainlist_pelis(item):
     itemlist.append(item.clone( title = 'Más vistos', action = 'list_all', url = host + 'most-viewed'))
 
     itemlist.append(item.clone( title = 'Por estudio', action = 'estudios', url = host + 'studios?page=1' ))
+
     itemlist.append(item.clone( title = 'Por categoría', action = 'categorias', url = host + 'categories/' ))
+
     itemlist.append(item.clone( title = 'Por estrella', action = 'pornstars', url = host + 'pornstars?page=1' ))
 
     return itemlist
@@ -166,6 +168,12 @@ def list_all(item):
 
     for url, thumb, title in matches:
         if not title: continue
+
+        if title.startswith("["):
+            try: title = title.split("]")[1]
+            except: pass
+
+        title = title.replace('&#39;', "'").strip()
 
         url = host[:-1] + url
 

@@ -70,7 +70,7 @@ def do_downloadpage(url, post=None, headers=None):
                     data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
 
     if '<title>Just a moment...</title>' in data:
-        if not 'buscar/?q=' in url:
+        if not '/buscar/?q=' in url:
             platformtools.dialog_notification(config.__addon_name, '[COLOR red][B]CloudFlare[COLOR orangered] Protection[/B][/COLOR]')
         return ''
 
@@ -103,7 +103,9 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Buscar película ...', action = 'search', search_type = 'movie', text_color = 'deepskyblue' ))
 
-    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host, search_type = 'movie' ))
+    url = host + 'peliculas.html'
+
+    itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = url, search_type = 'movie' ))
 
     url = host + 'estrenos.html'
 
@@ -164,6 +166,8 @@ def list_all(item):
     bloque = scrapertools.find_single_match(data, '>Peliculas Agregadas Recientemente<(.*?)</main>')
     if not bloque: bloque = scrapertools.find_single_match(data, 'Resultados para(.*?)</main>')
 
+    if not bloque: bloque = scrapertools.find_single_match(data, '</section>(.*?)</main>')
+
     matches = scrapertools.find_multiple_matches(bloque, '<a class="group(.*?)</div></a>')
     if not matches: matches = scrapertools.find_multiple_matches(bloque, '<div class="group(.*?)</span></div></div>')
 
@@ -188,8 +192,6 @@ def list_all(item):
                                     contentType = 'movie', contentTitle = title, infoLabels={'year': year} ))
 
     tmdb.set_infoLabels(itemlist)
-
-    if '/peliculas-mas-vistas/' in item.url: return itemlist
 
     if itemlist:
         next_page = ''
@@ -230,7 +232,7 @@ def findvideos(item):
         ses += 1
 
         if '.youtube.' in url: continue
- 
+
         elif '.mystream.' in url: continue
 
         elif "' + url + '" in url: continue

@@ -20,43 +20,48 @@ else:
 channels_currents = [
         'animeonline', 'animeyt',
         'cinecalidad', 'cinecalidadla', 'cinecalidadlol', 'cuevana2', 'cuevana3pro',
-        'divxtotal', 'dontorrents', 'dontorrentsin',
+        'divxtotal', 'dontorrents',
         'elifilms', 'elitetorrent', 'elitetorrentnz', 'ennovelastv', 'entrepeliculasyseries',
         'grantorrent',
         'hdfull', 'homecine',
         'mejortorrentapp', 'mitorrent',
         'peliculaspro', 
-        'pelisforte', 'pelismart', 'pelispanda', 'pelisplushdlat', 'pelisplushdnz',
-        'poseidonhd2',
-        'serieskao', 'seriespapayato', 'srnovelas', 'subtorrents',
-        'todotorrents'
+        'pelisforte', 'pelismart', 'pelispanda', 'pelisplushdlat', 'pelisplushdnz', 'poseidonhd2',
+        'repelishd',
+        'serieskao', 'seriespapayato', 'srnovelas', 'subtorrents'
         ]
+
+dominioshdfullrecomendados = [
+         'https://hdfull.today/',
+         'https://hdfull.love/',
+         'https://hdfull.org/'
+         ]
 
 dominioshdfull = [
          'https://hdfull.today/',
          'https://hdfull.love/',
-         'https://hdfull.sbs/',
+         'https://hdfull.org/',
 
          'https://www3.hdfull.one/',
          'https://www2.hdfull.one/',
          'https://hdfull.monster/',
          'https://hdfull.tel/',
          'https://hdfull.buzz/',
+         'https://hdfull.sbs/',
          'https://hdfull.one/',
-         'https://hdfull.org/',
 
          'https://new.hdfull.one/'
          ]
 
-domains_cloudflare_hdfull = [
+domains_cloudflarehdfull = [
          'https://www3.hdfull.one/',
          'https://www2.hdfull.one/',
          'https://hdfull.cv/',
          'https://hdfull.monster/',
          'https://hdfull.tel/',
          'https://hdfull.buzz/',
+         'https://hdfull.sbs/',
          'https://hdfull.one/',
-         'https://hdfull.org/',
          'https://new.hdfull.one/'
          ]
 
@@ -83,6 +88,27 @@ color_infor = config.get_setting('notification_infor_color', default='pink')
 color_adver = config.get_setting('notification_adver_color', default='violet')
 color_avis = config.get_setting('notification_avis_color', default='yellow')
 color_exec = config.get_setting('notification_exec_color', default='cyan')
+
+
+def hdfull_recomendados(item):
+    dominio = config.get_setting('dominio', 'hdfull', default=dominioshdfull[0])
+
+    num_dominio = dominioshdfull.index(dominio) if dominio in dominioshdfull else 0
+
+    ret = platformtools.dialog_select('Dominios Recomendados HdFull', dominioshdfullrecomendados, preselect=num_dominio)
+
+    if ret == -1: return
+
+    seleccionado = dominioshdfullrecomendados[ret]
+
+    if dominio == seleccionado: return
+
+    if platformtools.dialog_yesno(config.__addon_name + ' - Dominio HdFull', '¿ Desea cambiar el Dominio ?', 'Memorizado:  [COLOR yellow][B]  ' + dominio + '[/B][/COLOR]', 'Seleccionado:   [COLOR cyan][B]' + seleccionado + '[/B][/COLOR]'): 
+        config.set_setting('dominio', seleccionado, 'hdfull')
+
+        if not item.desde_el_canal:
+            if not item.from_action == 'mainlist':
+                platformtools.dialog_ok(config.__addon_name + ' - Dominio HdFull', '[COLOR yellow]Último dominio vigente memorizado, pero aún NO guardado.[/COLOR]', '[COLOR cyan][B]Recuerde, que para que el cambio surta efecto deberá abandonar los Ajustes de Balandro a través de su correspondiente botón --> OK[/B][/COLOR]')
 
 
 def manto_domain_animeonline(item):
@@ -453,7 +479,7 @@ def test_domain_divxtotal(item):
         platformtools.dialog_notification(config.__addon_name + ' - DivxTotal', '[B][COLOR %s]Error comprobación, Reintentelo de Nuevo[/B][/COLOR]' % color_alert)
 
 
-def operative_domains_dontorrents(item):
+def oficial_domain_dontorrents(item):
     logger.info()
 
     domain = config.get_setting('dominio', 'dontorrents', default='')
@@ -482,18 +508,21 @@ def operative_domains_dontorrents(item):
     platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Comprobando Dominio[/B][/COLOR]' % color_exec)
 
     # ~ web para comprobar dominio vigente en actions pero pueden requerir proxies
-    # ~ web 0)-'https://t.me/s/DonTorrent'
+    # ~ web 0)-'https://privtr.ee/@DonTorrent'
 
     last_domain = ''
 
     try:
-       data = httptools.downloadpage('https://t.me/s/DonTorrent').data
+       data = httptools.downloadpage('https://privtr.ee/@DonTorrent').data
 
-       dominios = scrapertools.find_multiple_matches(data, '>Dominio Oficial.*?<a href="(.*?)"')
+       dominio = scrapertools.find_single_match(data, '"Dominio Actual".*?"url".*?"(.*?)"')
 
-       if dominios:
-           for dominio in dominios:
-               last_domain = dominio
+       if dominio:
+           dominio = dominio.replace('\\/', '/')
+
+           if not dominio.endswith("/"): dominio = dominio + '/'
+
+           last_domain = dominio
     except:
        pass
 
@@ -501,10 +530,14 @@ def operative_domains_dontorrents(item):
         platformtools.dialog_notification(config.__addon_name + ' - ' + name, '[B][COLOR %s]No se pudo comprobar[/B][/COLOR]' % color_alert)
 
         xbmc.sleep(1000)
-        platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]Para saber el Último Dominio Vigente deberá acceder a través de un navegador web a:', '[COLOR cyan][B]https://t.me/s/DonTorrent[/B][/COLOR]')
+        platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]Para saber el Último Dominio Vigente deberá acceder a través de un navegador web a:', '[COLOR cyan][B]privtr.ee/@DonTorrent[/B][/COLOR]')
         return
 
     if domain == last_domain:
+        platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio vigente es correcto.', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
+        return
+
+    elif item.host_canal == last_domain:
         platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio vigente es correcto.', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
         return
 
@@ -518,7 +551,7 @@ def operative_domains_dontorrents(item):
         platformtools.dialog_notification(config.__addon_name + ' - ' + name, '[B][COLOR %s]Error Comprobación Dominio[/B][/COLOR]' % color_alert)
         return
 
-    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, '¿ [COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo  ?', 'Memorizado:  [COLOR yellow][B]' + nom_dom + '[/B][/COLOR]', 'Encontrado:     [COLOR cyan][B]' + last_domain + '[/B][/COLOR]'): 
+    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, '¿[COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo ?', 'Memorizado:  [COLOR yellow][B]' + nom_dom + '[/B][/COLOR]', 'Encontrado:     [COLOR cyan][B]' + last_domain + '[/B][/COLOR]'): 
         config.set_setting('dominio', last_domain, 'Dontorrents')
 
         if not item.desde_el_canal:
@@ -557,13 +590,16 @@ def last_domain_dontorrents(item):
     last_domain = ''
 
     try:
-       data = httptools.downloadpage('https://t.me/s/DonTorrent').data
+       data = httptools.downloadpage('https://privtr.ee/@DonTorrent').data
 
-       dominios = scrapertools.find_multiple_matches(data, '>Dominio Oficial.*?<a href="(.*?)"')
+       dominio = scrapertools.find_single_match(data, '"Dominio Actual".*?"url".*?"(.*?)"')
 
-       if dominios:
-           for dominio in dominios:
-               last_domain = dominio
+       if dominio:
+           dominio = dominio.replace('\\/', '/')
+
+           if not dominio.endswith("/"): dominio = dominio + '/'
+
+           last_domain = dominio
     except:
        pass
 
@@ -571,7 +607,7 @@ def last_domain_dontorrents(item):
         platformtools.dialog_notification(config.__addon_name + ' - ' + name, '[B][COLOR %s]No se pudo comprobar[/B][/COLOR]' % color_alert)
 
         xbmc.sleep(1000)
-        platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]Para saber el Último Dominio Vigente deberá acceder a través de un navegador web a:', '[COLOR cyan][B]https://t.me/s/DonTorrent[/B][/COLOR]')
+        platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]Para saber el Último Dominio Vigente deberá acceder a través de un navegador web a:', '[COLOR cyan][B]privtr.ee/@DonTorrent[/B][/COLOR]')
         return
 
     host_channel = ''
@@ -598,17 +634,20 @@ def last_domain_dontorrents(item):
     if host_channel:
         if not domain:
             if last_domain in host_channel:
-                 platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio vigente es correcto.', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
-                 return
+                if item.host_canal == last_domain:
+                     platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio vigente es correcto.', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
+                     return
 
     if domain == last_domain:
-        platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio vigente es correcto.', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
-        return
+        if item.host_canal == last_domain:
+            platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio vigente es correcto.', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
+            return
 
     if localize:
         if localize == domain:
-            platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El dominio vigente es correcto.', '[COLOR cyan][B]' + localize + '[/B][/COLOR]')
-            return
+            if item.host_canal == last_domain:
+                platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El dominio vigente es correcto.', '[COLOR cyan][B]' + localize + '[/B][/COLOR]')
+                return
 
     nom_dom = domain
     txt_dom = 'Último Dominio memorizado incorrecto.'
@@ -616,7 +655,7 @@ def last_domain_dontorrents(item):
         nom_dom = 'Sin información'
         txt_dom = 'Aún No hay ningún Dominio memorizado.'
 
-    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, '¿ [COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo  ?', 'Memorizado:  [COLOR yellow][B]' + nom_dom + '[/B][/COLOR]', 'Vigente:           [COLOR cyan][B]' + last_domain + '[/B][/COLOR]'): 
+    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, '¿[COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo ?', 'Memorizado:  [COLOR yellow][B]' + nom_dom + '[/B][/COLOR]', 'Vigente:           [COLOR cyan][B]' + last_domain + '[/B][/COLOR]'): 
         config.set_setting('dominio', last_domain, 'dontorrents')
 
         if not item.desde_el_canal:
@@ -668,52 +707,6 @@ def test_domain_dontorrents(item):
         tester.test_channel('DonTorrents')
     except:
         platformtools.dialog_notification(config.__addon_name + ' - DonTorrents', '[B][COLOR %s]Error comprobación, Reintentelo de Nuevo[/B][/COLOR]' % color_alert)
-
-
-def manto_domain_dontorrentsin(item):
-    logger.info()
-
-    channel_json = 'dontorrentsin.json'
-    filename_json = os.path.join(config.get_runtime_path(), 'channels', channel_json)
-
-    data = filetools.read(filename_json)
-    params = jsontools.load(data)
-
-    try:
-       data = filetools.read(filename_json)
-       params = jsontools.load(data)
-    except:
-       el_canal = ('Falta [B][COLOR %s]' + channel_json) % color_alert
-       platformtools.dialog_notification(config.__addon_name, el_canal + '[/COLOR][/B]')
-       return
-
-    id = params['id']
-    name = params['name']
-
-    if params['active'] == False:
-        el_canal = ('[B][COLOR %s] ' + name) % color_avis
-        platformtools.dialog_notification(config.__addon_name, el_canal + '[COLOR %s] inactivo [/COLOR][/B]' % color_alert)
-        return
-
-    platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Comprobando DonTorrentsIn[/B][/COLOR]' % color_exec)
-
-    manto_domain_common(item, id, name)
-
-
-def test_domain_dontorrentsin(item):
-    logger.info()
-
-    datos = channeltools.get_channel_parameters('dontorrentsin')
-    if not datos['active']:
-        platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]El canal está Inactivo[/B][/COLOR]' % color_avis)
-        return
-
-    config.set_setting('developer_test_channels', '')
-
-    try:
-        tester.test_channel('DonTorrentsIn')
-    except:
-        platformtools.dialog_notification(config.__addon_name + ' - DonTorrentsIn', '[B][COLOR %s]Error comprobación, Reintentelo de Nuevo[/B][/COLOR]' % color_alert)
 
 
 def manto_domain_elifilms(item):
@@ -1052,7 +1045,14 @@ def latest_domains_hdfull(item):
         platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]Para saber el Último Dominio Vigente deberá acceder a través de un navegador web a:', '[COLOR cyan][B]dominioshdfull.com//B][/COLOR]')
         return
 
-    platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio es ', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
+    txt_cfp = ''
+    if last_domain in str(domains_cloudflarehdfull):
+        txt_cfp = '[B][COLOR goldenrod]Posible[/B][/COLOR] [COLOR red][B]CloudFlare[/COLOR][COLOR orangered] Protection[/B][/COLOR]'
+        txt_cfp += ', [B][COLOR darkorange]quizás necesite[/COLOR] [COLOR cyan]una VPN[/B][/COLOR][CR]'
+
+        platformtools.dialog_ok(config.__addon_name + ' - ' + name, txt_cfp + '[COLOR yellow]El último dominio es ', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
+    else:
+        platformtools.dialog_ok(config.__addon_name + ' - ' + name, '[COLOR yellow]El último dominio es ', '[COLOR cyan][B]' + last_domain + '[/B][/COLOR]')
 
 
 def last_domain_hdfull(item):
@@ -1180,13 +1180,19 @@ def last_domain_hdfull(item):
 
     nom_dom = domain
     txt_dom = 'Último Dominio memorizado incorrecto.'
+
+    txt_cfp = ''
+    if last_domain in str(domains_cloudflarehdfull):
+        txt_cfp = '[B][COLOR goldenrod]Posible[/B][/COLOR] [COLOR red][B]CloudFlare[/COLOR][COLOR orangered] Protection[/B][/COLOR]'
+        txt_cfp += ', [B][COLOR darkorange]quizás necesite[/COLOR] [COLOR cyan]una VPN[/B][/COLOR][CR]'
+
     if not domain:
         nom_dom = 'Sin información'
         txt_dom = 'Aún No hay ningún Dominio memorizado.'
 
     if not last_domain: last_domain = dominioshdfull[0]
 
-    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, '¿ [COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo  ?', 'Memorizado:  [COLOR yellow][B]' + nom_dom + '[/B][/COLOR]', 'Vigente:           [COLOR cyan][B]' + last_domain + '[/B][/COLOR]'): 
+    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, txt_cfp + '¿[COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo ?', 'Memorizado:  [COLOR yellow][B]' + nom_dom + '[/B][/COLOR]', 'Vigente:           [COLOR cyan][B]' + last_domain + '[/B][/COLOR]'): 
         config.set_setting('dominio', last_domain, 'hdfull')
 
         if not item.desde_el_canal:
@@ -1268,12 +1274,9 @@ def operative_domains_hdfull(item):
         platformtools.dialog_ok(config.__addon_name + ' HdFull - Dominios Operativos', '[COLOR red][B]Dominio Obsoleto.[/B][/COLOR]', '[COLOR cyan][B]' + domains[ret] + ' [/B][/COLOR]')
         return False
 
-    elif domains[ret] in str(domains_cloudflare_hdfull):
+    elif domains[ret] in str(domains_cloudflarehdfull):
         if not platformtools.dialog_yesno(config.__addon_name + ' HdFull - Dominios Operativos', '[COLOR yellow][B]Este Dominio, [COLOR plum](si no hay resultados)[/COLOR][COLOR yellow], probablemente Necesitará[/COLOR] [COLOR red] Configurar Proxies [/B][/COLOR]', '[COLOR cyan][B]' + domains[ret] + ' [/B][/COLOR]', '[COLOR yellowgreen][B]¿ Confirma el Dominio seleccionado ?[/B][/COLOR]'):
             return False
-
-    else:
-        platformtools.dialog_ok(config.__addon_name + ' HdFull - Dominios Operativos', '[COLOR yellow][B]Este Dominio, [COLOR plum](si no hay resultados)[/COLOR][COLOR yellow], Quizás Necesitará[/COLOR] [COLOR red] Configurar Proxies [/B][/COLOR]', '[COLOR cyan][B]' + domains[ret] + ' [/B][/COLOR]')
 
     sel_domain = domains[ret]
 
@@ -1293,7 +1296,7 @@ def operative_domains_hdfull(item):
 
     if not last_domain: last_domain = dominioshdfull[0]
 
-    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, '¿ [COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo  ?', 'Memorizado:  [COLOR yellow][B]  ' + nom_dom + '[/B][/COLOR]', 'Seleccionado:   [COLOR cyan][B]' + sel_domain + '[/B][/COLOR]'): 
+    if platformtools.dialog_yesno(config.__addon_name + ' - ' + name, '¿[COLOR red] ' + txt_dom + ' [/COLOR] Desea cambiarlo ?', 'Memorizado:  [COLOR yellow][B]  ' + nom_dom + '[/B][/COLOR]', 'Seleccionado:   [COLOR cyan][B]' + sel_domain + '[/B][/COLOR]'): 
         config.set_setting('dominio', sel_domain, 'hdfull')
 
         if not item.desde_el_canal:
@@ -1851,6 +1854,52 @@ def test_domain_poseidonhd2(item):
         platformtools.dialog_notification(config.__addon_name + ' - PoseidonHd2', '[B][COLOR %s]Error comprobación, Reintentelo de Nuevo[/B][/COLOR]' % color_alert)
 
 
+def manto_domain_repelishd(item):
+    logger.info()
+
+    channel_json = 'repelishd.json'
+    filename_json = os.path.join(config.get_runtime_path(), 'channels', channel_json)
+
+    data = filetools.read(filename_json)
+    params = jsontools.load(data)
+
+    try:
+       data = filetools.read(filename_json)
+       params = jsontools.load(data)
+    except:
+       el_canal = ('Falta [B][COLOR %s]' + channel_json) % color_alert
+       platformtools.dialog_notification(config.__addon_name, el_canal + '[/COLOR][/B]')
+       return
+
+    id = params['id']
+    name = params['name']
+
+    if params['active'] == False:
+        el_canal = ('[B][COLOR %s] ' + name) % color_avis
+        platformtools.dialog_notification(config.__addon_name, el_canal + '[COLOR %s] inactivo [/COLOR][/B]' % color_alert)
+        return
+
+    platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Comprobando RePelisHd[/B][/COLOR]' % color_exec)
+
+    manto_domain_common(item, id, name)
+
+
+def test_domain_repelishd(item):
+    logger.info()
+
+    datos = channeltools.get_channel_parameters('repelishd')
+    if not datos['active']:
+        platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]El canal está Inactivo[/B][/COLOR]' % color_avis)
+        return
+
+    config.set_setting('developer_test_channels', '')
+
+    try:
+        tester.test_channel('RePelisHd')
+    except:
+        platformtools.dialog_notification(config.__addon_name + ' - RePelisHd', '[B][COLOR %s]Error comprobación, Reintentelo de Nuevo[/B][/COLOR]' % color_alert)
+
+
 def manto_domain_serieskao(item):
     logger.info()
 
@@ -2034,51 +2083,6 @@ def test_domain_subtorrents(item):
     except:
         platformtools.dialog_notification(config.__addon_name + ' - SubTorrents', '[B][COLOR %s]Error comprobación, Reintentelo de Nuevo[/B][/COLOR]' % color_alert)
 
-def manto_domain_todotorrents(item):
-    logger.info()
-
-    channel_json = 'todotorrents.json'
-    filename_json = os.path.join(config.get_runtime_path(), 'channels', channel_json)
-
-    data = filetools.read(filename_json)
-    params = jsontools.load(data)
-
-    try:
-       data = filetools.read(filename_json)
-       params = jsontools.load(data)
-    except:
-       el_canal = ('Falta [B][COLOR %s]' + channel_json) % color_alert
-       platformtools.dialog_notification(config.__addon_name, el_canal + '[/COLOR][/B]')
-       return
-
-    id = params['id']
-    name = params['name']
-
-    if params['active'] == False:
-        el_canal = ('[B][COLOR %s] ' + name) % color_avis
-        platformtools.dialog_notification(config.__addon_name, el_canal + '[COLOR %s] inactivo [/COLOR][/B]' % color_alert)
-        return
-
-    platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Comprobando TodoTorrents[/B][/COLOR]' % color_exec)
-
-    manto_domain_common(item, id, name)
-
-
-def test_domain_todotorrents(item):
-    logger.info()
-
-    datos = channeltools.get_channel_parameters('todotorrents')
-    if not datos['active']:
-        platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]El canal está Inactivo[/B][/COLOR]' % color_avis)
-        return
-
-    config.set_setting('developer_test_channels', '')
-
-    try:
-        tester.test_channel('TodoTorrents')
-    except:
-        platformtools.dialog_notification(config.__addon_name + ' - TodoTorrents', '[B][COLOR %s]Error comprobación, Reintentelo de Nuevo[/B][/COLOR]' % color_alert)
-
 
 def manto_domain_common(item, id, name):
     logger.info()
@@ -2223,16 +2227,6 @@ def manto_domain_common(item, id, name):
 
         if new_domain is None: return
         elif new_domain == 'https://dontorrent.': return
-
-    elif id == 'dontorrentsin':
-        config.set_setting('user_test_channel', '')
-
-        if not domain: domain = 'https://'
-
-        new_domain = platformtools.dialog_input(default=domain, heading='Indicar dominio DonTorrentsIn  -->  [COLOR %s]https://?????.dontorrent.link/[/COLOR]' % color_avis)
-
-        if new_domain is None: return
-        elif new_domain == 'https://': return
 
     elif id == 'elifilms':
         config.set_setting('user_test_channel', '')
@@ -2404,6 +2398,16 @@ def manto_domain_common(item, id, name):
         if new_domain is None: return
         elif new_domain == 'https://': return
 
+    elif id == 'repelishd':
+        config.set_setting('user_test_channel', '')
+
+        if not domain: domain = 'https://repelishd.'
+
+        new_domain = platformtools.dialog_input(default=domain, heading='Indicar dominio RePelisHd  -->  [COLOR %s]https://repelishd.???/[/COLOR]' % color_avis)
+
+        if new_domain is None: return
+        elif new_domain == 'https://repelishd.': return
+
     elif id == 'serieskao':
         config.set_setting('user_test_channel', '')
 
@@ -2443,16 +2447,6 @@ def manto_domain_common(item, id, name):
 
         if new_domain is None: return
         elif new_domain == 'https://': return
-
-    elif id == 'todotorrents':
-        config.set_setting('user_test_channel', '')
-
-        if not domain: domain = 'https://todotorrents.'
-
-        new_domain = platformtools.dialog_input(default=domain, heading='Indicar dominio TodoTorrents  -->  [COLOR %s]https://todotorrents.???/[/COLOR]' % color_avis)
-
-        if new_domain is None: return
-        elif new_domain == 'https://todotorrents.': return
 
     else:
         return

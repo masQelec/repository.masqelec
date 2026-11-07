@@ -71,15 +71,15 @@ if txt_status:
 dominioshdfull = [
          'https://hdfull.today/',
          'https://hdfull.love/',
-         'https://hdfull.sbs/',
+         'https://hdfull.org/',
 
          'https://www3.hdfull.one/',
          'https://www2.hdfull.one/',
          'https://hdfull.monster/',
          'https://hdfull.tel/',
          'https://hdfull.buzz/',
+         'https://hdfull.sbs/',
          'https://hdfull.one/',
-         'https://hdfull.org/',
 
          'https://new.hdfull.one/'
          ]
@@ -140,6 +140,11 @@ def proxysearch_all(item):
         else:
            platformtools.dialog_ok(config.__addon_name, '[COLOR red][B]En sus Ajustes/Preferenncias (categoría proxies), No tiene el Modo buscar automaticamente.[/B][/COLOR]')
            return
+
+    if platformtools.dialog_yesno(config.__addon_name, '[COLOR paleturquoise][B]¿ Desea Selecionar Una Lista de Proxies Personalizada[/B][/COLOR]', 'Lista-Proxies.txt'):
+         from modules import actions
+
+         actions.sel_yourlist
 
     proceso_seleccionar = True
 
@@ -755,20 +760,27 @@ def proxysearch_channel(item, channel_id, channel_name, iniciales_channels_proxi
              procesados += 1
              return
 
-          if channel_id == 'dontorrents':
-              try:
-                 data_tor_proxy = httptools.downloadpage('https://donproxies.com/').data
-              except:
-                 data_tor_proxy = ''
-
-              if data_tor_proxy:
-                  tor_proxy = scrapertools.find_single_match(data_tor_proxy, 'Pulse el boton inferior para que se le genere un proxy.*?<a href="(.*?)".*?>Ingresar al Proxy Generado<')
-                  if tor_proxy:
-                      if not tor_proxy.endswith('/'): tor_proxy = tor_proxy + '/'
-
-                  if not host == tor_proxy: host = tor_proxy
-
           if not host:
+              if channel_id == 'dontorrents':
+                  last_domain = ''
+
+                  try:
+                     data = httptools.downloadpage('https://privtr.ee/@DonTorrent').data
+
+                     domain = scrapertools.find_single_match(data, '"Dominio Actual".*?"url".*?"(.*?)"')
+
+                     if domain:
+                         domain = domain.replace('\\/', '/')
+
+                         if not domain.endswith("/"): domain = domain + '/'
+
+                         last_domain = domain
+                  except:
+                     pass
+
+                  if last_domain:
+                      if not host == last_domain: host = last_domain
+
               if channel_id == 'hdfull':
                   try:
                      data = httptools.downloadpage('https://dominioshdfull.com/').data

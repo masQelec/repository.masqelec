@@ -72,7 +72,9 @@ def list_all(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|&nbsp;|<br>', '', data)
 
-    bloque = scrapertools.find_single_match(data, '</h1>(.*?)</section>')
+    bloque = scrapertools.find_single_match(data, '</h1>.*?</script>.*?(.*?)</section>')
+
+    if not bloque: bloque = scrapertools.find_single_match(data, '</h1>.*?<div class="grid">(.*?)</section>')
 
     matches = re.compile('<a href="(.*?)".*?<img src="(.*?)".*?alt="(.*?)".*?<span class="video-card__duration">(.*?)</span>', re.DOTALL).findall(bloque)
 
@@ -106,6 +108,8 @@ def findvideos(item):
     data = re.sub(r"\n|\r|\t|&nbsp;|<br>|<br/>", "", data)
 
     matches = scrapertools.find_multiple_matches(data, 'type:\'video/mp4\',src:\'([^\']+)\'')
+
+    if not matches: matches = scrapertools.find_multiple_matches(data, "type:'video/mp4',src:'(.*?)'")
 
     for url in matches:
         itemlist.append(Item( channel = item.channel, action='play', title='', url=url, server='directo', language = 'Vo') )

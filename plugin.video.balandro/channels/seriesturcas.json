@@ -11,7 +11,7 @@
   "categories": ["tvshow"],
   "language": ["cast", "lat", "vose"],
 
-  "clusters": ["years", "vos", "tales"],
+  "clusters": ["suggested", "years", "vos", "tales"],
 
   "notes": "Web dedicada exclusivamente en Novelas. Series por Géneros."
 }

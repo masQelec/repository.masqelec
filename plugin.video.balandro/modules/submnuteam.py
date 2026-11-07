@@ -68,6 +68,8 @@ if txt_status:
     for match in matches:
         match = match.strip()
 
+        if match == '][': continue
+
         if '[COLOR orchid]' in match: srv_pending += '[B' + match + '/I][/B][/COLOR][CR]'
 
     # ~ Incidencias
@@ -77,6 +79,8 @@ if txt_status:
 
     for match in matches:
         match = match.strip()
+
+        if match == '][': continue
 
         if '[COLOR moccasin]' in match: con_incidencias += '[B' + match + '/I][/B][/COLOR][CR]'
 
@@ -88,6 +92,8 @@ if txt_status:
     for match in matches:
         match = match.strip()
 
+        if match == '][': continue
+
         if '[COLOR moccasin]' in match: no_accesibles += '[B' + match + '/I][/B][/COLOR][CR]'
 
     # ~ Con Problemas
@@ -97,6 +103,8 @@ if txt_status:
 
     for match in matches:
         match = match.strip()
+
+        if match == '][': continue
 
         if '[COLOR moccasin]' in match: con_problemas += '[B' + match + '/I][/B][/COLOR][CR]'
 
@@ -369,6 +377,10 @@ def submnu_team_info(item):
 
     itemlist.append(item.clone( action='', title='[COLOR gold][I][B]CANALES:[/B][/I][/COLOR]', thumbnail=config.get_thumb('stack') ))
 
+    itemlist.append(item.clone( action='resumen_canales', title=' - [COLOR gold][B] Resúmenes y Distribución[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
+
+    itemlist.append(item.clone( channel='helper', action='channels_no_actives', title= ' - [COLOR gray][B] Qué canales tiene Desactivados[/COLOR] [COLOR cyan](Descartados)[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
+
     if txt_status:
         if con_incidencias:
             itemlist.append(item.clone( action='resumen_incidencias', title=' - [COLOR tan][B] Con Incidencias[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
@@ -386,11 +398,12 @@ def submnu_team_info(item):
 
     itemlist.append(item.clone( action='test_one_channel', title= ' - [COLOR springgreen][B] Temporalmente Inactivos[/B][/COLOR]', temp_no_active = True, thumbnail=config.get_thumb('stack') ))
 
-    itemlist.append(item.clone( action='resumen_canales', title=' - [COLOR gold][B] Resúmenes y Distribución[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
-
     itemlist.append(item.clone( action='', title='[COLOR fuchsia][I][B]SERVIDORES:[/B][/I][/COLOR]', thumbnail=config.get_thumb('bolt') ))
 
     itemlist.append(item.clone( action='resumen_servidores', title=' - [COLOR fuchsia][B]Resúmenes y Distribución[/B][/COLOR]', thumbnail=config.get_thumb('bolt') ))
+
+    if config.get_setting('servers_discarded', default=''):
+        itemlist.append(item.clone( channel='helper', action='filtrar_servidores', title= ' - [COLOR gray][B]Qué servidores tiene [COLOR cyan](Descartados)[/B][/COLOR]', filter_srv = 'servers_discarded', thumbnail=config.get_thumb('bolt') ))
 
     if txt_status:
         if srv_pending:
@@ -796,10 +809,10 @@ def submnu_resto_addons(item):
 
         addon = addon.replace('balandro', '[COLOR yellow]balandro[/COLOR]')
 
-        addon = addon + '  [COLOR gold][B]' + cod_version + '[/B][/COLOR]'
+        addon = addon + '[B]  [COLOR gold]' + cod_version + '[/B][/COLOR]'
 
-        if item.all_addons: txt += '  ' + str(addon) + '[CR]'
-        else: txt += '  ' + str(addon) + '[CR][CR]'
+        if item.all_addons: txt = txt + str(addon) + '[CR]'
+        else: txt = txt + str(addon) + '[CR][CR]'
 
     if item.all_addons: tex_cab = 'Add-Ons Instalados'
     else: tex_cab = 'Add-Ons Instalados con Datos'
@@ -1160,6 +1173,7 @@ def submnu_gestionar(item):
         checks = False
         if os.path.exists(os.path.join(config.get_runtime_path(), 'modules', 'developerthumbs.py')): checks = True
         elif os.path.exists(os.path.join(config.get_runtime_path(), 'modules', 'developerwebs.py')): checks = True
+        elif os.path.exists(os.path.join(config.get_runtime_path(), 'modules', 'developercatalogs.py')): checks = True
 
         if checks:
             itemlist.append(item.clone( action='', title='[B][I]CHECKS CANALES:[/I][/B]', thumbnail=config.get_thumb('stack'), text_color='teal' ))
@@ -1169,6 +1183,9 @@ def submnu_gestionar(item):
 
             if os.path.exists(os.path.join(config.get_runtime_path(), 'modules', 'developerwebs.py')):
                 itemlist.append(item.clone( channel='developerwebs', action='mainlist', title=' - Generación [COLOR cyan][B]Webs/Hosts[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
+
+            if os.path.exists(os.path.join(config.get_runtime_path(), 'modules', 'developercatalogs.py')):
+                itemlist.append(item.clone( channel='developercatalogs', action='mainlist', title=' - [COLOR paleturquoise][B]Catálogos[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
 
         itemlist.append(item.clone( action='', title='[B][I]WEBS/HOSTS:[/I][/B]', text_color='teal' ))
 
@@ -1226,7 +1243,12 @@ def submnu_proxies(item):
     if presentar:
         itemlist.append(item.clone( action='', title='[B][I]LISTA-PROXIES.TXT:[/I][/B]', thumbnail=config.get_thumb('tools'), text_color='red' ))
 
-        itemlist.append(item.clone( channel='helper', action='show_help_yourlist', title= ' - [COLOR goldenrod][B]Gestión[/B][/COLOR] Fichero Personalizado', thumbnail=config.get_thumb('pencil') ))
+        if config.get_setting('proxies_list', default=False):
+            itemlist.append(item.clone( channel='helper', action='show_help_yourlist', title= ' - [COLOR goldenrod][B]Gestión[/B][/COLOR] Fichero Personalizado', thumbnail=config.get_thumb('news') ))
+
+            itemlist.append(item.clone( channel='actions', action='sel_yourlist', title= ' - [COLOR paleturquoise][B]Seleccionar[/B][/COLOR] Un Fichero Personalizado', thumbnail=config.get_thumb('news') ))
+        else:
+            itemlist.append(item.clone( action='', title= ' - [COLOR cyan][B]Active[/B][/COLOR] en [COLOR chocolate][B]Ajustes[/B][/COLOR], Categoria [COLOR gold][B]Proxies[/B][/COLOR], Apartado [COLOR gold][B]Lista Personalizada[/B][/COLOR]', thumbnail=config.get_thumb('settings') ))
 
         itemlist.append(item.clone( channel='helper', action='show_yourlist', title= ' - [COLOR green][B]Contenido[/B][/COLOR] de su Fichero [COLOR gold][B]Personalizado[/B][/COLOR] de proxies', thumbnail=config.get_thumb('news') ))
 
@@ -1240,6 +1262,8 @@ def submnu_proxies_info(item):
     itemlist = []
 
     itemlist.append(item.clone( action='', title='[COLOR green][B]INFORMACIÓN[/COLOR] [COLOR red]TEST PROXIES:[/COLOR][/B]' ))
+
+    itemlist.append(item.clone( action='resumen_proveedores', title='[COLOR paleturquoise]Resúmenes y Distribución Proveedores[/COLOR]' ))
 
     itemlist.append(item.clone( channel='helper', action='show_help_proxies', title= 'Uso de [COLOR red]Proxies[/COLOR]' ))
     itemlist.append(item.clone( channel='helper', action='show_help_providers', title= '[COLOR magenta]Proveedores[/COLOR] de proxies' ))
@@ -1880,38 +1904,40 @@ def test_all_webs(item):
                         tests_all_webs.append(ch['name'] + '  Resultado Insatisfactorio')
                         continue
 
-                    if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR chartreuse][B]Quizás necesite Proxies.[/B][/COLOR] ¿ Desea Iniciar la Búsqueda de Proxies en el Canal ?'):
-                        _proxies(item, ch['id'])
-
-                        try: txt = tester.test_channel(ch['name'])
-                        except:
-                             platformtools.dialog_notification(config.__addon_name + ' [COLOR yellow][B] ' + ch['name'] + '[/COLOR][/B]', '[B][COLOR %s]Error comprobación, Canal Ignorado[/B][/COLOR]' % color_alert)
-                             tests_all_webs.append(ch['name'] + '  Error Comprobacion Quizas Necesite Proxies')
-                             continue
-
-                        if not 'code: [COLOR springgreen][B]200' in str(txt):
-                            if 'Sin proxies' in str(txt):
-                                platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado Buscando Nuevos Proxies.[/B][/COLOR]')
-                                tests_all_webs.append(ch['name'] + '  Sin Nuevos Proxies')
-                                continue
-                        else:
-                            rememorize = True
-
-                if 'invalid:' in str(txt):
-                    if not 'Suspendida' in str(txt):
-                        if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '¿ Desea comprobar el Canal de nuevo, [COLOR red][B]por Acceso sin Host Válido en los datos. [/B][/COLOR]?'):
+                    if not 'lite:' in txt:
+                        if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR chartreuse][B]Quizás necesite Proxies.[/B][/COLOR] ¿ Desea Iniciar la Búsqueda de Proxies en el Canal ?'):
+                            _proxies(item, ch['id'])
 
                             try: txt = tester.test_channel(ch['name'])
                             except:
                                  platformtools.dialog_notification(config.__addon_name + ' [COLOR yellow][B] ' + ch['name'] + '[/COLOR][/B]', '[B][COLOR %s]Error comprobación, Canal Ignorado[/B][/COLOR]' % color_alert)
-                                 tests_all_webs.append(ch['name'] + '  Error Comprobacion Acceso Sin Host Valido')
+                                 tests_all_webs.append(ch['name'] + '  Error Comprobacion Quizas Necesite Proxies')
                                  continue
 
-                            if 'code: [COLOR springgreen][B]200' in str(txt):
-                                if 'invalid:' in str(txt):
-                                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado el Acceso sin Host Válido en los datos.[/B][/COLOR]')
-                                    tests_all_webs.append(ch['name'] + '  Acceso Sin Host Valido')
+                            if not 'code: [COLOR springgreen][B]200' in str(txt):
+                                if 'Sin proxies' in str(txt):
+                                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado Buscando Nuevos Proxies.[/B][/COLOR]')
+                                    tests_all_webs.append(ch['name'] + '  Sin Nuevos Proxies')
                                     continue
+                            else:
+                                rememorize = True
+
+                if 'invalid:' in str(txt):
+                    if not 'Suspendida' in str(txt):
+                        if not 'lite:' in txt:
+                            if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '¿ Desea comprobar el Canal de nuevo, [COLOR red][B]por Acceso sin Host Válido en los datos. [/B][/COLOR]?'):
+
+                                try: txt = tester.test_channel(ch['name'])
+                                except:
+                                     platformtools.dialog_notification(config.__addon_name + ' [COLOR yellow][B] ' + ch['name'] + '[/COLOR][/B]', '[B][COLOR %s]Error comprobación, Canal Ignorado[/B][/COLOR]' % color_alert)
+                                     tests_all_webs.append(ch['name'] + '  Error Comprobacion Acceso Sin Host Valido')
+                                     continue
+
+                                if 'code: [COLOR springgreen][B]200' in str(txt):
+                                    if 'invalid:' in str(txt):
+                                        platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado el Acceso sin Host Válido en los datos.[/B][/COLOR]')
+                                        tests_all_webs.append(ch['name'] + '  Acceso Sin Host Valido')
+                                        continue
 
             elif 'Falso Positivo.' in str(txt):
                 platformtools.dialog_textviewer(ch['name'], txt)
@@ -1971,22 +1997,23 @@ def test_all_webs(item):
                         tests_all_webs.append(ch['name'] + '  Resultado Insatisfactorio')
                         continue
 
-                    if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR chartreuse][B]Quizás necesite Proxies.[/B][/COLOR] ¿ Desea Iniciar la Búsqueda de Proxies en el Canal ?'):
-                        _proxies(item, ch['id'])
+                    if not 'lite:' in txt:
+                        if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR chartreuse][B]Quizás necesite Proxies.[/B][/COLOR] ¿ Desea Iniciar la Búsqueda de Proxies en el Canal ?'):
+                            _proxies(item, ch['id'])
 
-                        try: txt = tester.test_channel(ch['name'])
-                        except:
-                             platformtools.dialog_notification(config.__addon_name + ' [COLOR yellow][B] ' + ch['name'] + '[/COLOR][/B]', '[B][COLOR %s]Error comprobación, Canal Ignorado[/B][/COLOR]' % color_alert)
-                             tests_all_webs.append(ch['name'] + '  Error Comprobacion Quizas Necesite Nuevos Proxies')
-                             continue
+                            try: txt = tester.test_channel(ch['name'])
+                            except:
+                                 platformtools.dialog_notification(config.__addon_name + ' [COLOR yellow][B] ' + ch['name'] + '[/COLOR][/B]', '[B][COLOR %s]Error comprobación, Canal Ignorado[/B][/COLOR]' % color_alert)
+                                 tests_all_webs.append(ch['name'] + '  Error Comprobacion Quizas Necesite Nuevos Proxies')
+                                 continue
 
-                        if not 'code: [COLOR springgreen][B]200' in str(txt):
-                            if 'Sin proxies' in str(txt):
-                                platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado Buscando Nuevos Proxies.[/B][/COLOR]')
-                                tests_all_webs.append(ch['name'] + '  Sin Solucion Buscando Nuevos Proxies')
-                                continue
-                        else:
-                            rememorize = True
+                            if not 'code: [COLOR springgreen][B]200' in str(txt):
+                                if 'Sin proxies' in str(txt):
+                                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado Buscando Nuevos Proxies.[/B][/COLOR]')
+                                    tests_all_webs.append(ch['name'] + '  Sin Solucion Buscando Nuevos Proxies')
+                                    continue
+                            else:
+                                rememorize = True
 
                 else:
                     if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '¿ Desea comprobar el Canal de nuevo, [COLOR red][B]por Falso Positivo. [/B][/COLOR]?'):
@@ -2229,22 +2256,23 @@ def test_all_webs(item):
                         tests_all_webs.append(ch['name'] + '  Resultado Insatisfactorio')
                         continue
 
-                    if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR chartreuse][B]Quizás necesite Proxies.[/B][/COLOR] ¿ Desea Iniciar la Búsqueda de Proxies en el Canal ?'):
-                        _proxies(item, ch['id'])
+                    if not 'lite:' in txt:
+                        if platformtools.dialog_yesno(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR chartreuse][B]Quizás necesite Proxies.[/B][/COLOR] ¿ Desea Iniciar la Búsqueda de Proxies en el Canal ?'):
+                            _proxies(item, ch['id'])
 
-                        try: txt = tester.test_channel(ch['name'])
-                        except:
-                             platformtools.dialog_notification(config.__addon_name + ' [COLOR yellow][B] ' + ch['name'] + '[/COLOR][/B]', '[B][COLOR %s]Error comprobación, Canal Ignorado[/B][/COLOR]' % color_alert)
-                             tests_all_webs.append(ch['name'] + '  Error Comprobacion Quizas Necesite Proxies')
-                             continue
+                            try: txt = tester.test_channel(ch['name'])
+                            except:
+                                 platformtools.dialog_notification(config.__addon_name + ' [COLOR yellow][B] ' + ch['name'] + '[/COLOR][/B]', '[B][COLOR %s]Error comprobación, Canal Ignorado[/B][/COLOR]' % color_alert)
+                                 tests_all_webs.append(ch['name'] + '  Error Comprobacion Quizas Necesite Proxies')
+                                 continue
 
-                        if not 'code: [COLOR springgreen][B]200' in str(txt):
-                            if 'Sin proxies' in str(txt):
-                                platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado Buscando Nuevos Proxies.[/B][/COLOR]')
-                                tests_all_webs.append(ch['name'] + '  Sin Solucion Buscando Nuevos Proxies')
-                                continue
-                        else:
-                            rememorize = True
+                            if not 'code: [COLOR springgreen][B]200' in str(txt):
+                                if 'Sin proxies' in str(txt):
+                                    platformtools.dialog_ok(config.__addon_name + ' [COLOR yellow][B]' + ch['name'] + '[/B][/COLOR]', '[COLOR red][B]No se ha solucionado Buscando Nuevos Proxies.[/B][/COLOR]')
+                                    tests_all_webs.append(ch['name'] + '  Sin Solucion Buscando Nuevos Proxies')
+                                    continue
+                            else:
+                               rememorize = True
 
                 else:
                     tests_all_webs.append(ch['name'] + '  Verificar Canal')
@@ -2528,7 +2556,7 @@ def show_addons(item):
 
         addons = addons.replace('balandro', '[COLOR yellow]balandro[/COLOR]')
 
-        txt += '  ' + str(addons) + '[CR][CR]'
+        txt = txt + str(addons) + '[CR][CR]'
 
     titulo = 'Información Add-ons '
     if item.tipo == 'Caché': titulo = 'Información Archivos '
@@ -2934,7 +2962,15 @@ def balandro_log(item):
         return
 
     size = filetools.getsize(file)
-    if size > 999999: platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Cargando fichero log[/COLOR][/B]' % color_infor)
+
+    if size > 999999:
+        platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Fichero Log Demasiado Grande[/COLOR][/B]' % color_exec)
+        return
+
+    if not errors:
+        platformtools.dialog_notification(config.__addon_name + '  Tamaño Log: ' + str(size), '[B][COLOR %s]Cargando Log Ejecución Balandro[/COLOR][/B]' % color_infor)
+
+        xbmc.sleep(2000)
 
     txt = ''
 
@@ -3019,7 +3055,7 @@ def resumen_canales(item):
     peliculas = 0
     series = 0
     pelisyseries = 0
-    generos = 40
+    generos = 38
     documentarys = 0
     infantiles = 0
     tales = 0
@@ -3040,7 +3076,7 @@ def resumen_canales(item):
     genres_s = 0
 
     grupos = 0
- 
+
     temas_adults = 0
 
     filtros = {'active': False}
@@ -3084,6 +3120,8 @@ def resumen_canales(item):
     for ch in ch_list:
         total += 1
         disponibles += 1
+
+        if ch['status'] == -1: continue
 
         if 'mismatched' in ch['clusters']: mismatcheds += 1
         if 'inestable' in ch['clusters']: inestables += 1
@@ -3321,62 +3359,62 @@ def resumen_canales(item):
 
     txt = '[COLOR yellow][B]RESUMEN SITUACIÓN CANALES:[/B][/COLOR][CR]'
 
-    txt += '  ' + str(total) + ' [COLOR darkorange][B]CANALES[/B][/COLOR][CR]'
+    txt += '[B]  ' + str(total) + ' [COLOR darkorange]CANALES[/B][/COLOR][CR]'
 
     activos = (total - inactives)
 
-    txt += '           ' + str(activos) + ' [COLOR cyan][B]Activos[/B][/COLOR][CR]'
+    txt += '[B]           ' + str(activos) + ' [COLOR cyan]Activos[/B][/COLOR][CR]'
 
     if not inactives == 0:
-        txt += '             ' + str(inactives) + ' [COLOR palevioletred][B]Inactivos[/B][/COLOR][CR]'
+        txt += '[B]             ' + str(inactives) + ' [COLOR palevioletred]Inactivos[/B][/COLOR][CR]'
 
-        if not cerrados == 0: txt += '                   [COLOR darkred][B]Cerrados[/B][/COLOR] [B]' + str(cerrados) + '[/B][CR]'
-        if not anulados == 0: txt += '                   [COLOR darkviolet][B]Anulados[/B][/COLOR] [B]' + str(anulados) + '[/B][CR]'
+        if not cerrados == 0: txt += '[B]                   [COLOR darkred]Cerrados[/B][/COLOR] [B]' + str(cerrados) + '[/B][CR]'
+        if not anulados == 0: txt += '[B]                   [COLOR darkviolet]Anulados[/B][/COLOR] [B]' + str(anulados) + '[/B][CR]'
 
-        if not others == 0: txt += '                   [COLOR palegoldenrod][B]Otros[/B][/COLOR] [B]' + str(others) + '[/B][CR]'
-        if not temporarys == 0: txt += '                   [COLOR mediumaquamarine][B]Temporalmente[/B][/COLOR] [B]' + str(temporarys) + '[/B][CR]'
+        if not others == 0: txt += '[B]                   [COLOR palegoldenrod]Otros[/B][/COLOR] [B]' + str(others) + '[/B][CR]'
+        if not temporarys == 0: txt += '[B]                   [COLOR mediumaquamarine]Temporalmente[/B][/COLOR] [B]' + str(temporarys) + '[/B][CR]'
 
-        if not privates == 0: txt += '                   [COLOR grey][B]Privados[/B][/COLOR] [B]' + str(privates) + '[/B][CR]'
+        if not privates == 0: txt += '[B]                   [COLOR grey]Privados[/B][/COLOR] [B]' + str(privates) + '[/B][CR]'
 
-    txt += '[CR]  ' + str(activos) + ' [COLOR cyan][B]CANALES ACTIVOS DISTRIBUCIÓN:[/B][/COLOR][CR]'
+    txt += '[CR][B]  ' + str(activos) + ' [COLOR cyan]CANALES ACTIVOS DISTRIBUCIÓN:[/B][/COLOR][CR]'
 
     if not PY3:
-        if not mismatcheds == 0: txt +=  '          [COLOR violet][B]Con Posible Incompatibilidad[/B][/COLOR] [B]' + str(mismatcheds) + '[/B][CR]'
+        if not mismatcheds == 0: txt += '[B]          [COLOR violet]Con Posible Incompatibilidad[/B][/COLOR] [B]' + str(mismatcheds) + '[/B][CR]'
 
-    if not inestables == 0: txt += '          [COLOR plum][B]Inestables[/B][/COLOR] [B]' + str(inestables) + '[/B][CR]'
+    if not inestables == 0: txt += '[B]          [COLOR plum]Inestables[/B][/COLOR] [B]' + str(inestables) + '[/B][CR]'
 
-    if not problematics == 0: txt += '          [COLOR darkgoldenrod][B]Problemáticos[/B][/COLOR] [B]' + str(problematics) + '[/B][CR]'
+    if not problematics == 0: txt += '[B]          [COLOR darkgoldenrod]Problemáticos[/B][/COLOR] [B]' + str(problematics) + '[/B][CR]'
 
-    if not clons == 0: txt += '          [COLOR aquamarine][B]Principales con Clones[/B][/COLOR] [B]' + str(clons) + '[/B][CR]' 
+    if not clons == 0: txt += '[B]          [COLOR aquamarine]Principales con Clones[/B][/COLOR] [B]' + str(clons) + '[/B][CR]' 
 
-    if not clones == 0: txt += '          [COLOR turquoise][B]Que son Clones de un Canal Principal[/B][/COLOR] [B]' + str(clones) + '[/B][CR]'
+    if not clones == 0: txt += '[B]          [COLOR turquoise]Que son Clones de un Canal Principal[/B][/COLOR] [B]' + str(clones) + '[/B][CR]'
 
-    if not notices == 0: txt += '          [COLOR olivedrab][B]Con Control CloudFlare Protection[/B][/COLOR] [B]' + str(notices) + '[/B][CR]'
+    if not notices == 0: txt += '[B]          [COLOR olivedrab]Con Control CloudFlare Protection[/B][/COLOR] [B]' + str(notices) + '[/B][CR]'
 
-    if not cryptos == 0: txt += '          [COLOR darksalmon][B]Que Requieren Descifrar Enlaces[/B][/COLOR] [B]' + str(cryptos) + '[/B][CR]' 
+    if not cryptos == 0: txt += '[B]          [COLOR darksalmon]Que Requieren Descifrar Enlaces[/B][/COLOR] [B]' + str(cryptos) + '[/B][CR]' 
 
-    if not proxies == 0: txt += '          [COLOR red][B]Que Pueden Usar Proxies[/B][/COLOR] [B]' + str(proxies) + '[/B][CR]'
+    if not proxies == 0: txt += '[B]          [COLOR red]Que Pueden Usar Proxies[/B][/COLOR] [B]' + str(proxies) + '[/B][CR]'
 
-    if not registers == 0: txt += '          [COLOR teal][B]Que Requieren Cuenta[/B][/COLOR] [B]' + str(registers) + '[/B][CR]'
+    if not registers == 0: txt += '[B]          [COLOR teal]Que Requieren Cuenta[/B][/COLOR] [B]' + str(registers) + '[/B][CR]'
 
-    if not dominios == 0: txt += '          [COLOR green][B]Con Varios Dominios[/B][/COLOR] [B]' + str(dominios) + '[/B][CR]'
+    if not dominios == 0: txt += '[B]          [COLOR green]Con Varios Dominios[/B][/COLOR] [B]' + str(dominios) + '[/B][CR]'
 
-    if not currents == 0: txt += '          [COLOR goldenrod][B]Con Gestión Dominio Vigente[/B][/COLOR] [B]' + str(currents) + '[/B][CR]'
+    if not currents == 0: txt += '[B]          [COLOR goldenrod]Con Gestión Dominio Vigente[/B][/COLOR] [B]' + str(currents) + '[/B][CR]'
 
-    if not streaminytorrent == 0: txt += '          [COLOR magenta][B]Con enlaces Streaming y Torrent[/B][/COLOR] [B]' + str(streaminytorrent) + '[/B][CR]'
+    if not streaminytorrent == 0: txt += '[B]          [COLOR magenta]Con enlaces Streaming y Torrent[/B][/COLOR] [B]' + str(streaminytorrent) + '[/B][CR]'
 
-    if not onlyones == 0: txt += '          [COLOR fuchsia][B]Con un Único Servidor[/B][/COLOR] [B]' + str(onlyones) + '[/B][CR]'
+    if not onlyones == 0: txt += '[B]          [COLOR fuchsia]Con un Único Servidor[/B][/COLOR] [B]' + str(onlyones) + '[/B][CR]'
 
     genres = (genres_p + genres_s)
 
-    if not genres == 0: txt += '          [COLOR thistle][B]Con Géneros[/B][/COLOR] [B]' + str(genres) + '[/B][CR]'
+    if not genres == 0: txt += '[B]          [COLOR thistle]Con Géneros[/B][/COLOR] [B]' + str(genres) + '[/B][CR]'
 
-    if not grupos == 0: txt += '          [COLOR paleturquoise][B]Con Grupos/Agrupaciones[/B][/COLOR] [B]' + str(grupos) + '[/B][CR]'
+    if not grupos == 0: txt += '[B]          [COLOR paleturquoise]Con Grupos/Agrupaciones[/B][/COLOR] [B]' + str(grupos) + '[/B][CR]'
 
     if config.get_setting('mnu_adultos', default=True):
-        if not adults == 0: txt += '          [COLOR orange][B]Con Vídeos Para Adultos[/B][/COLOR] [B]' + str(adults) + '[/B][CR]'
+        if not adults == 0: txt += '[B]          [COLOR orange]Con Vídeos Para Adultos[/B][/COLOR] [B]' + str(adults) + '[/B][CR]'
 
-    if not nosearchables == 0: txt += '          [COLOR aquamarine][B]Que No Intervienen en Búsquedas[/B][/COLOR] [B]' + str(nosearchables) + '[/B][CR]'
+    if not nosearchables == 0: txt += '[B]          [COLOR aquamarine]Que No Intervienen en Búsquedas[/B][/COLOR] [B]' + str(nosearchables) + '[/B][CR]'
 
     con_tipologia = (mismatcheds + inestables + problematics + clons + clones + notices + cryptos + proxies + registers + dominios + currents + streaminytorrent + onlyones + nosearchables)
 
@@ -3388,7 +3426,7 @@ def resumen_canales(item):
 
     if sin_tipologia < 0: sin_tipologia = (sin_tipologia * (- 1))
 
-    txt += '          [COLOR palegreen][B]Sin Tipología Especial[/B][/COLOR] [B]' + str(sin_tipologia) + '[/B][CR]'
+    txt += '[B]          [COLOR palegreen]Sin Tipología Especial[/B][/COLOR] [B]' + str(sin_tipologia) + '[/B][CR]'
 
     if txt_status:
         if no_accesibles:
@@ -3403,15 +3441,15 @@ def resumen_canales(item):
             if matches:
                 status_problems = matches
 
-    txt += '[CR]  ' + str(disponibles) + ' [COLOR gold][B]CANALES ACTIVOS DISPONIBLES:[/B][/COLOR][CR]'
+    txt += '[CR][B]  ' + str(disponibles) + ' [COLOR gold]CANALES ACTIVOS DISPONIBLES:[/B][/COLOR][CR]'
 
-    if not status_access == 0: txt += '          [COLOR indianred][B]No Accesibles[/COLOR] '  + str(status_access) + '[/B][CR]'
-    if not status_problems == 0: txt += '          [COLOR tomato][B]Con Problemas[/COLOR] '  + str(status_problems) + '[/B][CR]'
+    if not status_access == 0: txt += '[B]          [COLOR indianred]No Accesibles[/COLOR] '  + str(status_access) + '[/B][CR]'
+    if not status_problems == 0: txt += '[B]          [COLOR tomato]Con Problemas[/COLOR] '  + str(status_problems) + '[/B][CR]'
 
     if not (status_access + status_problems) == 0:
         accesibles = (disponibles - status_access - status_problems)
 
-        txt += '         ' + ' [COLOR powderblue][B]Accesibles[/COLOR] ' + str(accesibles) + '[/B][CR]'
+        txt += '[B]         ' + ' [COLOR powderblue]Accesibles[/COLOR] ' + str(accesibles) + '[/B][CR]'
 
     if txt_status:
         if con_incidencias:
@@ -3420,9 +3458,9 @@ def resumen_canales(item):
             if matches:
                 status_incid = matches
 
-                txt += '          [COLOR tan][B]Con Incidencias[/COLOR] ' + str(status_incid) + '[/B][CR]'
+                txt += '[B]          [COLOR tan]Con Incidencias[/COLOR] ' + str(status_incid) + '[/B][CR]'
 
-    if not no_actives == 0: txt += '          [COLOR gray][B]Desactivados[/COLOR] ' + str(no_actives) + '[/B][CR]'
+    if not no_actives == 0: txt += '[B]          [COLOR gray]Desactivados[/COLOR] ' + str(no_actives) + '[/B][CR]'
 
     filtros = {}
 
@@ -3436,7 +3474,7 @@ def resumen_canales(item):
 
             con_proxies += 1
 
-        if con_proxies > 0: txt += '          [COLOR red][B]Con Proxies Informados[/COLOR] ' +  str(con_proxies) + '[/B][CR]'
+        if con_proxies > 0: txt += '[B]          [COLOR red]Con Proxies Informados[/COLOR] ' +  str(con_proxies) + '[/B][CR]'
 
     txt += '[CR][COLOR dodgerblue][B]CANALES DISPONIBLES DISTRIBUCIÓN:[/B][/COLOR]'
 
@@ -3449,81 +3487,82 @@ def resumen_canales(item):
     else:
         if config.get_setting('mnu_pelis', default=True): txt += '[CR]    ' + str(peliculas) + ' [COLOR deepskyblue][B]Películas[/B][/COLOR][CR]' 
 
-        if config.get_setting('mnu_series', default=True): txt += '    ' + str(series) + ' [COLOR hotpink][B]Series[/B][/COLOR][CR]'
+        if config.get_setting('mnu_series', default=True): txt += '[B]    ' + str(series) + ' [COLOR hotpink]Series[/B][/COLOR][CR]'
 
-        if config.get_setting('channels_link_pyse', default=False): txt += '    ' + str(pelisyseries) + ' [COLOR teal][B]Películas y Series[/B][/COLOR][CR]'
+        if config.get_setting('channels_link_pyse', default=False): txt += '[B]    ' + str(pelisyseries) + ' [COLOR teal]Películas y Series[/B][/COLOR][CR]'
 
-        if config.get_setting('mnu_generos', default=True): txt += '[CR]    ' + str(generos) + '  [COLOR thistle][B]Géneros[/B][/COLOR][CR]'
+        if config.get_setting('mnu_generos', default=True): txt += '[CR][B]    ' + str(generos) + '  [COLOR thistle]Géneros[/B][/COLOR][CR]'
 
-        if config.get_setting('mnu_documentales', default=True): txt += '    ' + str(documentarys) + '  [COLOR cyan][B]Documentales[/B][/COLOR][CR]'
+        if config.get_setting('mnu_documentales', default=True): txt += '[B]    ' + str(documentarys) + '  [COLOR cyan]Documentales[/B][/COLOR][CR]'
 
         if config.get_setting('mnu_infantiles', default=True):
-            if not infantiles == 0: txt += '      ' + str(infantiles) + '  [COLOR lightyellow][B]Infantiles[/B][/COLOR][CR]'
+            if not infantiles == 0: txt += '[B]      ' + str(infantiles) + '  [COLOR lightyellow]Infantiles[/B][/COLOR][CR]'
 
-        if config.get_setting('mnu_novelas', default=True): txt += '      ' + str(tales) + '  [COLOR limegreen][B]Novelas[/B][/COLOR][CR]'
+        if config.get_setting('mnu_novelas', default=True): txt += '[B]      ' + str(tales) + '  [COLOR limegreen]Novelas[/B][/COLOR][CR]'
 
-        if not bibles == 0: txt += '      ' + str(bibles) + '  [COLOR tan][B]Bíblicos[/B][/COLOR][CR]'
+        if not bibles == 0: txt += '[B]      ' + str(bibles) + '  [COLOR tan]Bíblicos[/B][/COLOR][CR]'
 
-        if config.get_setting('mnu_torrents', default=True): txt += '    ' + str(torrents) + ' [COLOR blue][B]Torrents[/B][/COLOR][CR]'
+        if config.get_setting('mnu_torrents', default=True): txt += '[B]    ' + str(torrents) + ' [COLOR blue]Torrents[/B][/COLOR][CR]'
 
-        if config.get_setting('mnu_doramas', default=True): txt += '      ' + str(doramas) + '  [COLOR firebrick][B]Doramas[/B][/COLOR][CR]'
+        if config.get_setting('mnu_doramas', default=True): txt += '[B]      ' + str(doramas) + '  [COLOR firebrick]Doramas[/B][/COLOR][CR]'
 
         if config.get_setting('mnu_animes', default=True):
-            if not config.get_setting('descartar_anime', default=False): txt += '    ' + str(animes) + '  [COLOR springgreen][B]Animes[/B][/COLOR][CR]'
+            if not config.get_setting('descartar_anime', default=False): txt += '[B]    ' + str(animes) + '  [COLOR springgreen]Animes[/B][/COLOR][CR]'
 
         if config.get_setting('mnu_adultos', default=True):
-            if not adults == 0: txt += '    ' + str(adults) + '  [COLOR orange][B]Adultos[/B][/COLOR][CR]'
+            if not adults == 0: txt += '[B]    ' + str(adults) + '  [COLOR orange]Adultos[/B][/COLOR][CR]'
 
-        if not trailers == 0: txt += '      ' + str(trailers) + '  [COLOR darkgoldenrod][B]Traílers[/B][/COLOR][CR]'
+        if not trailers == 0: txt += '[B]      ' + str(trailers) + '  [COLOR darkgoldenrod]Traílers[/B][/COLOR][CR]'
 
     txt += '[CR][COLOR powderblue][B]BÚSQUEDAS POR TÍTULO EN CANALES DISPONIBLES:[/B][/COLOR][CR]'
 
-    txt += '  ' + str(bus_pelisyoseries) + ' [COLOR yellow][B]Películas y/ó Series[/B][/COLOR][CR]'
+    txt += '[B]  ' + str(bus_pelisyoseries) + ' [COLOR yellow]Películas y/ó Series[/B][/COLOR][CR]'
 
     bus_tematica_documentales = bus_documentales + bus_documentaryes
-    txt += '          [COLOR darkcyan][B]Con Temática Documental[/B][/COLOR] [B]' + str(bus_tematica_documentales) + '[/B][CR]'
+    txt += '[B]          [COLOR darkcyan]Con Temática Documental[/COLOR] ' + str(bus_tematica_documentales) + '[/B][CR]'
 
     bus_tematica_infantil = bus_kids + bus_infantiles
-    txt += '          [COLOR lightyellow][B]Con Temática Infantil[/B][/COLOR] [B]' + str(bus_tematica_infantil) + '[/B][CR]'
+    txt += '[B]          [COLOR lightyellow]Con Temática Infantil[/COLOR] ' + str(bus_tematica_infantil) + '[/B][CR]'
 
-    if not bus_torrents == 0: txt += '          [COLOR blue][B]Con Contenido Torrent[/B][/COLOR] [B]' + str(bus_torrents) + '[/B][CR]'
+    if not bus_torrents == 0: txt += '[B]          [COLOR blue]Con Contenido Torrent[/COLOR] ' + str(bus_torrents) + '[/B][CR]'
 
     bus_tematica_doramas = bus_doramas + doramas
-    if not bus_tematica_doramas == 0: txt += '          [COLOR firebrick][B]Con Temática Dorama[/B][/COLOR] [B]' + str(bus_tematica_doramas) + '[/B][CR]'
+    if not bus_tematica_doramas == 0: txt += '[B]          [COLOR firebrick]Con Temática Dorama[/COLOR] ' + str(bus_tematica_doramas) + '[/B][CR]'
 
     bus_tematica_animes = bus_animes + animes
     if not bus_tematica_animes == 0:
-        if not config.get_setting('descartar_anime', default=True): txt += '          [COLOR springgreen][B]Con Temática Anime[/B][/COLOR] [B]' + str(bus_tematica_animes) + '[/B][CR]'
+        if not config.get_setting('descartar_anime', default=True): txt += '[B]          [COLOR springgreen]Con Temática Anime[/COLOR] ' + str(bus_tematica_animes) + '[/B][CR]'
 
-    if not temas_adults == 0: txt += '          [COLOR orange][B]Con Temática Adultos[/B][/COLOR] [B]' + str(temas_adults) + '[/B][CR]'
+    if not temas_adults == 0: txt += '[B]          [COLOR orange]Con Temática Adultos[/COLOR] ' + str(temas_adults) + '[/B][CR]'
 
-    if config.get_setting('mnu_pelis', default=True): txt += '[CR]    ' + str(bus_pelis) + ' [COLOR deepskyblue][B]Películas[/B][/COLOR][CR]'
+    if config.get_setting('mnu_pelis', default=True): txt += '[CR][B]    ' + str(bus_pelis) + ' [COLOR deepskyblue]Películas[/B][/COLOR][CR]'
 
-    if config.get_setting('mnu_series', default=True): txt += '    ' + str(bus_series) + ' [COLOR hotpink][B]Series[/B][/COLOR][CR]'
+    if config.get_setting('mnu_series', default=True): txt += '[B]    ' + str(bus_series) + ' [COLOR hotpink]Series[/B][/COLOR][CR]'
 
-    if config.get_setting('mnu_documentales', default=True): txt += '[CR]    ' + str(bus_tematica_documentales) + ' [COLOR cyan][B]Documentales[/B][/COLOR][CR]'
+    if config.get_setting('mnu_documentales', default=True): txt += '[CR][B]    ' + str(bus_tematica_documentales) + ' [COLOR cyan]Documentales[/B][/COLOR][CR]'
 
-    if config.get_setting('mnu_torrents', default=True): txt += '    ' + str(torrents) + ' [COLOR blue][B]Torrents[/B][/COLOR][CR]'
+    if config.get_setting('mnu_torrents', default=True): txt += '[B]    ' + str(torrents) + ' [COLOR blue]Torrents[/B][/COLOR][CR]'
 
     if config.get_setting('mnu_doramas', default=True):
-        if not bus_tematica_doramas == 0: txt += '    ' + str(bus_tematica_doramas) + ' [COLOR firebrick][B]Doramas[/B][/COLOR][CR]'
+        if not bus_tematica_doramas == 0: txt += '[B]    ' + str(bus_tematica_doramas) + ' [COLOR firebrick]Doramas[/B][/COLOR][CR]'
 
     if config.get_setting('mnu_animes', default=True):
         if not config.get_setting('descartar_anime', default=True):
-            if not bus_tematica_animes == 0: txt += '    ' + str(bus_tematica_animes) + ' [COLOR springgreen][B]Animes[/COLOR][/B][CR]'
+            if not bus_tematica_animes == 0: txt += '[B]    ' + str(bus_tematica_animes) + ' [COLOR springgreen]Animes[/COLOR][/B][CR]'
 
     if config.get_setting('mnu_adultos', default=True):
-        if not adults == 0: txt += '    ' + str(adults) + ' [COLOR orange][B]Adultos[/COLOR][/B][CR]'
+        if not adults == 0: txt += '[B]    ' + str(adults) + ' [COLOR orange]Adultos[/COLOR][/B][CR]'
 
     if not bus_trailers == 0:
         if config.get_setting('search_extra_trailers', default=False):
-            txt += '      ' + str(bus_trailers) + ' [COLOR darkgoldenrod][B]Traílers[/B][/COLOR][CR]'
+            txt += '[B]      ' + str(bus_trailers) + ' [COLOR darkgoldenrod]Traílers[/B][/COLOR][CR]'
 
     if not (stars + directors) == 0:
         txt += '[CR][COLOR salmon][B]BÚSQUEDAS DE PERSONAS EN LOS CANALES:[/B][/COLOR][CR]'
 
-        if not stars == 0: txt += '    ' + str(stars) + ' [COLOR pink][B]Intérpretes[/B][/COLOR][CR]'
-        if not directors == 0: txt += '    ' + str(directors) + ' [COLOR pink][B]Directores[/B][/COLOR][CR]'
+        if not stars == 0: txt += '[B]    ' + str(stars) + ' [COLOR pink]Intérpretes[/B][/COLOR][CR]'
+
+        if not directors == 0: txt += '[B]    ' + str(directors) + ' [COLOR pink]Directores[/B][/COLOR][CR]'
 
     presentar = False
     if config.get_setting('search_youtube', default=True): presentar = True
@@ -3545,12 +3584,12 @@ def resumen_canales(item):
                    pass
 
                 if not bus_youtube == 0:
-                    txt += '      ' + str(bus_youtube) + ' [COLOR darksalmon][B]Youtube[/B][/COLOR][CR]'
+                    txt += '[B]      ' + str(bus_youtube) + ' [COLOR darksalmon]Youtube[/B][/COLOR][CR]'
 
         if not config.get_setting('mnu_simple', default=False):
             if config.get_setting('search_extra_main', default=False) or config.get_setting('channels_link_pyse', default=False):
-                txt += '         Búsquedas y Listas ó Personas en [COLOR violet][B]TMDB[/B][/COLOR][CR]'
-                txt += '         Búsquedas y Listas ó Personas en [COLOR violet][B]Filmaffinity[/B][/COLOR]'
+                txt += '[B]         Búsquedas y Listas ó Personas en [COLOR violet]TMDB[/B][/COLOR][CR]'
+                txt += '[B]         Búsquedas y Listas ó Personas en [COLOR violet]Filmaffinity[/B][/COLOR]'
 
     platformtools.dialog_textviewer('Resúmenes de Canales y su Distribución (según sus Ajustes)', txt)
 
@@ -3565,9 +3604,9 @@ def resumen_incidencias(item):
             matches = scrapertools.find_multiple_matches(con_incidencias, "[B](.*?)[/B]")
 
             for match in matches:
-               match = match.strip()
+                match = match.strip()
 
-               if '[COLOR moccasin]' in match: txt += '[B' + match + '/I][/B][/COLOR][CR]'
+                if '[COLOR moccasin]' in match: txt += '[B' + match + '[/B][/COLOR][CR]'
 
     if not txt:
         platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]No Hay Incidencias[/COLOR][/B]' % color_exec)
@@ -3609,7 +3648,7 @@ def resumen_con_problemas(item):
             for match in matches:
                 match = match.strip()
 
-                if '[COLOR moccasin]' in match: txt += '[B' + match + '/I][/B][/COLOR][CR]'
+                if '[COLOR moccasin]' in match: txt += '[B' + match + '[/B][/COLOR][CR]'
 
     if not txt:
         platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]No Hay Con Problemas[/COLOR][/B]' % color_exec)
@@ -3664,21 +3703,21 @@ def resumen_servidores(item):
 
     txt = '[COLOR yellow][B]RESUMEN SITUACIÓN SERVIDORES:[/B][/COLOR][CR]'
 
-    txt += '  ' + str(total) + ' [COLOR darkorange][B]SERVIDORES[/B][/COLOR][CR]'
+    txt += '[B]  ' + str(total) + ' [COLOR darkorange]SERVIDORES[/B][/COLOR][CR]'
 
     inactivos = (inactives + notsuported + outservice)
 
     disponibles = (total - inactivos)
 
-    txt += '          ' + str(disponibles) + ' [COLOR cyan][B]Activos[/B][/COLOR][CR]'
+    txt += '[B]          ' + str(disponibles) + ' [COLOR cyan]Activos[/B][/COLOR][CR]'
 
     if not inactivos == 0:
-        txt += '          ' + str(inactivos) + ' [COLOR palevioletred][B]Inactivos[/B][/COLOR][CR]'
+        txt += '[B]          ' + str(inactivos) + ' [COLOR palevioletred]Inactivos[/B][/COLOR][CR]'
 
-        txt += '                [COLOR darkviolet][B]Desactivados[/B][/COLOR] [B]' + str(inactives) + '[/B][CR]'
-        txt += '                [COLOR darkred][B]Sin Soporte[/B][/COLOR] [B]' + str(notsuported) + '[/B][CR]'
+        txt += '[B]                [COLOR darkviolet]Desactivados[/B][/COLOR] [B]' + str(inactives) + '[/B][CR]'
+        txt += '[B]                [COLOR darkred]Sin Soporte[/B][/COLOR] [B]' + str(notsuported) + '[/B][CR]'
 
-        if outservice > 0: txt += '                [COLOR red][B]Sin Servicio[/B][/COLOR] [B]' + str(outservice) + '[/B][CR]'
+        if outservice > 0: txt += '[B]                [COLOR red]Sin Servicio[/B][/COLOR] [B]' + str(outservice) + '[/B][CR]'
 
     txt += '[CR]    ' + str(disponibles) + ' [COLOR cyan][B]SERVIDORES ACTIVOS[/B][/COLOR][CR]'
 
@@ -3705,10 +3744,10 @@ def resumen_servidores(item):
 
             txt += '[CR]  [COLOR goldenrod][B]Resolveurl:[/B][/COLOR][CR]'
 
-            txt += '      Versión' + tex_mr + '[CR]'
+            txt += '[B]      Versión' + tex_mr + '[/B][CR]'
 
-            txt += '          ' + str(alternatives) + '  [COLOR green][B]Vías alternativas[/B][/COLOR][CR]'
-            txt += '        ' + str(aditionals) + '  [COLOR powderblue][B]Vías Adicionales[/B][/COLOR][CR]'
+            txt += '[B]          ' + str(alternatives) + '  [COLOR green]Vías alternativas[/B][/COLOR][CR]'
+            txt += '[B]        ' + str(aditionals) + '  [COLOR powderblue]Vías Adicionales[/B][/COLOR][CR]'
 
         cliente_torrent = config.get_setting('cliente_torrent', default='Seleccionar')
 
@@ -3731,7 +3770,7 @@ def resumen_servidores(item):
         if not cliente_torrent == 'Ninguno':
             txt += '[CR]  [COLOR goldenrod][B]Torrents:[/B][/COLOR][CR]'
 
-            txt += '       1' + '   [COLOR fuchsia][B]' + tex_tor + '[/B][/COLOR][CR]'
+            txt += '[B]       1' + '   [COLOR fuchsia]' + tex_tor + '[/B][/COLOR][CR]'
 
         tex_ia = ''
 
@@ -3779,7 +3818,7 @@ def resumen_servidores(item):
 
         txt += '[CR]  [COLOR goldenrod][B]Youtube:[/B][/COLOR][CR]'
 
-        txt += '       1' + '   [COLOR palegoldenrod][B]Vía alternativa[/B][/COLOR]' + tex_yt + '[CR]'
+        txt += '[B]       1' + '   [COLOR palegoldenrod]Vía alternativa[/B][/COLOR]' + tex_yt + '[CR]'
 
     otrasvias = (aditionals + alternatives)
     txt += '[CR]  ' + str(otrasvias) + ' [COLOR cyan][B]OTRAS VIAS[/B][/COLOR][CR]'
@@ -3788,15 +3827,15 @@ def resumen_servidores(item):
 
     txt += '[CR][COLOR cyan][B]SERVIDORES DISPONIBLES:[/B][/COLOR][CR]'
 
-    txt += '  ' + str(accesibles) + '  [COLOR gold][B]Disponibles[/B][/COLOR][CR]'
+    txt += '[B]  ' + str(accesibles) + '  [COLOR gold]Disponibles[/B][/COLOR][CR]'
 
-    txt += '           [COLOR cyan][B]Activos[/B][/COLOR] [B]' + str(disponibles) + '[/B][CR]'
+    txt += '[B]           [COLOR cyan][B]Activos[/COLOR] [B]' + str(disponibles) + '[/B][CR]'
 
-    txt += '           [COLOR cyan][B]Otras Vías[/B][/COLOR] [B]' + str(otrasvias) + '[/B][CR]'
+    txt += '[B]           [COLOR cyan][B]Otras Vías[/COLOR] [B]' + str(otrasvias) + '[/B][CR]'
 
     txt += '[CR][COLOR dodgerblue][B]SERVIDORES ACCESIBLES:[/B][/COLOR][CR]'
 
-    txt += '  ' + str(accesibles) + '  [COLOR powderblue][B]Accesibles[/B][/COLOR][CR]'
+    txt += '[B]  ' + str(accesibles) + '  [COLOR powderblue]Accesibles[/B][/COLOR][CR]'
 
     if txt_status:
         if srv_pending:
@@ -3805,13 +3844,13 @@ def resumen_servidores(item):
             if matches:
                 status = matches
 
-                txt += '           [COLOR tan][B]Con Incidencias[/COLOR] ' + str(status) + '[/B][CR]'
+                txt += '[B]           [COLOR tan]Con Incidencias[/COLOR] ' + str(status) + '[/B][CR]'
 
     servers_discarded = config.get_setting('servers_discarded', default='')
 
     if servers_discarded:
         txt += '[CR][COLOR cyan][B]Descartados:[/B][/COLOR][CR]'
-        txt += '   ' + str(servers_discarded)
+        txt += '[B]   ' + str(servers_discarded) + '[/B]'
 
     platformtools.dialog_textviewer('Resúmenes Servidores y su Distribución  (según sus Ajustes)', txt)
 
@@ -3883,7 +3922,7 @@ def show_help_alternativas(item):
 
             if server_name == 'Youtube': continue
 
-            txt += '   [COLOR gold][B]' + server_name + '[/B][/COLOR][CR]'
+            txt += '[B]   [COLOR gold]' + server_name + '[/B][/COLOR][CR]'
 
     if xbmc.getCondVisibility('System.HasAddon("plugin.video.youtube")'):
         try:
@@ -3898,7 +3937,7 @@ def show_help_alternativas(item):
     if xbmc.getCondVisibility('System.HasAddon("plugin.video.youtube")'):
         txt += '[CR][CR] - Qué servidor tiene [COLOR goldenrod][B]Vía Alternativa[/B][/COLOR] a través de [COLOR fuchsia][B]YouTube[/B][/COLOR]:[CR]'
 
-        txt += '    [COLOR gold][B]Youtube[/B][/COLOR]'
+        txt += '[B]    [COLOR gold]Youtube[/B][/COLOR]'
 
     platformtools.dialog_textviewer('Servidores Vías Alternativas', txt)
 
@@ -3947,7 +3986,7 @@ def show_help_adicionales(item):
                 for server_name in servers_names:
                     server_name = server_name.strip()
 
-                    txt += '   [COLOR gold][B]' + server_name + '[/B][/COLOR][CR]'
+                    txt += '[B]   [COLOR gold]' + server_name + '[/B][/COLOR][CR]'
 
         txt += '[CR] - Servidores [COLOR goldenrod][B]Vías Adicionales[/B][/COLOR] a través de [COLOR yellowgreen][B]Zures[/COLOR][/B] [COLOR fuchsia][B]ResolveUrl[/B][/COLOR]:[CR]'
 
@@ -3975,6 +4014,29 @@ def show_help_adicionales(item):
                 for server_name in servers_names:
                     server_name = server_name.strip()
 
-                    txt += '   [COLOR gold][B]' + server_name + '[/B][/COLOR][CR]'
+                    txt += '[B]   [COLOR gold]' + server_name + '[/B][/COLOR][CR]'
 
     platformtools.dialog_textviewer('Servidores Vías Adicionales', txt)
+
+
+def resumen_proveedores(item):
+    logger.info()
+
+    txt = '[COLOR yellow][B]RESUMEN SITUACIÓN PROVEEDORES:[/B][/COLOR][CR]'
+
+    accesibles = (27 + 15 + 63)
+
+    txt += '[B][COLOR powderblue]Accesibles[/COLOR] ' + str(accesibles) + '[/B][CR]'
+
+    txt += '[B][COLOR red]  Proveedores Habituales 27' + '[/B][/COLOR][CR]'
+    txt += '[B][COLOR red]  Proveedores Lista Ampliada 15' + '[/B][/COLOR][CR]'
+    txt += '[B][COLOR red]  Proveedores Lista Alaternativa 63' + '[/B][/COLOR][CR]'
+
+    path_files_proxies = os.path.join(config.get_runtime_path(), 'resources/proxies')
+
+    existe = filetools.exists(path_files_proxies)
+
+    if existe:
+        txt += '[CR][B][COLOR paleturquoise]Hay Listas de Proxies Personalizadas' + '[/B][/COLOR]'
+
+    platformtools.dialog_textviewer('Resúmenes de Proveedores y su Distribución (según sus Ajustes)', txt)

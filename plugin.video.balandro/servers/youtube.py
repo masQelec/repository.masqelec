@@ -219,7 +219,7 @@ def import_libs(module):
        addon_xml = filetools.read(filetools.join(path, "addon.xml"))
 
        if addon_xml:
-           require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\/]+\/>)')
+           require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\\/]+\\/>)')
            require_addons = list(filter(lambda x: not 'xbmc.python' in x and 'optional="true"' not in x, require_addons))
 
            for addon in require_addons:
@@ -279,6 +279,8 @@ def extract_videos(video_id, ini_page_url):
                     trace = traceback.format_exc()
 
                     if 'youtube_plugin.youtube.youtube_exceptions.YouTubeException:' in trace:
+                        if 'Sign in to confirm your age' in trace: return 'Sign in to Confirm Your Age'
+
                         return 'Error YouTube Exception'
 
                     elif 'This video may be inappropriate for some users' in trace:
@@ -342,6 +344,8 @@ def extract_videos(video_id, ini_page_url):
                         trace = traceback.format_exc()
 
                         if 'youtube_plugin.youtube.youtube_exceptions.YouTubeException:' in trace:
+                            if 'Sign in to confirm your age' in trace: return 'Sign in to Confirm Your Age'
+
                             return 'Error YouTube Exception'
 
                         elif 'resolveurl.resolver.ResolverError:' in trace:
@@ -354,7 +358,7 @@ def extract_videos(video_id, ini_page_url):
                             elif 'Cloudflare challenge' in trace:
                                 return 'Cloudflare Challenge Check'
 
-                        elif "No module named 'cloudscraper'" in traceback.format_exc():
+                        elif "No module named 'cloudscraper'" in trace:
                             return 'Falta script.module.cloudrequest'
 
                         elif 'HTTP Error 404: Not Found' in trace or '404 Not Found' in trace:
@@ -362,6 +366,12 @@ def extract_videos(video_id, ini_page_url):
 
                         elif '<urlopen error' in trace:
                             return 'No se puede establecer la conexión'
+
+                        elif 'socket.timeout' in trace:
+                            return 'Tiempo Máximo de Acceso Excedido'
+
+                        elif 'TimeoutError' in trace:
+                            return 'Tiempo Máximo de Acceso Excedido'
 
                         return 'Sin Respuesta ResolveUrl'
 
@@ -473,6 +483,8 @@ def extract_videos(video_id, ini_page_url):
                     trace = traceback.format_exc()
 
                     if 'youtube_plugin.youtube.youtube_exceptions.YouTubeException:' in trace:
+                        if 'Sign in to confirm your age' in trace: return 'Sign in to Confirm Your Age'
+
                         return 'Error YouTube Exception'
 
                     elif 'This video may be inappropriate for some users' in trace:
@@ -536,6 +548,8 @@ def extract_videos(video_id, ini_page_url):
                     trace = traceback.format_exc()
 
                     if 'youtube_plugin.youtube.youtube_exceptions.YouTubeException:' in trace:
+                        if 'Sign in to confirm your age' in trace: return 'Sign in to Confirm Your Age'
+
                         return 'Error YouTube Exception'
 
                     elif 'resolveurl.resolver.ResolverError:' in trace:
@@ -550,7 +564,7 @@ def extract_videos(video_id, ini_page_url):
                         elif 'Cloudflare challenge' in trace:
                             return 'Cloudflare Challenge Check'
 
-                    elif "No module named 'cloudscraper'" in traceback.format_exc():
+                    elif "No module named 'cloudscraper'" in trace:
                         return 'Falta script.module.cloudrequest'
 
                     elif 'HTTP Error 404: Not Found' in trace or '404 Not Found' in trace:
@@ -558,6 +572,12 @@ def extract_videos(video_id, ini_page_url):
 
                     elif '<urlopen error' in trace:
                         return 'No se puede establecer la conexión'
+
+                    elif 'socket.timeout' in trace:
+                        return 'Tiempo Máximo de Acceso Excedido'
+
+                    elif 'TimeoutError' in trace:
+                        return 'Tiempo Máximo de Acceso Excedido'
 
                     return 'Sin Respuesta ResolveUrl'
 

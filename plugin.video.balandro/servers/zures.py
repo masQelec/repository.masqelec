@@ -26,7 +26,7 @@ def import_libs(module):
     addon_xml = filetools.read(filetools.join(path, "addon.xml"))
 
     if addon_xml:
-        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\/]+\/>)')
+        require_addons = scrapertools.find_multiple_matches(addon_xml, '(<import addon="[^"]+"[^\\/]+\\/>)')
         require_addons = list(filter(lambda x: not 'xbmc.python' in x and 'optional="true"' not in x, require_addons))
 
         for addon in require_addons:
@@ -79,6 +79,7 @@ def get_video_url(page_url, url_referer=''):
     elif 'darkibox' in page_url: txt_server = 'Darkibox'
     elif 'dembed' in page_url or 'asianplay' in page_url: txt_server = 'Dembed'
     elif 'downace' in page_url: txt_server = 'Downace'
+    elif 'dzen' in page_url: txt_server = 'Dzen'
     elif 'fastdrive' in page_url: txt_server = 'Fastdrive'
     elif 'fastplay' in page_url: txt_server = 'Fastplay'
     elif 'filegram' in page_url: txt_server = 'Filegram'
@@ -113,7 +114,7 @@ def get_video_url(page_url, url_referer=''):
 
           ini_page_url = page_url
 
-    elif 'vidara' in page_url:
+    elif 'vidara' in page_url or 'viewdara' in page_url or 'vidwara' in page_url or 'vidvara' in page_url:
           txt_server = 'Streamix'
 
           page_url = page_url.replace('/e/', '/v/')
@@ -169,9 +170,12 @@ def get_video_url(page_url, url_referer=''):
     elif 'vidbasic' in page_url or 'vidb' in page_url: txt_server = 'Vidbasic'
 
     elif 'vimeos' in page_url: txt_server = 'Vimeos'
+    elif 'vinovo' in page_url: txt_server = 'Vinovo'
+
     elif 'bigshare' in page_url: txt_server = 'Bigshare'
     elif 'vkvideo' in page_url: txt_server = 'Vk'
-    elif 'vidsonic' in page_url: txt_server = 'Vidsonic'
+
+    elif 'vidsonic' in page_url or 'vixeo' in page_url or 'vsonic' in page_url: txt_server = 'Vidsonic'
 
     elif txt_server == 'Unknow': return 'Desconocido'
 
@@ -219,6 +223,7 @@ def get_video_url(page_url, url_referer=''):
                 return "El archivo está en formato comprimido"
 
             elif '.m3u8' in resuelto: video_urls.append(['m3u8', resuelto])
+            elif '.m3u' in resuelto: video_urls.append(['m3u', resuelto])
             elif '.mp4' in resuelto: video_urls.append(['mp4', resuelto])
             else: video_urls.append(['', resuelto])
             return video_urls
@@ -255,6 +260,7 @@ def get_video_url(page_url, url_referer=''):
 
         if 'resolveurl.resolver.ResolverError:' in traceback.format_exc():
             trace = traceback.format_exc()
+
             if 'File Removed' in trace or 'File Not Found' in trace or 'The requested video was not found' in trace or 'File deleted' in trace or 'No video found' in trace or 'No playable video found' in trace or 'Video cannot be located' in trace or 'file does not exist' in trace or 'Video not found' in trace or 'Video removed' in trace or 'Stream not found' in trace:
                 return 'Archivo inexistente ó eliminado'
 
@@ -263,6 +269,9 @@ def get_video_url(page_url, url_referer=''):
 
             elif 'Unable to solve captcha' in trace:
                 return 'Unable Solve Captcha'
+
+            elif '2Captcha API key' in trace:
+                return 'Cloudflare reCAPTCHA'
 
             elif 'Cloudflare challenge' in trace:
                 return 'Cloudflare Challenge Check'
@@ -278,6 +287,12 @@ def get_video_url(page_url, url_referer=''):
 
         elif '<urlopen error' in traceback.format_exc():
             return 'No se puede establecer la conexión'
+
+        elif 'socket.timeout' in traceback.format_exc():
+            return 'Tiempo Máximo de Acceso Excedido'
+
+        elif 'TimeoutError' in traceback.format_exc():
+            return 'Tiempo Máximo de Acceso Excedido'
 
         return 'Sin Respuesta ' + txt_server
 

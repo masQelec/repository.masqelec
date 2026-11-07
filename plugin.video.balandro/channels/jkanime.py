@@ -243,7 +243,7 @@ def list_dir(item):
 
     matches = re.compile('{"id":(.*?)short_title"').findall(data)
     if not matches: matches = re.compile('{"id":(.*?)title"').findall(data)
- 
+
     for match in matches:
         url = scrapertools.find_single_match(match, '"slug":"(.*?)"')
 
@@ -634,6 +634,8 @@ def findvideos(item):
 
     data = data.replace('src=https', 'src="https').replace('/ width="', '/" width="')
 
+    ses = 0
+
     # ~ Servers
     v_servers = scrapertools.find_single_match(data, 'var servers =(.*?);')
 
@@ -641,7 +643,11 @@ def findvideos(item):
         matches = re.compile('"remote":"(.*?)".*?"server":"(.*?)"', re.DOTALL).findall(str(v_servers))
 
         for remote, srv in matches:
+            ses += 1
+
             srv = srv.lower()
+
+            if srv == '1fichier': continue
 
             url = 'https://jkanime.net/c1.php?u=' + remote + '&s=' + srv
 
@@ -650,8 +656,6 @@ def findvideos(item):
 
     # ~ Iframe
     matches = re.compile('video\[\d+\] = \'<iframe.*?src="(.*?)".*?</iframe>', re.DOTALL).findall(data)
-
-    ses = 0
 
     for url in matches:
         if url == "/','src=": continue

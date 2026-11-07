@@ -22,6 +22,7 @@
   [COLOR chartreuse][B]20[/B][/COLOR]  [COLOR yellow]Fuentes Especiales[/COLOR]
   [COLOR chartreuse][B]21[/B][/COLOR]  [COLOR yellow]Contacto[/COLOR]
   [COLOR chartreuse][B]22[/B][/COLOR]  [COLOR yellow]Créditos[/COLOR]
+  [COLOR chartreuse][B]23[/B][/COLOR]  [COLOR yellow]Información Canal HdFull[/COLOR]
 
 [COLOR chartreuse][B]Mensaje Fijado 01[/COLOR]  [COLOR yellow]Normativa General[/B][/COLOR]
 
@@ -369,10 +370,31 @@ Nota Informativa cada cierto tiempo, procedemos a eliminar Todo el Historial de 
     deben existir Obligatoriamente los modulos necesarios de [COLOR yellow][B]Cryptografía[/COLOR][/B]
     ya integrados en su Equipo, si no existieran, puede fallar la Reproducción.
 
+  [COLOR palegreen][B]Powvideo y Streamplay[/COLOR][/B]:
+    *) Ningún Add-On en Kodi los tiene Integrados.
+        [COLOR red][B]No Están Soportados.[/B][/COLOR]
+
+        [COLOR yellow][B]Controles que Efectuan:[/COLOR][/B]
+          Captchas, Restricciones, Baneos de IP, JavaScript Ofuscado etc.
+          Necesario Kit de Herramientas Anti-CloudFlare.
+          Además los JavaScript Detiene los Depuradores.
+
   [COLOR palegreen][B]Uptobox[/COLOR][/B]:  [COLOR red][B]Fuera de Servicio[/COLOR][/B]
 
   [COLOR palegreen][B]Vidmoly[/COLOR][/B]:
-    *) [COLOR goldenrod][B]En Horas Punta[/COLOR][/B],
+    1) [COLOR cyan][B]El servidor Funciona Correctamente.[/COLOR][/B]
+
+    2) Con Nuestras Operadoras:
+        No Tenemos Problemas.
+        No Necesitamos VPN
+        No Tocamos las DNS
+        No Importa los Partidos de Fútbol
+
+    3) [COLOR red][B]Si Teneís Problemas:[/COLOR][/B]
+        Puede ser Bloqueo de Vuestra Operadora
+        Quizás Necesiteis Instalar una [COLOR darkcyan][B]VPN[/COLOR][/B]
+
+    4) [COLOR goldenrod][B]En Horas Punta[/COLOR][/B],
         al Reproducir Vídeos con este servidor,
         Activan [COLOR red][B]CloudFlare[/COLOR][/B] [COLOR yellow][B]CaptCha[/COLOR][/B] Oculto.
         y nos devuelve [COLOR gold][B]Cloudflare Challenge Check[/COLOR][/B].
@@ -395,14 +417,16 @@ Nota Informativa cada cierto tiempo, procedemos a eliminar Todo el Historial de 
         ó bien efectuando de Nuevo el [COLOR fuchsia][B]Play[/COLOR][/B]
 
   [COLOR palegreen][B]Waaw[/COLOR][/B]:
-    1) Si la Pantalla Central está completamente en [COLOR seagreen][B]Negro[/COLOR][/B]
+    1) 24/10/2026 [COLOR red][B][I] Este servidor parece estar en fase de Desaparición.[/B][/I][/COLOR]
+
+    2) Si la Pantalla Central está completamente en [COLOR seagreen][B]Negro[/COLOR][/B]
          y no apareciera el [COLOR goldenrod][B]Símbolo Play[/COLOR][/B]
          para [COLOR springgreen][B]Ubicar y Entregar[/COLOR][/B] los Vídeos con este servidor,
          si al Acceder nos devuelve [COLOR gold][B]Captcha erróneo[/COLOR][/B] [COLOR cyan][B]Inténtelo de nuevo[/COLOR][/B].
 
          Es muy probable que el [COLOR red][B]Archivo No Exista[/COLOR][/B]
 
-    2) En el caso contrario:
+    3) En el caso contrario:
          Antes de reportarlo como un posible error,
          rogamos accedaís a traves de un navegador web,
          a ese canal en concreto y procedaís a comprobar
@@ -509,3 +533,33 @@ Team Balandro
 
   [COLOR tomato][B]Advertencia:[/B][/COLOR]
      [COLOR aqua][B]Los Propietarios y Distribuidores de este Add-On no Proveen ni Distribuyen Ningún Contenido Mostrado por el Add-On, ni Tienen Afiliación alguna con los Proveedores/Webs de contenidos. [COLOR tan]Está Prohibida su distribución, solo ó junto con Contenidos Multimedia Protegidos por los Derechos de Autor. [COLOR chocolate]Si este tipo de contenido está Prohibido en su País, solamente Usted será el Responsable de su uso. [COLOR white]La vulneración de estas prohibiciones Exonerarán de cualquier Culpa a sus Autores, [COLOR red]Siendo el unico Responsable quien lo haya Distribuido ó Utilizado Ilegalmente.[/B][/COLOR]
+
+[COLOR chartreuse][B]Mensaje Fijado 23[/COLOR]  [COLOR yellow]Información Canal HdFull[/B][/COLOR]
+
+  1) [COLOR cyan][B]El Canal Funciona Correctamente.[/COLOR][/B]
+
+  2) Con Nuestras Operadoras:
+      Entrando en la Opción [COLOR gold][B]Acciones[/B][/COLOR] [COLOR plum][B](si no hay resultados)[/B][/COLOR]
+      Los dominios existentes en [COLOR paleturquoise][B]Dominios Recomendados ...[/B][/COLOR]
+      Funcionan Correctamente
+
+      No Tenemos Problemas
+      No Necesitamos Proxies
+      No Necesitamos VPN
+      No Tocamos las DNS
+      No Importa los Partidos de Fútbol
+      No Accedemos con TOR Browser
+
+  3) [COLOR red][B]Si Teneís Problemas:[/COLOR][/B]
+      Puede ser Bloqueo de Vuestra Operadora
+      Quizás Necesiteis Instalar una [COLOR darkcyan][B]VPN[/COLOR][/B]
+
+  4) Respecto a las [COLOR hotpink][B]Series:[/COLOR][/B]
+      Hay muchas Series que NO tienen
+      Catalogadas sus Temporadas correctamente,
+      lo Reportamos al Web Master del Canal
+      y simplemente Prescinde de Corregirlo.
+
+      En el Add-On hacemos lo que podemos
+      para Intentar su Presentación
+      [COLOR tan][B]Temporadas Ocultas[/COLOR][/B]

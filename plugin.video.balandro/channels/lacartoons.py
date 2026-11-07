@@ -237,7 +237,6 @@ def findvideos(item):
         ses += 1
 
         if '/oload.' in url: continue
-        elif '/cubeembed.' in url: continue
 
         servidor = servertools.get_server_from_url(url)
 

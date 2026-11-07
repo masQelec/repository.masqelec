@@ -506,8 +506,6 @@ def episodios(item):
 
         if url.startswith("/"): url = host + url
 
-        if not epis: epis = 1
-
         titulo = str(item.contentSeason) + 'x' + epis + ' ' + title.replace(str(item.contentSeason) + 'x' + epis, '').strip()
 
         titulo = titulo.replace('T1', '[COLOR tan]Temp.1[/COLOR]').replace('T2', '[COLOR tan]Temp.2[/COLOR]').replace('T3', '[COLOR tan]Temp.3[/COLOR]').replace('T4', '[COLOR tan]Temp.4[/COLOR]').replace('T5', '[COLOR tan]Temp.5[/COLOR]').replace('T6', '[COLOR tan]Temp.6[/COLOR]').replace('T7', '[COLOR tan]Temp.7[/COLOR]').replace('T8', '[COLOR tan]Temp.8[/COLOR]').replace('T9', '[COLOR tan]Temp.9[/COLOR]')

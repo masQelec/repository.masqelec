@@ -51,15 +51,15 @@ from core import httptools, scrapertools, jsontools, servertools, tmdb
 dominios = [
          'https://hdfull.today/',
          'https://hdfull.love/',
-         'https://hdfull.sbs/',
+         'https://hdfull.org/',
 
          'https://www3.hdfull.one/',
          'https://www2.hdfull.one/',
          'https://hdfull.monster/',
          'https://hdfull.tel/',
          'https://hdfull.buzz/',
+         'https://hdfull.sbs/',
          'https://hdfull.one/',
-         'https://hdfull.org/',
 
          'https://new.hdfull.one/'
          ]
@@ -72,8 +72,8 @@ domains_cloudflare = [
          'https://hdfull.monster/',
          'https://hdfull.tel/',
          'https://hdfull.buzz/',
+         'https://hdfull.sbs/',
          'https://hdfull.one/',
-         'https://hdfull.org/',
          'https://new.hdfull.one/'
          ]
 
@@ -364,9 +364,6 @@ def configurar_dominio(item):
         if not platformtools.dialog_yesno(config.__addon_name + ' HdFull - Configurar Dominio', '[COLOR yellow][B]Este Dominio, [COLOR plum](si no hay resultados)[/COLOR][COLOR yellow], probablemente Necesitará[/COLOR] [COLOR red] Configurar Proxies [/B][/COLOR]', '[COLOR cyan][B]' + dominios[ret] + ' [/B][/COLOR]', '[COLOR yellowgreen][B]¿ Confirma el Dominio seleccionado ?[/B][/COLOR]'):
             return False
 
-    else:
-        platformtools.dialog_ok(config.__addon_name + ' HdFull - Configurar Dominio', '[COLOR yellow][B]Este Dominio, [COLOR plum](si no hay resultados)[/COLOR][COLOR yellow], Quizás Necesitará[/COLOR] [COLOR red] Configurar Proxies [/B][/COLOR]', '[COLOR cyan][B]' + dominios[ret] + ' [/B][/COLOR]')
-
     if not config.get_setting('channel_hdfull_proxies', default=''):
         procesar = False
 
@@ -488,12 +485,15 @@ def acciones(item):
     itemlist.append(item.clone( channel='domains', action='test_domain_hdfull', title='Test Web del canal [COLOR yellow][B] ' + url + '[/B][/COLOR]',
                                 from_channel='hdfull', folder=False, text_color='chartreuse' ))
 
+    itemlist.append(item.clone( channel='domains', action='hdfull_recomendados', title='[B]Dominios Recomendados ...[/B]',
+                                from_channel='hdfull', folder=False, text_color='paleturquoise' ))
+
     username = config.get_setting('hdfull_username', 'hdfull', default='')
 
     if username:
-        itemlist.append(item.clone( action='operative_domains', title='[COLOR mediumaquamarine][B]Dominios Operativos Vigentes' + '[COLOR dodgerblue] dominioshdfull.com[/B][/COLOR]' ))
+        itemlist.append(item.clone( action='operative_domains', title='[COLOR mediumaquamarine][B]Dominios Operativos Vigentes' + ' [COLOR dodgerblue]dominioshdfull.com[/B][/COLOR]' ))
 
-        itemlist.append(item.clone( channel='domains', action='last_domain_hdfull', title='[B]Comprobar último dominio vigente[/B]',
+        itemlist.append(item.clone( channel='domains', action='last_domain_hdfull', title='[B]Comprobar Dominio Vigente[/B]',
                                     desde_el_canal = True, host_canal = url, text_color='chocolate' ))
 
     if domain_memo: title = '[B]Modificar/Eliminar el dominio memorizado[/B]'
@@ -523,6 +523,7 @@ def acciones(item):
         itemlist.append(item.clone(channel='domains', action='del_datos_hdfull', title='[B]Eliminar Credenciales[/B]', text_color='crimson' ))
 
     itemlist.append(item_configurar_dominio(item))
+
     itemlist.append(item_configurar_proxies(item))
 
     itemlist.append(item.clone( channel='helper', action='show_help_hdfull', title='[COLOR aquamarine][B]Aviso[/COLOR] [COLOR green]Información[/B][/COLOR] canal', _mnu = True ))
@@ -881,6 +882,9 @@ def list_episodes(item):
         show = epi['show']['title']['es'] if 'es' in epi['show']['title'] and epi['show']['title']['es'] != '' else epi['show']['title']['en'] if 'en' in epi['show']['title'] else ''
 
         tit = epi['title']['es'] if 'es' in epi['title'] and epi['title']['es'] != '' else epi['title']['en'] if 'en' in epi['title'] else ''
+
+        tit = tit.strip()
+
         titulo = '%sx%s %s %s' % (epi['season'], epi['episode'], tit, '[COLOR violet]' + show + '[/COLOR]')
 
         langs = ['Vose' if idio == 'ESPSUB' else idio.capitalize() for idio in epi['languages']]
@@ -915,6 +919,8 @@ def temporadas(item):
     logger.info()
     itemlist = []
 
+    titulos = []
+
     try: tmdb.set_infoLabels(item)
     except: pass
 
@@ -936,50 +942,10 @@ def temporadas(item):
 
     matches = re.compile(patron, re.DOTALL).findall(data)
 
-    # ~ Temporadas ocultas pero son accesibles en la mayoria de los casos
-    seasons_hiden = False
+    # ~ Temporadas ocultas
+    _matches = hidden_seasons(item, matches, sid, poster)
 
-    if matches:
-        total_temporadas = len(matches)
-
-        try:
-            if item.infoLabels['tmdb_id'] and item.infoLabels['number_of_seasons'] and int(item.infoLabels['number_of_seasons']) > total_temporadas:
-                base_hiden = str(matches[0])
-
-                base_hiden = base_hiden.replace("'", '').replace('(', '').replace(')', '').strip()
-
-                total_seasons = int(item.infoLabels['number_of_seasons'])
-
-                if "'Temporada 0'" in str(matches): total_seasons =+ 1
-
-                if total_seasons > 99: total_seasons = 99
-
-                i = 1
-
-                while i <= total_seasons:
-                   if not "'Temporada " + str(i) + "'" in str(matches):
-                       match_hiden_url = scrapertools.find_single_match(base_hiden, '(.*?)/temporada-')
-
-                       match_hiden_url = match_hiden_url + '/temporada-' + str(i)
-                       match_hiden_tit = 'Temporada ' + str(i)
-
-                       seasons_hiden = True
-
-                       try:
-                            post = 'action=season&show=%s&season=%s' % (sid, str(i))
-                            data = jsontools.load(do_downloadpage(dominio + 'a/episodes', post=post, referer=item.url))
-
-                            if not data: break
-                       except:
-                            pass
-
-                       matches = matches + [(match_hiden_url, match_hiden_tit, '', match_hiden_tit)]
-
-                   i += 1
-        except:
-            import traceback
-            logger.error(traceback.format_exc())
-
+    if _matches: matches = _matches
 
     for url, title, thumb, retitle in matches:
         if title not in ['Especiales', 'Specials']:
@@ -1010,42 +976,13 @@ def temporadas(item):
                 itemlist = episodios(item)
                 return itemlist
 
-        itemlist.append(item.clone( action = 'episodios', url = url, title = titulo, thumbnail = thumb, sid = sid, referer = item.url, page = 0,
+        if titulo in titulos: continue
+
+        itemlist.append(item.clone( action = 'episodios', url = url, title = titulo, thumbnail = thumb,
+                                    sid = sid, referer = item.url, page = 0,
                                     contentType = 'season', contentSeason = numtempo, text_color = 'tan' ))
 
-    # ~ Temporadas ocultas No detectadas
-    if not seasons_hiden:
-        if itemlist:
-            if sid:
-                if poster: thumb = poster
-                if not any: any = '-'
-
-                last_tempo = int(numtempo)
-                last_url = scrapertools.find_single_match(url, '(.*?)/temporada-')
-
-                try:
-                    while last_tempo <= 99:
-                        last_tempo = last_tempo + 1
-
-                        post = 'action=season&show=%s&season=%s' % (sid, str(last_tempo))
-
-                        data = jsontools.load(do_downloadpage(dominio + 'a/episodes', post=post, referer=item.url))
-
-                        if not data: break
-
-                        url = last_url + '/temporada-' + str(last_tempo)
-                        title = 'Temporada ' + str(last_tempo)
-
-                        itemlist.append(item.clone( action = 'episodios', url = url, title = title, thumbnail = thumb, page = 0,
-                                                    sid = sid, referer = item.url,
-                                                    contentType = 'season', contentSeason = last_tempo, infoLabels={'year': any}, text_color = 'tan' ))
-                except:
-                    pass
-
-    # ~ Alguna serie de una sola temporada que no esta identificada
-    if len(itemlist) == 0:
-        itemlist.append(item.clone( action='episodios', url = item.url + '/temporada-1', title = 'Temporada 1',
-                                    sid = sid, referer = item.url, page = 0, contentType = 'season', contentSeason = 1, text_color = 'tan' ))
+        titulos.append(titulo)
 
     tmdb.set_infoLabels(itemlist)
 
@@ -1451,11 +1388,12 @@ def diagnosis_domain(item):
 
     if domain in str(domains_cloudflare):
         if not config.get_setting('channel_hdfull_proxies', default=''):
-            txt += '[CR][B][COLOR goldenrod]Posible CloudFlare[/COLOR]'
+            txt += '[CR][B][COLOR goldenrod]Posible[/B][/COLOR] [COLOR red][B]CloudFlare[/COLOR][COLOR orangered] Protection[/B][/COLOR]'
             txt += '[CR][COLOR darkorange]Quizás necesite[/COLOR]'
-            txt += '[CR][COLOR red]Configurar Proxies[/B][/COLOR]'
+            txt += '[CR][COLOR red][B]Configurar Proxies[/B][/COLOR] ó [COLOR cyan][B]una VPN[/B][/COLOR]'
         else:
-            txt += '[CR][COLOR yellow]El Acceso al canal parece estar Correcto[/B][/COLOR]'
+             txt += '[CR][COLOR yellow]El Acceso al canal podría estar Correcto.[/B][/COLOR]'
+             txt += '[CR][COLOR cyan]Quizás necesite una VPN[/B][/COLOR] [COLOR red][B]CloudFlare[COLOR orangered] Protection[/B][/COLOR]'
 
     else:
         if config.get_setting('channel_hdfull_proxies', default=''):
@@ -1463,9 +1401,9 @@ def diagnosis_domain(item):
             txt += '[CR][COLOR darkorange]Quizás NO necesite[/COLOR]'
             txt += '[CR][COLOR red]Proxies[/B][/COLOR]'
         else:
-            txt += '[CR][COLOR yellow]El Acceso al canal parece estar Correcto[/B][/COLOR]'
+            txt += '[CR][COLOR yellow]El Acceso al canal parece estar Correcto.[/B][/COLOR]'
 
-    platformtools.dialog_ok(config.__addon_name + ' HdFull - Diágnosis', 'Domain.:   [COLOR cyan][B]' + domain + ' ' + txt)
+    platformtools.dialog_ok(config.__addon_name + ' HdFull - Diágnosis', 'Domain.:   [COLOR cyan][B]' + domain + '[/COLOR] ' + txt)
 
 
 def mnu_usuario():
@@ -1528,6 +1466,71 @@ def show_credenciales(item):
 
     platformtools.dialog_ok(config.__addon_name + ' HdFull - Credenciales', 'Domain.:   [COLOR cyan][B]' + domain + '[/B][/COLOR]', 'User......:   [COLOR yellow][B]' + username, '[/B][/COLOR]Pass.....:   [COLOR yellow][B]' + password + '[/B][/COLOR]')
 
+
+def hidden_seasons(item, matches, sid, poster):
+    logger.info()
+
+    dominio = config.get_setting('dominio', 'hdfull', default=dominios[0])
+
+    high_json_season = 0
+
+    high_web_season = 0
+
+    url = host + 'a/episodes'
+
+    try:
+        try:
+            high_json_season = matches[-1]['season']
+            url_season = re.sub(r'\d+$', '', matches[-1]['url'])
+        except:
+            url_season = item.url
+
+        try:
+            if not item.infoLabels['number_of_seasons']: tmdb.set_infoLabels(item, True)
+
+            tmdb_season = int(item.infoLabels['number_of_seasons'])
+        except:
+            tmdb_season = high_json_season
+
+        post = 'action=lastest&start=0&limit=1&elang=ALL&show=%s' % sid
+
+        data = jsontools.load(do_downloadpage(url, post=post))
+
+        if data:
+            try:
+                high_web_season = int(data[0].get('season', 0))
+            except:
+                pass
+
+        if not high_web_season or high_web_season <= high_json_season:
+            return matches
+
+        if config.get_setting('developer_mode', default=False):
+            platformtools.dialog_notification(config.__addon_name + ' HdFull', '[COLOR cyan][B]Temporadas Ocultas[/B][/COLOR]')
+
+        for high_season in range(high_json_season + 1, high_web_season + 1):
+            post = 'action=season&start=0&limit=0&show=%s&season=%s' % (sid, high_season)
+
+            data = jsontools.load(do_downloadpage(url, post=post))
+
+            if data:
+                if high_season <= 0: continue
+
+                _url = url_season.replace(dominio, '/') + '/temporada-' + str(high_season)
+
+                _title = 'Temporada ' + str(high_season)
+                _retitle = 'Temporada ' + str(high_season)
+
+                match = [_url, _title, poster, _retitle]
+
+                matches.append(match)
+
+                if high_season > tmdb_season: item.infoLabels['number_of_seasons'] = high_season
+    except Exception:
+        import traceback
+        logger.error(traceback.format_exc())
+
+    return matches
 
 def _news(item):
     logger.info()

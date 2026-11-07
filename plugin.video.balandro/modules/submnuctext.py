@@ -474,8 +474,10 @@ def submnu_genres(item):
 
     itemlist.append(item.clone( channel='filters', action='with_proxies', title= '- [B]Canales que podrían necesitar Nuevamente [COLOR red]Proxies[/COLOR][/B]', thumbnail=config.get_thumb('stack'), fanart=fanart, text_color='coral' ))
 
-    if config.get_setting('memorize_channels_proxies', default=True):
+    if config.get_setting('memorize_channels_proxies', default=True):        
         itemlist.append(item.clone( channel='helper', action='channels_with_proxies_memorized', title= ' - Qué [COLOR red][B]Canales[/B][/COLOR] tiene con proxies Memorizados', new_proxies=True, memo_proxies=True, test_proxies=True, thumbnail=config.get_thumb('stack'), fanart=fanart ))
+
+        itemlist.append(item.clone( channel='proxysearch', action='proxysearch_all', title=' - Configurar proxies a usar [COLOR plum][B](en los canales que los Necesiten)[/B][/COLOR]', thumbnail=config.get_thumb('flame'), fanart=fanart ))
 
     return itemlist
 
@@ -519,10 +521,6 @@ def submnu_special(item):
 
         thumb_zoowomaniacos = os.path.join(config.get_runtime_path(), 'resources', 'media', 'channels', 'thumb', 'zoowomaniacos.jpg')
         itemlist.append(item.clone( channel='zoowomaniacos', action='_las1001', title=' - Las 1001 que hay que ver', thumbnail=thumb_zoowomaniacos, search_type = 'movie', text_color='cyan' ))
-
-        itemlist.append(item.clone( channel='zoowomaniacos', action='_culto', title=' - Cine de culto', thumbnail=thumb_zoowomaniacos, search_type = 'movie', text_color='moccasin' ))
-
-        itemlist.append(item.clone( channel='zoowomaniacos', action='generos', title=' - Géneros (Zoowomaniacos)', thumbnail=thumb_zoowomaniacos, search_type = 'movie', text_color='thistle' ))
 
         thumb_sigloxx = os.path.join(config.get_runtime_path(), 'resources', 'media', 'channels', 'thumb', 'sigloxx.jpg')
         itemlist.append(item.clone( channel='sigloxx', action='youtubes', title=' - Seleccion YouTube', thumbnail=thumb_sigloxx, search_type = 'movie', text_color='olivedrab' ))
@@ -999,6 +997,8 @@ def show_infos(item):
 
     itemlist.append(item.clone( action='', title='[COLOR fuchsia][B]PERSONALIZAR Cuestiones Preliminares:[/B][/COLOR]', thumbnail=config.get_thumb('news') ))
 
+    itemlist.append(item.clone( channel='submnuteam', action='resumen_canales', title= ' - [COLOR gold][B]Resumen y Distribución Canales[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
+
     itemlist.append(item.clone( channel='helper', action='show_help_bucle', title=' - Las Búsquedas hacen [COLOR yellow][B]Bucle [COLOR yellowgreen](piden de nuevo el texto a buscar)[/COLOR][/B]', thumbnail=config.get_thumb('news') ))
 
     itemlist.append(item.clone( channel='helper', action='show_help_search', title=' - [COLOR green][B]Información [COLOR yellow]Búsquedas[/B][/COLOR]', thumbnail=config.get_thumb('news') ))
@@ -1009,8 +1009,6 @@ def show_infos(item):
 
     if config.get_setting('mnu_torrents', default=True):
         itemlist.append(item.clone( channel='helper', action='show_help_semillas', title= ' - [COLOR green][B]Información[/B][/COLOR] archivos Torrent [COLOR gold][B]Semillas[/B][/COLOR]', thumbnail=config.get_thumb('news') ))
-
-    itemlist.append(item.clone( channel='submnuteam', action='resumen_canales', title= ' - [COLOR green][B]Información[/B][/COLOR] Resumen y Distribución Canales', thumbnail=config.get_thumb('stack') ))
 
     if con_incidencias:
         itemlist.append(item.clone( channel='submnuteam', action='resumen_incidencias', title=' - [COLOR green][B]Información[/B][/COLOR] Canales[COLOR tan][B] Con Incidencias[/B][/COLOR]', thumbnail=config.get_thumb('stack') ))
@@ -1243,8 +1241,6 @@ def _dominio_memorizado(item):
 
     elif item.from_channel == 'dontorrents': domains.manto_domain_dontorrents(item)
 
-    elif item.from_channel == 'dontorrentsin': domains.manto_domain_dontorrentsin(item)
-
     elif item.from_channel == 'elifilms': domains.manto_domain_elifilms(item)
 
     elif item.from_channel == 'elitetorrent': domains.manto_domain_elitetorrent(item)
@@ -1279,6 +1275,8 @@ def _dominio_memorizado(item):
 
     elif item.from_channel == 'poseidonhd2': domains.manto_domain_poseidonhd2(item)
 
+    elif item.from_channel == 'repelishd': domains.manto_domain_repelishd(item)
+
     elif item.from_channel == 'serieskao': domains.manto_domain_serieskao(item)
 
     elif item.from_channel == 'seriespapayato': domains.manto_domain_seriespapayato(item)
@@ -1286,8 +1284,6 @@ def _dominio_memorizado(item):
     elif item.from_channel == 'srnovelas': domains.manto_domain_srnovelas(item)
 
     elif item.from_channel == 'subtorrents': domains.manto_domain_subtorrents(item)
-
-    elif item.from_channel == 'todotorrents': domains.manto_domain_todotorrents(item)
 
     else:
         platformtools.dialog_notification(config.__addon_name + '[B][COLOR yellow] ' + item.from_channel.capitalize() + '[/COLOR][/B]', '[B][COLOR %s]Ajuste No Permitido[/B][/COLOR]' % color_alert)
@@ -1444,13 +1440,6 @@ def _proxies(item):
 
         if config.get_setting('channel_cuevanavip_proxies') is None: refrescar = False
 
-    elif item.from_channel == 'divxatope':
-        from channels import divxatope
-        item.channel = 'divxatope'
-        divxatope.configurar_proxies(item)
-
-        if config.get_setting('channel_divxatope_proxies') is None: refrescar = False
-
     elif item.from_channel == 'divxtotal':
         from channels import divxtotal
         item.channel = 'divxtotal'
@@ -1458,26 +1447,12 @@ def _proxies(item):
 
         if config.get_setting('channel_divxtotal_proxies') is None: refrescar = False
 
-    elif item.from_channel == 'dontorrent21':
-        from channels import dontorrent21
-        item.channel = 'dontorrent21'
-        dontorrent21.configurar_proxies(item)
-
-        if config.get_setting('channel_dontorrent21_proxies') is None: refrescar = False
-
     elif item.from_channel == 'dontorrents':
         from channels import dontorrents
         item.channel = 'dontorrents'
         dontorrents.configurar_proxies(item)
 
         if config.get_setting('channel_dontorrents_proxies') is None: refrescar = False
-
-    elif item.from_channel == 'dontorrentsin':
-        from channels import dontorrentsin
-        item.channel = 'dontorrentsin'
-        dontorrentsin.configurar_proxies(item)
-
-        if config.get_setting('channel_dontorrentsin_proxies') is None: refrescar = False
 
     elif item.from_channel == 'doramasyt':
         from channels import doramasyt
@@ -1493,12 +1468,19 @@ def _proxies(item):
 
         if config.get_setting('channel_elifilms_proxies') is None: refrescar = False
 
-    elif item.from_channel == 'elitedivx':
-        from channels import elitedivx
-        item.channel = 'elitedivx'
-        elitedivx.configurar_proxies(item)
+    elif item.from_channel == 'elitetorrent':
+        from channels import elitetorrent
+        item.channel = 'elitetorrent'
+        elitetorrent.configurar_proxies(item)
 
-        if config.get_setting('channel_elitedivx_proxies') is None: refrescar = False
+        if config.get_setting('channel_elitetorrent_proxies') is None: refrescar = False
+
+    elif item.from_channel == 'elitetorrentnz':
+        from channels import elitetorrentnz
+        item.channel = 'elitetorrentnz'
+        elitetorrentnz.configurar_proxies(item)
+
+        if config.get_setting('channel_elitetorrentnz_proxies') is None: refrescar = False
 
     elif item.from_channel == 'entrepeliculasyseries':
         from channels import entrepeliculasyseries
@@ -1577,12 +1559,12 @@ def _proxies(item):
 
         if config.get_setting('channel_latanime_proxies') is None: refrescar = False
 
-    elif item.from_channel == 'megaserie':
-        from channels import megaserie
-        item.channel = 'megaserie'
-        megaserie.configurar_proxies(item)
+    elif item.from_channel == 'megadedeoficial':
+        from channels import megadedeoficial
+        item.channel = 'megadedeoficial'
+        megadedeoficial.configurar_proxies(item)
 
-        if config.get_setting('channel_megaserie_proxies') is None: refrescar = False
+        if config.get_setting('channel_megadedeoficial_proxies') is None: refrescar = False
 
     elif item.from_channel == 'mejortorrentapp':
         from channels import mejortorrentapp
@@ -1590,13 +1572,6 @@ def _proxies(item):
         mejortorrentapp.configurar_proxies(item)
 
         if config.get_setting('channel_mejortorrentapp_proxies') is None: refrescar = False
-
-    elif item.from_channel == 'mejortorrentin':
-        from channels import mejortorrentin
-        item.channel = 'mejortorrentin'
-        mejortorrentin.configurar_proxies(item)
-
-        if config.get_setting('channel_mejortorrentin_proxies') is None: refrescar = False
 
     elif item.from_channel == 'mundodonghua':
         from channels import mundodonghua
@@ -1619,26 +1594,12 @@ def _proxies(item):
 
         if config.get_setting('channel_pasateatorrent_proxies') is None: refrescar = False
 
-    elif item.from_channel == 'pediatorrent':
-        from channels import pediatorrent
-        item.channel = 'pediatorrent'
-        pediatorrent.configurar_proxies(item)
-
-        if config.get_setting('channel_pediatorrent_proxies') is None: refrescar = False
-
     elif item.from_channel == 'peliculaspro':
         from channels import peliculaspro
         item.channel = 'peliculaspro'
         peliculaspro.configurar_proxies(item)
 
         if config.get_setting('channel_peliculaspro_proxies') is None: refrescar = False
-
-    elif item.from_channel == 'pelis28re':
-        from channels import pelis28re
-        item.channel = 'pelis28re'
-        pelis28re.configurar_proxies(item)
-
-        if config.get_setting('channel_pelis28re_proxies') is None: refrescar = False
 
     elif item.from_channel == 'pelisforte':
         from channels import pelisforte
@@ -1703,13 +1664,6 @@ def _proxies(item):
 
         if config.get_setting('channel_poseidonhd2_proxies') is None: refrescar = False
 
-    elif item.from_channel == 'reinventorrent':
-        from channels import reinventorrent
-        item.channel = 'reinventorrent'
-        reinventorrent.configurar_proxies(item)
-
-        if config.get_setting('channel_reinventorrent_proxies') is None: refrescar = False
-
     elif item.from_channel == 'repelishd':
         from channels import repelishd
         item.channel = 'repelishd'
@@ -1723,6 +1677,13 @@ def _proxies(item):
         seriesgato.configurar_proxies(item)
 
         if config.get_setting('channel_seriesgato_proxies') is None: refrescar = False
+
+    elif item.from_channel == 'seriesmetron':
+        from channels import seriesmetron
+        item.channel = 'seriesmetron'
+        seriesmetron.configurar_proxies(item)
+
+        if config.get_setting('channel_seriesmetron_proxies') is None: refrescar = False
 
     elif item.from_channel == 'seriespapayato':
         from channels import seriespapayato
@@ -1772,20 +1733,6 @@ def _proxies(item):
         tiodonghua.configurar_proxies(item)
 
         if config.get_setting('channel_tiodonghua_proxies') is None: refrescar = False
-
-    elif item.from_channel == 'todotorrents':
-        from channels import todotorrents
-        item.channel = 'todotorrents'
-        todotorrents.configurar_proxies(item)
-
-        if config.get_setting('channel_todotorrents_proxies') is None: refrescar = False
-
-    elif item.from_channel == 'tomadivx':
-        from channels import tomadivx
-        item.channel = 'tomadivx'
-        tomadivx.configurar_proxies(item)
-
-        if config.get_setting('channel_tomadivx_proxies') is None: refrescar = False
 
     elif item.from_channel == 'tubepelis':
         from channels import tubepelis

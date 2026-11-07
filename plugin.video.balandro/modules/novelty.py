@@ -386,6 +386,7 @@ def mainlist(item):
             elif ch['id'] == 'megadedeoficial': continue
             elif ch['id'] == 'pelisgratishd': continue
             elif ch['id'] == 'pelispediais': continue
+            elif ch['id'] == 'repelis28': continue
             elif ch['id'] == 'retrotv': continue
             elif ch['id'] == 'serieskao': continue
             elif ch['id'] == 'seriesretro': continue
@@ -538,9 +539,6 @@ def mainlist(item):
         if not 'suggested' in ch['clusters']:
             if 'torrent' in ch['categories']:
                 if not item.extra == 'torrents': continue
-
-            elif item.extra == 'movies':
-                if ch['id'] == 'gnulatv': pass
 
             elif item.extra == 'novelas' or item.extra == 'epis_novelas': pass
 

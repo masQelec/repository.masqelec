@@ -128,7 +128,7 @@ def plus_proxies(proxies, max_proxies):
     elif tplus == 60: url_provider = 'https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/socks4.txt'
     elif tplus == 61: url_provider = 'https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/socks5.txt'
 
-    elif tplus == 62: url_provider = 'https://hidemium.io/free-proxy/'
+    elif tplus == 62: url_provider = 'https://rola-ip.co/tools/free-proxy-list/'
 
     if url_provider:
         resp = httptools.downloadpage(url_provider, raise_weberror=False, follow_redirects=False)
@@ -526,21 +526,19 @@ def plus_proxies(proxies, max_proxies):
         el_provider = '[B][COLOR %s] Hidemium[/B][/COLOR]' % color_exec
         platformtools.dialog_notification('Plus62 ' + str(tplus), 'Vía' + el_provider)
 
-        resp.data = resp.data.replace('\\"', '"')
-
-        block = scrapertools.find_single_match(str(resp.data), '"listProxyFree(.*?)"total')
-
-        enlaces = scrapertools.find_multiple_matches(str(block), '"address":.*?"(.*?)"')
+        enlaces = scrapertools.find_multiple_matches(str(resp.data), '<td class="fpl-ip"(.*?)</button>')
 
         try:			 
-           for prox in enlaces:
-               prox = prox.strip()
+           for elem in enlaces:
+               prox = scrapertools.find_single_match(elem, 'data-v-.*?>(.*?)</td>').strip()
 
-               if not ':' in prox: continue
+               port = scrapertools.find_single_match(elem, 'data-v-.*?data-v-.*?>(.*?)</td>').strip()
 
-               if prox: proxies_plus.append(prox)
+               if not prox or not port: continue
+
+               proxies.append(prox + ':' + port)
         except:
-           if developer: platformtools.dialog_ok('Plus62', '[COLOR red][B]Revisar estructura[/B][/COLOR]')
+            if developer: platformtools.dialog_ok('Plus62', '[COLOR red][B]Revisar estructura[/B][/COLOR]')
 
     # ~ si no se obtuvo ninguno
     if not proxies_plus:
@@ -1010,24 +1008,22 @@ def z_hidemium(url, tipo_proxy, pais_proxy, max_proxies):
 
     proxies = []
 
-    url_provider = 'https://hidemium.io/free-proxy/'
+    url_provider = 'https://rola-ip.co/tools/free-proxy-list/'
     resp = httptools.downloadpage(url_provider, raise_weberror=False, follow_redirects=False)
 
-    resp.data = resp.data.replace('\\"', '"')
-
-    block = scrapertools.find_single_match(str(resp.data), '"listProxyFree(.*?)"total')
-
-    enlaces = scrapertools.find_multiple_matches(str(block), '"address":.*?"(.*?)"')
+    enlaces = scrapertools.find_multiple_matches(str(resp.data), '<td class="fpl-ip"(.*?)</button>')
 
     try:			 
-       for prox in enlaces:
-           prox = prox.strip()
+       for elem in enlaces:
+           prox = scrapertools.find_single_match(elem, 'data-v-.*?>(.*?)</td>').strip()
 
-           if not ':' in prox: continue
+           port = scrapertools.find_single_match(elem, 'data-v-.*?data-v-.*?>(.*?)</td>').strip()
 
-           if prox: proxies.append(prox)
+           if not prox or not port: continue
+
+           proxies.append(prox + ':' + port)
     except:
-        if developer: platformtools.dialog_ok('Hidemium', '[COLOR red][B]Revisar estructura[/B][/COLOR]')
+       if developer: platformtools.dialog_ok('Hidemium', '[COLOR red][B]Revisar estructura[/B][/COLOR]')
 
     if len(proxies) < 50: proxies = plus_proxies(proxies, max_proxies)
 

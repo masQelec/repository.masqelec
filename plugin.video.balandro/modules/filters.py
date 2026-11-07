@@ -346,7 +346,26 @@ def only_adults(item):
 def with_proxies(item):
     logger.info()
 
+    ch_proxies_memorized = []
+
     channels_proxies_memorized = config.get_setting('channels_proxies_memorized', default='')
+
+    if channels_proxies_memorized:
+        memorizeds = scrapertools.find_multiple_matches(channels_proxies_memorized, "'(.*?)'")
+
+        for memorized in memorizeds:
+            memorized = memorized.lower().strip()
+
+            channel_json = memorized + '.json'
+            filename_json = os.path.join(config.get_runtime_path(), 'channels', channel_json)
+            existe = filetools.exists(filename_json)
+
+            if not existe: continue
+
+            datos = channeltools.get_channel_parameters(memorized)
+            if datos['active']:
+                if 'proxies' in datos['notes'].lower():
+                    ch_proxies_memorized.append(memorized)
 
     no_proxies = config.get_setting('search_no_proxies', default=False)
 
@@ -365,7 +384,7 @@ def with_proxies(item):
     for ch in ch_list:
         if not 'proxies' in ch['notes'].lower(): continue
 
-        i =+ 1
+        i += 1
 
     if i == 0:
         if item.memo_proxies:
@@ -387,11 +406,13 @@ def with_proxies(item):
             if channels_proxies_memorized:
                 channel_json = ch['id'] + '.json'
                 filename_json = os.path.join(config.get_runtime_path(), 'channels', channel_json)
+
                 existe = filetools.exists(filename_json)
                 if not existe: continue
 
                 el_memorizado = "'" + ch['id'] + "'"
-                if not el_memorizado in str(channels_proxies_memorized):
+
+                if not el_memorizado in str(ch_proxies_memorized):
                     if not config.get_setting(cfg_proxies_channel, default=''): continue
                 else:
                    if item.memo_proxies:
@@ -401,7 +422,7 @@ def with_proxies(item):
 
         info = ''
 
-        i =+ 1
+        i += 1
 
         if ch['status'] == 1: info += '[B][COLOR wheat][I]Preferido [/I][/B][/COLOR]'
         elif ch['status'] == -1: info += '[B][COLOR %s][I]Desactivado [/I][/B][/COLOR]' % color_list_inactive
@@ -593,7 +614,7 @@ def only_prefered(item):
     for ch in ch_list:
         if not ch['status'] == 1: continue
 
-        i =+ 1
+        i += 1
 
     if i == 0:
         filtros = {'status': 1}
@@ -602,7 +623,7 @@ def only_prefered(item):
         for ch in ch_list:
             if not ch['status'] == 1: continue
 
-            i =+ 1
+            i += 1
 
         if i == 0:
             platformtools.dialog_notification(config.__addon_name, '[B][COLOR %s]Sin canales preferidos[/B][/COLOR]' % color_adver)
@@ -1387,6 +1408,7 @@ def show_channels_list(item):
         elif item.notices == True: filtros = {'clusters': 'notice'}
         elif item.cryptos == True: filtros = {'clusters': 'crypto'}
         elif item.onlyone == True: filtros = {'clusters': 'onlyone'}
+
         else: filtros = {}
 
         ch_list = channeltools.get_channels_list(filtros=filtros)
@@ -1430,6 +1452,10 @@ def show_channels_list(item):
             if not 'onlyone' in ch['clusters']: continue
         elif item.streaminytorrent:
             if not 'Canal con enlaces Streaming y Torrent' in ch['notes']: continue
+        elif item.with_genres:
+            if not 'por géneros' in ch['notes']:
+                if not 'por Géneros' in ch['notes']:
+                    continue
 
         cfg_proxies_channel = 'channel_' + ch['id'] + '_proxies'
 
@@ -1572,6 +1598,7 @@ def show_channels_list(item):
         elif item.cryptos == True: cabecera = 'Canales que requieren [COLOR yellow]Descifrar Enlaces[/COLOR]'
         elif item.onlyone == True: cabecera = 'Canales con [COLOR yellow]Un Único Servidor[/COLOR]'
         elif item.streaminytorrent == True: cabecera = 'Canales con enlaces [COLOR yellow]Streaming y Torrent[/COLOR]'
+        elif item.with_genres == True: cabecera = 'Canales con [COLOR yellow]Géneros[/COLOR]'
 
         else: cabecera = 'Canales [COLOR yellow]Disponibles[/COLOR] (segun sus Ajustes)'
 

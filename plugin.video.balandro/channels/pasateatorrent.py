@@ -392,6 +392,9 @@ def play(item):
     else:
         data = do_downloadpage(item.url)
 
+    if str(data) == "b''":
+        return 'Archivo [COLOR red]Sin Información.[/COLOR]'
+
     if data:
         if '<meta name="captcha-bypass" id="captcha-bypass"' in str(data):
             return 'Requiere verificación [COLOR red]reCAPTCHA[/COLOR]'

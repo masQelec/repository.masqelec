@@ -176,28 +176,33 @@ def list_all(item):
     matches = scrapertools.find_multiple_matches(data, '<article(.*?)</article>')
 
     for match in matches:
-        url = scrapertools.find_single_match(match, '<a href="(.*?)"')
+        url = scrapertools.find_single_match(match, 'href="(.*?)"')
 
-        title = scrapertools.find_single_match(match, '<a href=".*?">(.*?)</a>')
+        title = scrapertools.find_single_match(match, 'alt="(.*?)"')
 
         if not url or not title: continue
 
+        title = title.replace(' Cover', '').strip()
+
         title = title.replace('&#8217;s', "'s").replace('n&#8217;', "'n").replace('&#8211;', '').replace('&#8230;', '').replace('&#8216;', '').replace('&#8217;', '').replace('&#8212;', '').strip()
 
-        thumb = scrapertools.find_single_match(match, 'background-url:url(.*?)"')
+        thumb = scrapertools.find_single_match(match, 'src="(.*?)"')
 
-        thumb = thumb.replace('(', '').replace(')', '').strip()
+        year = scrapertools.find_single_match(title, '(\d{4})')
+        if not year: year = '-'
+        else:
+           title = title.replace('(' + year + ')', '').strip()
 
         tipo = 'movie' if item.search_type == 'movie' else 'tvshow'
         sufijo = '' if item.search_type != 'all' else tipo
 
         if tipo == 'movie' or item.search_type == "all":
             itemlist.append(item.clone( action='findvideos', url=url, title=title, thumbnail=thumb, fmt_sufijo=sufijo,
-                                        contentType = 'movie', contentTitle = title, infoLabels={'year': '-'} ))
+                                        contentType = 'movie', contentTitle = title, infoLabels={'year': year} ))
 
         if tipo == 'tvshow' or item.search_type == "all":
             itemlist.append(item.clone( action='findvideos', url=url, title=title, thumbnail=thumb, fmt_sufijo=sufijo,
-                                        contentType = 'tvshow', contentSerieName = title, infoLabels={'year': '-'} ))
+                                        contentType = 'tvshow', contentSerieName = title, infoLabels={'year': year} ))
 
     tmdb.set_infoLabels(itemlist)
 
@@ -217,9 +222,28 @@ def findvideos(item):
 
     data = do_downloadpage(item.url)
 
-    match = scrapertools.find_single_match(data, '<video controls=".*?src="(.*?)"')
-
     ses = 0
+
+    match = scrapertools.find_single_match(data, 'class="video-source-link"><a href="(.*?)"')
+
+    if match:
+        url = match
+
+        url = url.replace('%20', ' ').replace('%28', '(').replace('%29', ')')
+
+        servidor = servertools.get_server_from_url(url)
+
+        if servertools.is_server_available(servidor):
+            if not servertools.is_server_enabled(servidor): url = ''
+        else:
+            if not config.get_setting('developer_mode', default=False): url = ''
+
+        if url:
+            ses += 1
+
+            itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url, language = 'Vo' ))
+
+    match = scrapertools.find_single_match(data, 'id="video-player">.*?src="(.*?)".*?video player"')
 
     if match:
         url = match
@@ -242,6 +266,35 @@ def findvideos(item):
         if not ses == 0:
             platformtools.dialog_notification(config.__addon_name, '[COLOR tan][B]Sin enlaces Soportados[/B][/COLOR]')
             return
+
+    return itemlist
+
+
+def play(item):
+    logger.info()
+    itemlist = []
+
+    url = item.url
+
+    if item.server == 'directo':
+        data = do_downloadpage(url)
+
+        url = scrapertools.find_single_match(data, '<a href="(.*?)"')
+
+    if url:
+        if url.startswith('//') == True: url = 'https:' + url
+
+        servidor = servertools.get_server_from_url(url)
+
+        if servidor == 'directo':
+            new_server = servertools.corregir_other(url).lower()
+            if new_server.startswith("http"):
+                if not config.get_setting('developer_mode', default=False): return itemlist
+            servidor = new_server
+
+        url = servertools.normalize_url(servidor, url)
+
+        itemlist.append(item.clone(url = url, server = servidor))
 
     return itemlist
 

@@ -179,8 +179,8 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = host + 'peliculas/', search_type = 'movie' ))
 
-    itemlist.append(item.clone( title = 'Por género', action = 'generos', search_type = 'movie' ))
     itemlist.append(item.clone( title = 'Por calidad', action = 'calidades', search_type = 'movie' ))
+    itemlist.append(item.clone( title = 'Por género', action = 'generos', search_type = 'movie' ))
 
     return itemlist
 
@@ -276,7 +276,7 @@ def list_all(item):
 
         qlty = scrapertools.find_single_match(match, ' text-center">.*?<span>(.*?)</span>')
 
-        title = title.replace('&#038;', '').strip()
+        title = title.replace('&#038;', '').replace('&#8217;s', "'s").strip()
 
         tipo = 'tvshow' if '/series/' in url else 'movie'
         sufijo = '' if item.search_type != 'all' else tipo

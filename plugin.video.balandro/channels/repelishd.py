@@ -7,7 +7,23 @@ from core.item import Item
 from core import httptools, scrapertools, tmdb, servertools
 
 
-host = 'https://repelishd.bid/'
+# ~ 24/10/26  Las Series NO se tratan
+
+host = 'https://repelishd.blog/'
+
+
+# ~ por si viene de enlaces guardados
+ant_hosts = ['https://repelishd.cam/', 'https://repelishd.city/', 'https://repelishd.run/',
+             'https://repelishd.ceo/', 'https://repelishd.fit/', 'https://repelishd.bid/',
+             'https://repelishd.courses/', 'https://repelishd.pics/']
+
+
+domain = config.get_setting('dominio', 'repelishd', default='')
+
+if domain:
+    if domain == host: config.set_setting('dominio', '', 'repelishd')
+    elif domain in str(ant_hosts): config.set_setting('dominio', '', 'repelishd')
+    else: host = domain
 
 
 def item_configurar_proxies(item):
@@ -43,16 +59,10 @@ def configurar_proxies(item):
 
 
 def do_downloadpage(url, post=None, headers=None, raise_weberror=True):
-    # ~ por si viene de enlaces guardados
-    ant_hosts = ['https://repelishd.cam/', 'https://repelishd.city/', 'https://repelishd.run/',
-                 'https://repelishd.ceo/', 'https://repelishd.fit/']
-
     for ant in ant_hosts:
         url = url.replace(ant, host)
 
     if not headers: headers = {'Referer': host}
-
-    if '/?years=' in url: raise_weberror = False
 
     hay_proxies = False
     if config.get_setting('channel_repelishd_proxies', default=''): hay_proxies = True
@@ -62,23 +72,23 @@ def do_downloadpage(url, post=None, headers=None, raise_weberror=True):
         if hay_proxies: timeout = config.get_setting('channels_repeat', default=30)
 
     if not url.startswith(host):
-        data = httptools.downloadpage(url, post=post, headers=headers, raise_weberror=raise_weberror, timeout=timeout).data
+        data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
     else:
         if hay_proxies:
-            data = httptools.downloadpage_proxy('repelishd', url, post=post, headers=headers, raise_weberror=raise_weberror, timeout=timeout).data
+            data = httptools.downloadpage_proxy('repelishd', url, post=post, headers=headers, timeout=timeout).data
         else:
-            data = httptools.downloadpage(url, post=post, headers=headers, raise_weberror=raise_weberror, timeout=timeout).data
+            data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
 
     if not data:
-        if not '?story=' in url:
+        if not '/?story=' in url:
             if config.get_setting('channels_re_charges', default=True): platformtools.dialog_notification('RepelisHd', '[COLOR cyan]Re-Intentando acceso[/COLOR]')
 
             timeout = config.get_setting('channels_repeat', default=30)
 
             if hay_proxies:
-                data = httptools.downloadpage_proxy('repelishd', url, post=post, headers=headers, raise_weberror=raise_weberror, timeout=timeout).data
+                data = httptools.downloadpage_proxy('repelishd', url, post=post, headers=headers, timeout=timeout).data
             else:
-                data = httptools.downloadpage(url, post=post, headers=headers, raise_weberror=raise_weberror, timeout=timeout).data
+                data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
 
     return data
 
@@ -87,10 +97,26 @@ def acciones(item):
     logger.info()
     itemlist = []
 
-    itemlist.append(item.clone( channel='submnuctext', action='_test_webs', title='Test Web del canal [COLOR yellow][B] ' + host + '[/B][/COLOR]',
+    domain_memo = config.get_setting('dominio', 'repelishd', default='')
+
+    if domain_memo: url = domain_memo
+    else: url = host
+
+    itemlist.append(item.clone( channel='actions', action='show_latest_domains', title='[COLOR moccasin][B]Últimos Cambios de Dominios[/B][/COLOR]', thumbnail=config.get_thumb('pencil') ))
+
+    itemlist.append(item.clone( channel='helper', action='show_help_domains', title='[B]Información Dominios[/B]', thumbnail=config.get_thumb('help'), text_color='green' ))
+
+    itemlist.append(item.clone( channel='domains', action='test_domain_repelishd', title='Test Web del canal [COLOR yellow][B] ' + url + '[/B][/COLOR]',
                                 from_channel='repelishd', folder=False, text_color='chartreuse' ))
 
+    if domain_memo: title = '[B]Modificar/Eliminar el dominio memorizado[/B]'
+    else: title = '[B]Informar Nuevo Dominio manualmente[/B]'
+
+    itemlist.append(item.clone( channel='domains', action='manto_domain_repelishd', title=title, desde_el_canal = True, folder=False, text_color='darkorange' ))
+
     itemlist.append(item_configurar_proxies(item))
+
+    itemlist.append(item.clone( channel='actions', action='show_old_domains', title='[COLOR coral][B]Historial Dominios[/B][/COLOR]', channel_id = 'repelishd' ))
 
     platformtools.itemlist_refresh()
 
@@ -115,12 +141,7 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Por idioma', action = 'idiomas', search_type = 'movie' ))
 
-    itemlist.append(item.clone( title = 'Por calidad', action = 'calidades', search_type = 'movie' ))
-
     itemlist.append(item.clone( title = 'Por género', action = 'generos', search_type = 'movie' ))
-    itemlist.append(item.clone( title = 'Por año', action = 'anios', search_type = 'movie' ))
-
-    itemlist.append(item.clone( title = 'Por país', action = 'paises', search_type = 'movie' ))
 
     return itemlist
 
@@ -138,85 +159,22 @@ def idiomas(item):
     return itemlist
 
 
-def calidades(item):
-    logger.info()
-    itemlist = []
-
-    data = do_downloadpage(host + 'pelicula/')
-    data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
-
-    bloque = scrapertools.find_single_match(data, 'Calidad(.*?)<span>Aplicar')
-
-    matches = scrapertools.find_multiple_matches(bloque, 'value="(.*?)"')
-
-    for value in matches:
-        title = value
-
-        url = host + 'pelicula/?quality=' + value
-
-        itemlist.append(item.clone( action = 'list_all', title = title, url = url, text_color = 'deepskyblue' ))
-
-    return sorted(itemlist,key=lambda x: x.title)
-
-
 def generos(item):
     logger.info()
     itemlist = []
 
-    data = do_downloadpage(host + 'pelicula/')
+    data = do_downloadpage(host)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, 'Genres(.*?)<span>Aplicar')
+    bloque = scrapertools.find_single_match(data, '>Géneros<(.*?)</ul>')
 
-    matches = scrapertools.find_multiple_matches(bloque, 'value="(.*?)".*?<label for=".*?">(.*?)</label>')
+    matches = scrapertools.find_multiple_matches(bloque, '<a href="(.*?)".*?>(.*?)</a>')
 
-    for value, title in matches:
+    for url, title in matches:
         if title == 'Cine/Estrenos': continue
         elif title == 'Series': continue
 
         title = title.capitalize()
-
-        url = host + 'pelicula/?genere=' + value
-
-        itemlist.append(item.clone( action = 'list_all', title = title, url = url, text_color = 'deepskyblue' ))
-
-    return sorted(itemlist,key=lambda x: x.title)
-
-
-def anios(item):
-    logger.info()
-    itemlist = []
-
-    url_anio = host + 'pelicula/?years='
-
-    from datetime import datetime
-    current_year = int(datetime.today().year)
-
-    for x in range(current_year, 1929, -1):
-        url = url_anio + str(x) + ';' + str(x)
-
-        itemlist.append(item.clone( title = str(x), url = url, action = 'list_all', text_color = 'deepskyblue' ))
-
-    return itemlist
-
-
-def paises(item):
-    logger.info()
-    itemlist = []
-
-    url_pais = host + 'pelicula/'
-
-    data = do_downloadpage(url_pais)
-    data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
-
-    bloque = scrapertools.find_single_match(data, 'País(.*?)<span>Aplicar')
-
-    matches = scrapertools.find_multiple_matches(bloque, 'value="(.*?)"')
-
-    for value in matches:
-        title = value
-
-        url = url_pais + '?country=' + value
 
         itemlist.append(item.clone( action = 'list_all', title = title, url = url, text_color = 'deepskyblue' ))
 
@@ -230,7 +188,7 @@ def list_all(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    bloque = scrapertools.find_single_match(data, 'Añadido recientemente<(.*?)>Películas Destacadas<')
+    bloque = scrapertools.find_single_match(data, 'Añadido recientemente<(.*?)>©')
 
     matches = re.compile('<article(.*?)</article>').findall(bloque)
 
@@ -284,106 +242,83 @@ def findvideos(item):
 
     ses = 0
 
-    if item.datos:
-        matches = re.compile('data-link="(.*?)"').findall(item.datos)
-
-        for url in matches:
-            ses += 1
-
-            if url.startswith('/player/'): continue
-
-            elif '/verhdlink.' in url: continue
-
-            if not 'http' in url: url = 'https:' + url
-
-            servidor = servertools.get_server_from_url(url)
-
-            url = servertools.normalize_url(servidor, url)
-
-            other = ''
-            if servidor == 'various': other = servertools.corregir_other(url)
-
-            itemlist.append(Item( channel = item.channel, action = 'play', url = url, server = servidor, title = '', language=lang, other=other ))
-
-            continue
-
-        if itemlist: return itemlist
-
-        if not ses == 0:
-            platformtools.dialog_notification(config.__addon_name, '[COLOR tan][B]Sin enlaces Soportados[/B][/COLOR]')
-        return
-
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', data)
 
-    enlace = scrapertools.find_single_match(data, '<iframe.*?src="(.*?)"')
+    _id = scrapertools.find_single_match(data, "var imdb = '(.*?)'")
 
-    if enlace:
-       datae = do_downloadpage(enlace)
-       datae = re.sub(r'\n|\r|\t|\s{2}|&nbsp;', '', datae)
+    if not _id: return itemlist
 
-       actives = scrapertools.find_multiple_matches(datae, '<ul class="_player-mirrors (.*?)</ul>')
+    _url = 'https://playlatinsrc.co/movie/' + _id
 
-       for active in actives:
-           ses += 1
+    data = do_downloadpage(_url)
 
-           if 'castellano' in active or 'español' in active: lang = 'Esp'
-           elif 'latino' in active: lang = 'Lat'
-           elif 'subtitulado' in active: lang = 'Vose'
-           else: lang = '?'
+    _token = scrapertools.find_single_match(data, 'token: "(.*?)"')
 
-           urls = scrapertools.find_multiple_matches(active, 'data-link="(.*?)"')
+    if not _token: return itemlist
 
-           for url in urls:
-               if not url: continue
+    headers = {'Referer': _url}
 
-               ses += 1
+    post = {'type': 'movie', 'id': _id, 'token': _token}
 
-               if '/verhdlink.' in url: continue
+    datae = do_downloadpage('https://playlatinsrc.co/api/embed-links', post = post, headers = headers)
 
-               if not 'http' in url: url = 'https:' + url
+    sources = scrapertools.find_multiple_matches(datae, '"id":(.*?)"embed",')
 
-               servidor = servertools.get_server_from_url(url)
+    for source in sources:
+        ses += 1
 
-               url = servertools.normalize_url(servidor, url)
+        if 'castellano' in source or 'español' in source: lang = 'Esp'
+        elif 'latino' in source: lang = 'Lat'
+        elif 'subtitulado' in source: lang = 'Vose'
+        else: lang = '?'
 
-               other = ''
-               if servidor == 'various': other = servertools.corregir_other(url)
-               elif servidor == 'zures': other = servertools.corregir_zures(url)
+        url = scrapertools.find_multiple_matches(source, '"url": "(.*?)"')
 
-               itemlist.append(Item( channel = item.channel, action = 'play', url = url, server = servidor, title = '', language=lang, other=other ))
+        servidor = servertools.get_server_from_url(url)
 
-    if not itemlist:
-        if '/vimeus.' in item.url:
-            new_url = item.url
+        url = servertools.normalize_url(servidor, url)
 
-            datav = do_downloadpage(new_url)
+        other = ''
+        if servidor == 'various': other = servertools.corregir_other(url)
+        elif servidor == 'zures': other = servertools.corregir_zures(url)
 
-            embed = scrapertools.find_single_match(datav, '"embeds":(.*?)</script>')
-
-            links = scrapertools.find_multiple_matches(embed, '"url":"(.*?)"')
-
-            for link in links:
-                ses += 1
-
-                url = link
-
-                servidor = servertools.get_server_from_url(url)
-
-                if servidor == 'directo': continue
-
-                other = ''
-
-                if servidor == 'various': other = servertools.corregir_other(url)
-                elif servidor == 'zures': other = servertools.corregir_zures(url)
-
-                itemlist.append(Item( channel = item.channel, action = 'play', title = '', server = servidor, url = url,
-                                      language = lang, other = other ))
+        itemlist.append(Item( channel = item.channel, action = 'play', url = url, server = servidor, title = '',
+                              language=lang, other=other ))
 
     if not itemlist:
         if not ses == 0:
             platformtools.dialog_notification(config.__addon_name, '[COLOR tan][B]Sin enlaces Soportados[/B][/COLOR]')
             return
+
+    return itemlist
+
+
+def play(item):
+    logger.info()
+    itemlist = []
+
+    url = item.url
+
+    if '/vimeus.' in url:
+        url = url.replace('&amp;', '&').strip()
+
+        new_url = url
+
+        data = do_downloadpage(new_url)
+
+        url = scrapertools.find_single_match(data, '"url":"(.*?)"')
+
+    if url:
+        servidor = servertools.get_server_from_url(url)
+
+        if servidor == 'directo':
+            new_server = servertools.corregir_other(url).lower()
+            if new_server.startswith("http"):
+                if not config.get_setting('developer_mode', default=False): return itemlist
+            servidor = new_server
+
+        itemlist.append(item.clone(url = url, server = servidor))
 
     return itemlist
 

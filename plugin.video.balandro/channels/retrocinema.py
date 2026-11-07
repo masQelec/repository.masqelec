@@ -36,7 +36,7 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone ( title = 'Buscar película ...', action = 'search', search_type = 'movie', text_color = 'deepskyblue' ))
 
-    itemlist.append(item.clone ( title = 'Últimas', action = 'list_all', url = host, text_color = 'cyan', search_type = 'movie' ))
+    itemlist.append(item.clone ( title = 'Catálogo', action = 'list_all', url = host, search_type = 'movie' ))
 
     itemlist.append(item.clone ( title = 'Por género', action = 'generos', search_type = 'movie' ))
 
@@ -116,6 +116,8 @@ def findvideos(item):
     data = do_downloadpage(item.url)
 
     if 'Película completa en español' in data: lang = 'Esp'
+    elif '-completa-espanol' in item.url: lang = 'Esp'
+    elif '-espanol/' in item.url: lang = 'Esp'
     else: lang = '?'
 
     matches = scrapertools.find_multiple_matches(data, '<iframe.*?data-src="(.*?)".*?</iframe>')
@@ -129,12 +131,12 @@ def findvideos(item):
 
     for url in matches:
         ses += 1
+ 
+        url = url.replace('\\/', '/').replace('&quot;:&quot;', '').strip()
 
-        url = url.replace('\\/', '/').replace('&quot;:&quot;','').strip()
+        if '/yapgrid.' in url: continue
 
         if url.startswith("//"): url = 'https:' + url
-
-        if '/dzen.ru' in url: continue
 
         servidor = servertools.get_server_from_url(url)
 
@@ -144,13 +146,20 @@ def findvideos(item):
             if not config.get_setting('developer_mode', default=False): continue
 
         other = ''
+        if servidor == 'various': other = servertools.corregir_other(url)
+        elif servidor == 'zures': other = servertools.corregir_zures(url)
+
         if servidor == 'directo':
             if not config.get_setting('developer_mode', default=False): continue
             other = url.replace('https://', '').strip()
 
         url = servertools.normalize_url(servidor, url)
 
-        itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url, language = lang, other = other ))
+        force_input = ''
+        if '/dzen.' in url: force_input = True
+
+        itemlist.append(Item( channel = item.channel, action = 'play', server = servidor, title = '', url = url,
+                              language = lang, other = other, force_input =force_input ))
 
     if not itemlist:
         if not ses == 0:

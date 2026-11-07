@@ -11,11 +11,34 @@ host = 'https://animejara.com/'
 
 
 def do_downloadpage(url, post=None, headers=None):
-    if not url: return ''
-
     data = httptools.downloadpage(url, post=post, headers=headers).data
 
+    if not data:
+        if not '/catalogo/?q=' in url:
+            if config.get_setting('channels_re_charges', default=True): platformtools.dialog_notification('AnimeJara', '[COLOR cyan]Re-Intentando acceso[/COLOR]')
+
+            timeout = config.get_setting('channels_repeat', default=30)
+
+            data = httptools.downloadpage(url, post=post, headers=headers, timeout=timeout).data
+
+    if '<title>Just a moment...</title>' in data:
+        if not '/catalogo/?q=' in url:
+            platformtools.dialog_notification(config.__addon_name, '[COLOR red][B]CloudFlare[COLOR orangered] Protection[/B][/COLOR]')
+        return ''
+
     return data
+
+
+def acciones(item):
+    logger.info()
+    itemlist = []
+
+    itemlist.append(item.clone( channel='submnuctext', action='_test_webs', title='Test Web del canal [COLOR yellow][B] ' + host + '[/B][/COLOR]',
+                                from_channel='animejara', folder=False, text_color='chartreuse' ))
+
+    itemlist.append(Item( channel='helper', action='show_help_animejara', title='[COLOR aquamarine][B]Aviso[/COLOR] [COLOR green]Información[/B][/COLOR] canal', thumbnail=config.get_thumb('animejara') ))
+
+    return itemlist
 
 
 def mainlist(item):
@@ -35,6 +58,8 @@ def mainlist_animes(item):
                 if actions.adults_password(item) == False: return
 
         config.set_setting('ses_pin', True)
+
+    itemlist.append(item.clone( action='acciones', title= '[B]Acciones[/B] [COLOR plum](si no hay resultados)[/COLOR]', text_color='goldenrod' ))
 
     itemlist.append(item.clone( title = 'Buscar anime ...', action = 'search', search_type = 'all', text_color='springgreen' ))
 
@@ -181,9 +206,6 @@ def list_all(item):
 
     if itemlist:
         next_page = scrapertools.find_single_match(data,'<ul class="paginacion">.*?class="current">.*?data-page="(.*?)"')
-
-        ##########temlist.append(item.clone( title = 'Películas', action = 'list_all', url = host + 'catalogo?paged=1&tipo=pelicula'
-        ####https://animejara.com/catalogo?paged=2
 
         if next_page:
             _url = item.url

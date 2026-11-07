@@ -35,9 +35,11 @@ def mainlist_pelis(item):
 
     itemlist.append(item.clone( title = 'Catálogo', action = 'list_all', url = url_api + 'facts/tag?id=27173&limit=48&offset=0' ))
 
-    itemlist.append(item.clone( title = 'Por canal', action = 'categorias', url = url_api + 'tag/facts/tags?get_original=true&slug=index', group = 'chan', tcat = 'prods' ))
-    itemlist.append(item.clone( title = 'Por categoría', action = 'categorias', url = url_api + 'tag/facts/tags?get_original=true&slug=index', group = 'chan', tcat = 'other' ))
-    itemlist.append(item.clone( title = 'Por estrella', action = 'categorias', url = url_api + 'tag/facts/tags?get_original=true&slug=index', group = 'star', tcat = 'human' ))
+    itemlist.append(item.clone( title = 'Por canal', action = 'categorias', url = url_api + 'tag/recommends?type=brand&slug=index', tcat = 'prods' ))
+
+    itemlist.append(item.clone( title = 'Por categoría', action = 'categorias', url = url_api + 'tag/recommends?type=other&slug=index', tcat = 'other' ))
+
+    itemlist.append(item.clone( title = 'Por estrella', action = 'categorias', url = url_api + 'tag/recommends?type=person&slug=index', tcat = 'human' ))
 
     return itemlist
 
@@ -53,9 +55,7 @@ def categorias(item):
     data = httptools.downloadpage(item.url).data
     jdata = jsontools.load(data)
 
-    if item.tcat == 'human': jdata = jdata['human']
-    elif item.tcat == 'other': jdata = jdata['other']
-    else: jdata = jdata['productions']
+    if 'error.bad_request' in str(jdata): return itemlist
 
     for tag in jdata:
         thumb = ''
@@ -141,16 +141,22 @@ def findvideos(item):
 
         config.set_setting('ses_pin', True)
 
-    data = httptools.downloadpage(item.url).data
+    new_url = item.url.replace('/facts/file/', '/video/play_url/')
 
-    matches = re.compile('"fl_cdn_(\d+)": "([^"]+)"', re.DOTALL).findall(data)
+    data = httptools.downloadpage(new_url).data
 
-    for qlty, url in matches:
-        url = 'https://video.beeg.com/' + url
+    if not data: return itemlist
 
-        itemlist.append(Item( channel = item.channel, action = 'play', server = 'directo', quality = qlty, url = url, language = 'Vo' ))
+    if not 'key=' in data:
+        return itemlist
 
-    return sorted(itemlist, key=lambda it: it.quality)
+    key = data
+
+    url = 'https://video.beeg.com/' + key
+
+    itemlist.append(Item( channel = item.channel, action = 'play', server = 'directo', url = url, language = 'Vo' ))
+
+    return itemlist
 
 
 def list_search(item):
@@ -175,7 +181,7 @@ def search(item, texto):
         config.set_setting('search_last_video', texto)
 
         # ~  websocket
-        # ~ # ws_send('{"type":"search","payload":{"Search_string":"' + texto.replace(" ", "+") + '","offset":0,"limit":30}}')
+        # ~  ws_send('{"type":"search","payload":{"Search_string":"' + texto.replace(" ", "+") + '","offset":0,"limit":30}}')
         item.url =  "wss://search.externulls.com/" + texto.replace(" ", "+")
         return list_search(item)
     except:

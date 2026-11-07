@@ -75,7 +75,7 @@ def list_all(item):
     data = do_downloadpage(item.url)
     data = re.sub(r'\n|\r|\t|&nbsp;|<br>', '', data)
 
-    matches = re.compile('<div class="video-thumb".*?href="(.*?)".*?data-original="(.*?)".*?class="">(.*?)</a>.*?<span class="time">.*?</i>(.*?)</span>', re.DOTALL).findall(data)
+    matches = re.compile('<div class="video-thumb".*?href="(.*?)".*?data-original="(.*?)".*?class="video-title">.*?-title">(.*?)</a>.*?<span class="time">.*?</i>(.*?)</span>.*?</div>    </div></div>', re.DOTALL).findall(data)
 
     for url, thumb, title, duration, in matches:
         url = host[:-1] + url
@@ -146,7 +146,7 @@ def search(item, texto):
     try:
         config.set_setting('search_last_video', texto)
 
-        item.url =  host + 'search/recent_' + texto.replace(" ", "+") + '-1.html'
+        item.url =  host + 'search/' + texto.replace(" ", "+") + '-1.html'
         return list_all(item)
     except:
         import sys
