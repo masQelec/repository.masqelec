@@ -48,10 +48,6 @@ msgctxt "#30030"
 msgid "General"
 msgstr ""
 
-msgctxt "#30031"
-msgid "Automatically update the system"
-msgstr ""
-
 msgctxt "#30032"
 msgid "Update the library"
 msgstr ""

@@ -2,7 +2,6 @@
 <settings>
     <!-- Categoría: General -->
     <category label="30030">
-        <setting label="30031" id="auto_update" type="bool" default="true"/>
         <setting label="30032" id="update_library" type="bool" default="true"/>
         <setting label="30033" id="update_pvr" type="bool" default="true"/>
     </category>

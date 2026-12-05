@@ -3,8 +3,9 @@
 service.py — Flujo por fases + control de hilos (Kodi 20/21 Omega compatible)
 
 Fase 1 (bloqueante y SIEMPRE): start_cloud_storage()
-Fase 2 (secuencial): auto_update, update_library, update_pvr (uno tras otro)
-Tareas periódicas (ajustables por settings):
+Fase 2 (secuencial): mantenimiento inicial de biblioteca y configuracion
+Tareas periódicas:
+  - Firmware: gestion exclusiva del director Cloud.
   - UpdateLibrary (silencioso) cada X horas si inactivo, con red y montajes OK.
   - CleanLibrary  (silencioso) cada Y horas si inactivo, con red y montajes OK.
 
@@ -23,17 +24,42 @@ import xbmcgui
 import urllib.request
 import urllib.parse
 
+# Resolver cloud antes de importar consumidores.
+from lib import constants
+from lib import cloud_version_routes as cloud_routes
+
+try:
+    cloud_routes.initialize_runtime_route(
+        constants,
+        getattr(xbmc, "executeJSONRPC", None),
+    )
+except cloud_routes.CloudVersionError as exc:
+    xbmc.log(
+        "[masQelec][cloud] Inicio bloqueado: " + str(exc),
+        xbmc.LOGERROR,
+    )
+    raise SystemExit(1)
+
 from lib import log_utils
 from lib import jsonrpc_utils
 from lib import rclone_utils
 from lib.cloud_storage import start_cloud_storage
-from lib.updater import update_system
+from lib import firmware_service
 from lib.update_library import update_library
-from lib.update_pvr import update_pvr, update_playlist
+from lib.update_pvr import update_pvr
 from lib.jsonrpc_utils import get_library_stats, get_installed_addons_filtered, format_addons_for_log
 from lib.fix_settings import fix_skin_home_menu_visibility_and_reload
 from lib import utils
+from lib import device_utils
 from lib import core_catalog
+from lib import rclone_token_sync
+from lib import rclone_two_mount_rollout
+from lib import rclone_two_mount_health
+from lib import rclone_two_mount_startup_stage
+from lib import rclone_two_mount_boot_guard
+from lib import rclone_two_mount_autostart
+from lib import rclone_two_mount_master_runtime
+from lib import rclone_two_mount_client_worker
 
 # ---- Config constante ----
 SLEEP_INTERVAL_SECS = 10
@@ -55,6 +81,9 @@ LOG_FILE = log_utils.LOG_FILE
 _last_update_ts   = 0.0
 _last_clean_ts    = 0.0
 _last_pvrcheck_ts = None
+_last_pvr_attempt_ts = None
+_PVR_RETRY_SECS = 300
+_pvr_startup_finished_ts = None
 
 _LIBRARY_LOCK = threading.Lock()
 _PVR_LOCK     = threading.Lock()
@@ -116,16 +145,21 @@ class StoppableWorker(threading.Thread):
         self._monitor   = monitor
         self._interval  = max(0, int(interval))
         self._run_once  = bool(run_once)
+        self.first_tick_done = threading.Event()
 
     def run(self):
         log(
             f"Hilo '{self.name}' iniciado "
-            f"(run_once={self._run_once}, intervalo={self._interval}s)"
+            f"(run_once={self._run_once}, intervalo={self._interval}s)",
+            "DEBUG",
         )
         try:
             while not self._monitor.abortRequested():
                 try:
-                    self._target_fn()
+                    try:
+                        self._target_fn()
+                    finally:
+                        self.first_tick_done.set()
                 except Exception:
                     log(
                         f"Error en hilo '{self.name}':\n{traceback.format_exc()}",
@@ -140,7 +174,7 @@ class StoppableWorker(threading.Thread):
                 if self._interval > 0 and self._monitor.waitForAbort(self._interval):
                     break
         finally:
-            log(f"Hilo '{self.name}' finalizado")
+            log(f"Hilo '{self.name}' finalizado", "DEBUG")
 
 def log(msg, level="INFO"):
     log_utils.write_log(msg, level)
@@ -249,14 +283,49 @@ def _unescape_mount(s: str) -> str:
          .replace("\\134", "\\")
     )
 
+def _two_mounts_ready() -> bool:
+    """Valida la nueva arquitectura sin exigir 4 FUSE en rutas legacy."""
+    try:
+        with open("/proc/self/mountinfo", "r", encoding="utf-8") as stream:
+            entries = stream.read(1024 * 1024 + 1)
+        if len(entries) > 1024 * 1024:
+            return False
+        if not rclone_two_mount_health.check_two_fuse_four_bind(entries):
+            log("_two_mounts_ready: árbol FUSE/bind incorrecto", "WARNING")
+            return False
+        # MASTER/CLIENTES: no enumerar OneDrive para comprobar montaje.
+        # check_two_fuse_four_bind valida las seis entradas y fsroot exacto
+        # usando solo información del kernel, sin os.listdir/FUSE I/O.
+        return True
+    except Exception:
+        log("_two_mounts_ready: fallo leyendo mountinfo", "WARNING")
+        return False
+
+
 def _mounts_ready() -> bool:
     """
-    Verifica que los montajes rclone están:
-      ✔ en /proc/mounts como fuse.rclone
-      ✔ accesibles
-      ✔ NO vacíos
-      ✔ sin bloquear por FUSE colgado
+    Verifica las rutas rclone usando la tabla de montajes del kernel.
+
+    No hace os.listdir/stat sobre OneDrive: en CLIENTES la biblioteca usa
+    los STRM locales y los remotos sólo se leen al reproducir. Mountinfo
+    acredita estructura montada, NO salud de red ni contenido disponible.
     """
+    if rclone_two_mount_boot_guard.recovery_required(
+            feature_allowed=getattr(
+                constants, "RCLONE_TWO_MOUNT_FEATURE_ALLOWED", False)):
+        log("_mounts_ready: transición interrumpida; escaneo remoto/local bloqueado",
+            "ERROR")
+        return False
+    mode = rclone_two_mount_rollout.mode(
+        getattr(constants, "RCLONE_TWO_MOUNT_FEATURE_ALLOWED", False)
+    )
+    if mode == "unsafe":
+        log("_mounts_ready: marcador de migración inválido o no autorizado",
+            "ERROR")
+        return False
+    if mode == "active":
+        return _two_mounts_ready()
+
     try:
         try:
             with open("/proc/mounts", "r") as f:
@@ -292,19 +361,9 @@ def _mounts_ready() -> bool:
             log(f"_mounts_ready: faltan targets montados: {sorted(missing)}", "WARNING")
             return False
 
-        for _, target in REQUIRED_RCLONE_MOUNTS:
-            if not os.path.isdir(target):
-                log(f"_mounts_ready: directorio no existe: {target}", "WARNING")
-                return False
-
-            items = _safe_listdir(target, timeout=LIST_TIMEOUT)
-            if items is None:
-                log(f"_mounts_ready: TIMEOUT listando {target} (posible rclone colgado)", "WARNING")
-                return False
-            if not items:
-                log(f"_mounts_ready: carpeta vacía (montaje incompleto): {target}", "WARNING")
-                return False
-
+        # Sin listados remotos (4 rutas por comprobación). El sistema
+        # declarará montado un FUSE aunque una lectura remota falle:
+        # pruebas de red/contenido son responsabilidad de sondas explícitas.
         return True
 
     except Exception as e:
@@ -421,39 +480,121 @@ def _client_verify_db_vs_fs() -> dict:
 
 # ---------- Subida de log post-workers ----------
 def _upload_log(n: str, nwid: str, id_device: str, eth0: str, wlan0: str):
+    snapshot = None
+
     try:
-        error_or_warning_found = False
-        if os.path.exists(LOG_FILE):
-            with open(LOG_FILE, 'r', encoding='utf-8', errors='replace') as f:
-                for line in f:
-                    if '[ERROR]' in line: #or '[WARNING]' in line:
-                        error_or_warning_found = True
-                        break
+        snapshot = log_utils.create_log_snapshot()
+
+        if snapshot is None:
+            log("[Log] Sin archivo para enviar")
+            return
+
+        with open(snapshot, "r", encoding="utf-8", errors="replace") as f:
+            error_found = any("[ERROR]" in line for line in f)
 
         destination_filename = f"{n}_{nwid}_{id_device}_{eth0}_{wlan0}_service.log"
-        log("Subiendo log al remoto: " f"log:masqelec/log/{destination_filename}")
-        ok = rclone_utils.copy_to_tmp_then_move_remote(
-            LOG_FILE, "log", f"masqelec/log/{destination_filename}"
-        )
-        if ok:
-            log("Log subido correctamente vía rclone.")
-        else:
-            log("No se pudo subir el log a través de rclone.", "ERROR")
 
-        if error_or_warning_found:
-            network_info = f"Dispositivo: {n}_{nwid}_{id_device}_{eth0}_{wlan0}"
-            ok = utils.telegram_send_log_with_summary_if_problem(
-                LOG_FILE, destination_filename, network_info
-            )
-            if ok:
-                log("Telegram: log enviado.", "INFO")
-            else:
-                log("Telegram: no se pudo enviar.", "WARNING")
+        ok = rclone_utils.copy_to_tmp_then_move_remote(
+            snapshot,
+            "log",
+            f"masqelec/log/{destination_filename}",
+        )
+
+        if ok:
+            log("[Log] Envío completado")
         else:
-            log("No se han encontrado errores ni advertencias en el log.", "INFO")
+            log("[Log] No se pudo enviar el informe", "ERROR")
+
+        if error_found:
+            network_info = f"Dispositivo: {n}_{nwid}_{id_device}_{eth0}_{wlan0}"
+
+            ok = utils.telegram_send_log_with_summary_if_problem(
+                snapshot, destination_filename, network_info
+            )
+
+            if ok:
+                log("[Telegram] Informe enviado")
+            else:
+                log("[Telegram] Error de envío", "WARNING")
+        else:
+            log("[Log] Informe sin errores")
 
     except Exception:
-        log(f"upload_log fallido:\n{traceback.format_exc()}", "ERROR")
+        log(f"[Log] Error de envío:\\n{traceback.format_exc()}", "ERROR")
+
+    finally:
+        if snapshot is not None:
+            try:
+                os.unlink(snapshot)
+            except OSError:
+                pass
+
+# Primera ejecución y reintento diferido cuando Kodi está reproduciendo.
+# Hasta activar los gates de release, tick devuelve DISABLED sin IO.
+_rclone_v2_autostart_last = None
+
+
+def _rclone_v2_autostart_worker():
+    global _rclone_v2_autostart_last
+    try:
+        status = rclone_two_mount_autostart.tick(xbmc.executeJSONRPC)
+        # Only after the v2 engine proved 2 FUSE + 4 binds and retired
+        # legacy, strip duplicate OneDrive sections from rclone.conf.
+        # account1/2.conf remain the ONLY active OneDrive token writers.
+        if status in ("ACTIVE_VERIFIED_LEGACY_RETIRED",
+                      "ACTIVE_CLEAN_ALREADY"):
+            from lib import rclone_two_mount_config_split as split
+            compact = split.retire_once(
+                authorized=True, health_verified=True)
+            if compact not in ("CLEANED", "ALREADY_CLEAN"):
+                log("rclone v2 general config: " + compact, "WARNING")
+            elif compact == "CLEANED":
+                log("rclone v2 general config: ONEDRIVE_ISOLATED", "INFO")
+        # Lista cerrada para no volcar tokens/errores de procesos externos.
+        if status not in rclone_two_mount_autostart._STATUSES:
+            status = "BLOCKED_LOCAL_ERROR"
+        if status != _rclone_v2_autostart_last:
+            _rclone_v2_autostart_last = status
+            if status not in ("DISABLED", "ACTIVE_CLEAN_ALREADY"):
+                log("rclone v2 autostart: " + status,
+                    "INFO" if status == "ACTIVE_VERIFIED_LEGACY_RETIRED"
+                    else "WARNING")
+    except Exception:
+        if _rclone_v2_autostart_last != "BLOCKED_LOCAL_ERROR":
+            _rclone_v2_autostart_last = "BLOCKED_LOCAL_ERROR"
+            log("rclone v2 autostart: BLOCKED_LOCAL_ERROR", "WARNING")
+
+
+def _rclone_v2_oauth_worker():
+    """Account-scoped v2 sync only after the local layout is ACTIVE."""
+    if (getattr(constants, "RCLONE_TWO_MOUNT_FEATURE_ALLOWED", False)
+            is not True):
+        return
+    if rclone_two_mount_rollout.mode(True) != "active":
+        return
+    try:
+        role = device_utils.get_device_role()
+        if (role == "MASTER"
+                and getattr(constants,
+                            "RCLONE_TWO_MOUNT_MASTER_SYNC_ENABLED",
+                            False) is True):
+            result = rclone_two_mount_master_runtime.run_once(
+                release_authorized=True)
+            if result not in ("unchanged", "created_verified",
+                              "updated_verified"):
+                log("rclone v2 MASTER MQC2: BLOCKED_OR_DEFERRED", "WARNING")
+        elif (role == "CLIENT"
+                and getattr(constants,
+                            "RCLONE_TWO_MOUNT_CLIENT_RECOVERY_ENABLED",
+                            False) is True):
+            result = rclone_two_mount_client_worker.tick(
+                xbmc.executeJSONRPC, authorized=True, role=role)
+            if result not in ("HEALTHY_OR_UNAVAILABLE",
+                              "DEFERRED_INTERVAL", "DEFERRED_PLAYBACK"):
+                log("rclone v2 CLIENT OAuth: CHECK_REQUIRED", "WARNING")
+    except Exception:
+        log("rclone v2 OAuth: BLOCKED_UNEXPECTED_ERROR", "WARNING")
+
 
 # ------------- FASES -------------
 def _phase1_cloud_storage_blocking(monitor: xbmc.Monitor):
@@ -462,6 +603,18 @@ def _phase1_cloud_storage_blocking(monitor: xbmc.Monitor):
         start_cloud_storage()
     except Exception:
         log(f"Fallo en cloud_storage:\n{traceback.format_exc()}", "ERROR")
+    # Staging local de 2 FUSE + 4 bind: sólo cuando la bandera específica
+    # esté autorizada. La habilitacion depende de los flags de release.
+    if getattr(constants, "RCLONE_TWO_MOUNT_STAGING_ENABLED", False) is True:
+        try:
+            stage_result = rclone_two_mount_startup_stage.stage_on_startup(
+                staging_enabled=True)
+            # Sólo marcadores cerrados, nunca rutas, excepciones o credenciales.
+            if stage_result not in ("disabled",):
+                log("rclone v2 local staging: " + stage_result, "INFO")
+        except Exception:
+            # La fase de staging NO debe interrumpir el servicio legado.
+            log("rclone v2 local staging: blocked_unexpected_error", "WARNING")
     log("Fase 1: cloud_storage -> finalizado")
     if monitor.abortRequested():
         raise SystemExit
@@ -473,23 +626,6 @@ def _fix_settings_wrapper():
     except Exception:
         log(f"Fallo en fix_settings:\n{traceback.format_exc()}", "WARNING")
 
-def _update_system_wrapper():
-    try:
-        enabled = _get_bool_setting("auto_update", True)
-        if enabled:
-            if not utils.kodi_is_idle(min_idle_secs=300):
-                log(
-                    "Omitiendo actualización automática: "
-                    "Kodi no está inactivo el tiempo suficiente.",
-                    "INFO",
-                )
-                return
-            log("Actualización automática habilitada y Kodi inactivo -> update_system()")
-            update_system()
-        else:
-            log("Actualización automática desactivada")
-    except Exception:
-        log(f"Fallo en update_system:\n{traceback.format_exc()}", "ERROR")
 
 def _update_library_wrapper():
     global _last_update_ts
@@ -510,16 +646,78 @@ def _update_library_wrapper():
     except Exception:
         log(f"Fallo en update_library:\n{traceback.format_exc()}", "ERROR")
 
-def _update_pvr_wrapper():
+def _run_pvr_cycle():
+
+    global _last_pvrcheck_ts
+    global _last_pvr_attempt_ts
+
+    if not _PVR_LOCK.acquire(blocking=False):
+        return
+
+    attempted = False
+
     try:
-        enabled = _get_bool_setting("update_pvr", True)
-        if enabled:
-            log("Actualizando PVR mediante update_pvr()")
-            update_pvr()
+
+        if _task_is_in_cooldown("pvr"):
+            return
+
+        attempted = True
+
+        _last_pvr_attempt_ts = time.monotonic()
+
+        result = update_pvr()
+
+        status = result.get("status")
+
+        if status == "OK":
+
+            _last_pvrcheck_ts = time.monotonic()
+
+            _task_mark_success("pvr")
+
+        elif status == "DEFERRED":
+
+            log(
+                "PVR aplazado: " + str(result.get("deferred")),
+                "INFO",
+            )
+
         else:
-            log("Actualización de PVR desactivada")
-    except Exception:
-        log(f"Fallo en update_pvr:\n{traceback.format_exc()}", "ERROR")
+
+            _task_mark_failure(
+                "pvr",
+                "Mantenimiento PVR",
+                str(result.get("failures")),
+            )
+
+    except Exception as error:
+
+        _task_mark_failure(
+            "pvr",
+            "Mantenimiento PVR",
+            type(error).__name__,
+        )
+
+    finally:
+
+        if attempted:
+            _last_pvr_attempt_ts = time.monotonic()
+
+        _PVR_LOCK.release()
+
+
+def _update_pvr_wrapper():
+
+    global _pvr_startup_finished_ts
+
+    try:
+
+        if _get_bool_setting("update_pvr", True):
+            _run_pvr_cycle()
+
+    finally:
+
+        _pvr_startup_finished_ts = time.monotonic()
 
 def _startup_maintenance_wrapper():
     global _last_clean_ts, _last_update_ts
@@ -531,19 +729,6 @@ def _startup_maintenance_wrapper():
         if not _mounts_ready():
             log("Mantenimiento de arranque: montajes rclone no listos, se omite.", "WARNING")
             return
-
-        # 1) PVR playlist
-        try:
-            update_pvr_enabled = _get_bool_setting("update_pvr", True)
-        except Exception:
-            update_pvr_enabled = True
-
-        if update_pvr_enabled:
-            log("Mantenimiento de arranque: actualización de lista PVR -> inicio")
-            update_playlist()
-            log("Mantenimiento de arranque: actualización de lista PVR -> finalizado")
-        else:
-            log("Mantenimiento de arranque: actualización de lista PVR desactivada por ajustes")
 
         prefs = _load_library_prefs()
 
@@ -584,85 +769,77 @@ def _startup_maintenance_wrapper():
         else:
             log("Mantenimiento de arranque: CleanLibrary desactivado por ajustes")
 
-        # 3) UpdateLibrary
+        # Restaurado el escaneo de arranque; respetar las preferencias de biblioteca.
         if prefs.get("update_enabled", True) and prefs.get("update_on_start", True):
-            if utils.is_client():
-                do_scan = False
-                if sync_applied:
-                    do_scan = True
-                else:
-                    tot = (verify or {}).get("total") or {}
-                    missing = int(tot.get("missing", 0) or 0)
-                    extra   = int(tot.get("extra", 0) or 0)
-                    do_scan = (missing > 0) or (extra > 0)
-
-                if do_scan:
-                    log("Mantenimiento de arranque: UpdateLibrary (silencioso) -> inicio")
-                    update_library_silent()
-                    log("Mantenimiento de arranque: UpdateLibrary (silencioso) -> finalizado")
-                    _last_update_ts = time.time()
+            if _LIBRARY_LOCK.acquire(blocking=False):
+                try:
+                    log("Mantenimiento de arranque: VideoLibrary.Scan -> inicio")
+                    if update_library_silent():
+                        _last_update_ts = time.time()
+                        log("Mantenimiento de arranque: VideoLibrary.Scan -> finalizado")
+                    else:
+                        log("Mantenimiento de arranque: VideoLibrary.Scan no confirmado", "WARNING")
+                finally:
+                    _LIBRARY_LOCK.release()
             else:
-                log("Mantenimiento de arranque: UpdateLibrary (silencioso) -> inicio")
-                update_library_silent()
-                _last_update_ts = time.time()
-                log("Mantenimiento de arranque: UpdateLibrary (silencioso) -> finalizado")
-                log("Iniciando carga del catalogo")
-                core_catalog.generate_catalog()
-                utils.load_catalog_github()
+                log("Mantenimiento de arranque: biblioteca ocupada", "INFO")
         else:
-            log("Mantenimiento de arranque: UpdateLibrary al inicio desactivado por ajustes")
+            _last_update_ts = time.time()
+            log("Mantenimiento de arranque: escaneo desactivado por preferencias")
+
+        # MASTER: generar y publicar STRM a partir de la biblioteca ya existente.
+        # Así se reflejan películas/episodios eliminados sin forzar un Scan.
+        if not utils.is_client():
+            log("Iniciando carga del catalogo")
+            core_catalog.generate_catalog()
+            utils.load_catalog_github()
 
     except Exception:
         log(
-            "Fallo en mantenimiento de arranque (PVR + Clean + Update):\n"
+            "Fallo en mantenimiento de arranque (Clean + Update):\n"
             f"{traceback.format_exc()}",
             "ERROR",
         )
 
 # ---------- Workers periódicos ----------
 def _periodic_pvr_worker():
-    global _last_pvrcheck_ts
+
+    if _pvr_startup_finished_ts is None:
+        return
+
     prefs = _load_pvr_prefs()
+
     if not prefs["update_enabled"]:
         return
 
-    period_secs = _hours_to_secs(prefs["update_period_hours"])
-    if period_secs <= 0:
+    period = _hours_to_secs(
+        prefs["update_period_hours"]
+    )
+
+    if period <= 0:
         return
 
-    now = time.time()
+    now = time.monotonic()
 
-    if _last_pvrcheck_ts is None:
-        _last_pvrcheck_ts = now
+    if (
+        _last_pvr_attempt_ts is None
+        and now - _pvr_startup_finished_ts < period
+    ):
         return
 
-    if (now - _last_pvrcheck_ts) < period_secs:
+    if (
+        _last_pvr_attempt_ts is not None
+        and now - _last_pvr_attempt_ts < _PVR_RETRY_SECS
+    ):
         return
 
-    if not utils.is_online():
-        log("Omitiendo revisión PVR: sin red.", "WARNING")
-        return
-    if not utils.kodi_is_idle():
-        log("Omitiendo revisión PVR: Kodi no está inactivo.", "INFO")
-        return
-
-    if _task_is_in_cooldown("pvr"):
-        log("Omitiendo revisión PVR: en cooldown por fallos recientes.", "WARNING")
+    if (
+        _last_pvrcheck_ts is not None
+        and now - _last_pvrcheck_ts < period
+    ):
         return
 
-    if _PVR_LOCK.acquire(blocking=False):
-        try:
-            log("Revisión periódica de canales PVR -> inicio")
-            update_playlist()
-            _task_mark_success("pvr")
-            _last_pvrcheck_ts = time.time()
-            log("Revisión periódica de canales PVR -> finalizado")
-        except Exception:
-            _task_mark_failure("pvr", "Error en revisión periódica de canales PVR", traceback.format_exc())
-        finally:
-            _PVR_LOCK.release()
-    else:
-        log("Omitiendo revisión de canales PVR: ya hay una operación PVR en curso.", "INFO")
+    _run_pvr_cycle()
 
 def _periodic_update_worker():
     global _last_update_ts
@@ -887,13 +1064,35 @@ def run_service():
             wlan0 = wlan0_candidate
         log(f"Direcciones MAC: Eth: {eth0}  Wlan: {wlan0}")
 
+    pvr_startup = StoppableWorker(
+        "pvr_update_once",
+        _update_pvr_wrapper,
+        monitor,
+        run_once=True,
+    )
+
+    pvr_startup.start()
+
+    pvr_periodic = StoppableWorker(
+        "periodic_pvr_tick",
+        _periodic_pvr_worker,
+        monitor,
+        interval=CHECK_TICK_SECS,
+    )
+
+    if not monitor.abortRequested():
+        pvr_periodic.start()
+
     _phase1_cloud_storage_blocking(monitor)
+    if not monitor.abortRequested():
+        _rclone_v2_autostart_worker()
+
+    while pvr_startup.is_alive() and not monitor.abortRequested():
+        monitor.waitForAbort(0.25)
 
     oneshot_sequence = [
         ("fix_settings_once",   _fix_settings_wrapper),
-        ("auto_update_once",    _update_system_wrapper),
         ("library_update_once", _update_library_wrapper),
-        ("pvr_update_once",     _update_pvr_wrapper),
         ("startup_maintenance", _startup_maintenance_wrapper),
     ]
 
@@ -904,12 +1103,10 @@ def run_service():
             log(f"Abort solicitado antes de ejecutar '{name}'")
             break
         try:
-            log(f"Iniciando one-shot: {name}")
             t = StoppableWorker(name, fn, monitor, run_once=True)
             t.start()
             while t.is_alive() and not monitor.abortRequested():
                 monitor.waitForAbort(0.25)
-            log(f"Finalizado one-shot: {name}")
         except Exception:
             log(f"No se pudo ejecutar one-shot '{name}':\n{traceback.format_exc()}", "ERROR")
 
@@ -959,34 +1156,84 @@ def run_service():
     except Exception:
         log("No se pudo obtener el listado de addons para añadir al log", "ERROR")
 
-    try:
-        _upload_log(
-            n or         "no_name",
-            nwid or      "no_networks",
-            id_device or "no_device_id",
-            eth0 or      "unknown_mac",
-            wlan0 or     "unknown_mac",
-        )
-    except Exception:
-        log("upload_log (post-one-shots) falló:\n" f"{traceback.format_exc()}", "ERROR")
 
     workers_periodic = [
-        StoppableWorker("periodic_pvr_tick", _periodic_pvr_worker, monitor, interval=CHECK_TICK_SECS),
         StoppableWorker("periodic_clean_tick", _periodic_clean_worker, monitor, interval=CHECK_TICK_SECS),
         StoppableWorker("periodic_update_tick", _periodic_update_worker, monitor, interval=CHECK_TICK_SECS),
+        StoppableWorker("periodic_rclone_v2_cutover", _rclone_v2_autostart_worker, monitor, interval=CHECK_TICK_SECS),
+        StoppableWorker("periodic_rclone_v2_oauth", _rclone_v2_oauth_worker, monitor, interval=3600),
+        StoppableWorker("periodic_rclone_token_tick", rclone_token_sync.tick, monitor, interval=CHECK_TICK_SECS),
     ]
+    firmware_thread = None
+    try:
+        firmware_thread = (
+            firmware_service.create_firmware_worker(
+                monitor=monitor,
+                library_lock=_LIBRARY_LOCK,
+                pvr_lock=_PVR_LOCK,
+                logger=log,
+                worker_factory=StoppableWorker,
+            )
+        )
+
+        if firmware_thread is not None:
+            workers_periodic.append(firmware_thread)
+
+    except Exception:
+        log(
+            "No se pudo preparar el trabajador de firmware:\n"
+            + traceback.format_exc(),
+            "ERROR",
+        )
+
     for w in workers_periodic:
         try:
             w.start()
         except Exception:
             log(f"No se pudo iniciar el worker '{w.name}':\n{traceback.format_exc()}", "ERROR")
 
+
+    if not monitor.abortRequested():
+        log("[Servicio] Trabajadores periódicos iniciados")
+
+        # Capturar el primer resultado sin retrasar
+        # indefinidamente el informe de arranque.
+        if firmware_thread is not None:
+            deadline = time.monotonic() + 5.0
+
+            while not firmware_thread.first_tick_done.is_set():
+                if monitor.abortRequested():
+                    break
+
+                remaining = deadline - time.monotonic()
+
+                if remaining <= 0:
+                    log("[Firmware] Primera comprobación en curso")
+                    break
+
+                if monitor.waitForAbort(min(0.1, remaining)):
+                    break
+
+        if not monitor.abortRequested():
+            log("[Servicio] Inicialización finalizada")
+            log("[Log] Enviando informe de arranque")
+            try:
+                _upload_log(
+                    n or         "no_name",
+                    nwid or      "no_networks",
+                    id_device or "no_device_id",
+                    eth0 or      "unknown_mac",
+                    wlan0 or     "unknown_mac",
+                )
+            except Exception:
+                log("upload_log (post-one-shots) falló:\n" f"{traceback.format_exc()}", "ERROR")
+
     while not monitor.abortRequested():
         if monitor.waitForAbort(SLEEP_INTERVAL_SECS):
             break
 
     log("Servicio deteniéndose: abort solicitado")
-    for w in workers_periodic:
+    for w in [pvr_startup, pvr_periodic] + workers_periodic:
         try:
             w.join(timeout=10)
         except Exception as e:
