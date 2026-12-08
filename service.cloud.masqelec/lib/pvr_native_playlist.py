@@ -91,6 +91,7 @@ def valid_approval(plan):
     return (
         plan["schema"] == 1
         and UUID.fullmatch(plan["network"])
+        and ("binary_sha256" not in plan or DIGEST.fullmatch(plan["binary_sha256"]))
         and ("reject_matches" not in plan or valid_rejections(plan["reject_matches"]))
         and all(DIGEST.fullmatch(plan[k]) for k in ("old_sha256", "hls_template_sha256"))
         and type(plan["restart_until"]) is int
@@ -140,6 +141,93 @@ def kodi_converged(rpc, expected):
                                            if isinstance(entry, dict)})
 
 
+def profile_retirements(api_get, network, cuids):
+    """Resolve the reviewed retirements against this device's live UUIDs."""
+    grid = pvr_playlist_convergence._grid
+    muxes = {}
+    for row in grid(api_get, "mpegts/mux/grid"):
+        cuid = str(row.get("iptv_cuid"))
+        if row.get("network_uuid") == network and cuid in cuids:
+            if cuid in muxes or not UUID.fullmatch(row.get("uuid") or ""):
+                raise ValueError("UNVERIFIED_RETIREMENT_MUX")
+            muxes[cuid] = row["uuid"]
+    if set(muxes) != set(cuids) or len(set(muxes.values())) != len(cuids):
+        raise ValueError("UNVERIFIED_RETIREMENT_MUX")
+
+    services = {}
+    retiring_muxes = set(muxes.values())
+    for row in grid(api_get, "mpegts/service/grid"):
+        mux = row.get("multiplex_uuid")
+        if mux in retiring_muxes:
+            if mux in services or not UUID.fullmatch(row.get("uuid") or ""):
+                raise ValueError("UNVERIFIED_RETIREMENT_SERVICE")
+            services[mux] = row["uuid"]
+    retiring_services = set(services.values())
+    if set(services) != retiring_muxes or len(retiring_services) != len(cuids):
+        raise ValueError("UNVERIFIED_RETIREMENT_SERVICE")
+
+    channels = {}
+    for row in grid(api_get, "channel/grid"):
+        links = row.get("services", [])
+        if not retiring_services.intersection(links):
+            continue
+        if len(links) != 1 or links[0] in channels or not UUID.fullmatch(row.get("uuid") or ""):
+            raise ValueError("UNVERIFIED_RETIREMENT_CHANNEL")
+        channels[links[0]] = row["uuid"]
+    if set(channels) != retiring_services or len(set(channels.values())) != len(cuids):
+        raise ValueError("UNVERIFIED_RETIREMENT_CHANNEL")
+    return ([muxes[cuid] for cuid in cuids],
+            [channels[services[muxes[cuid]]] for cuid in cuids])
+
+
+def automatic_plan(base, installed, api_get, playlist, credentials, fetch):
+    policy = json.loads(Path(__file__).with_name("pvr_hls_transition_policy.json").read_text(
+        encoding="utf-8"
+    ))
+    ts = fetch(base)
+    hls = fetch(base, variant="hls")
+    if (digest(ts.encode("utf-8")) != policy["ts_template_sha256"]
+            or digest(hls.encode("utf-8")) != policy["hls_template_sha256"]):
+        return None
+
+    user = pvr_playlist.read_credentials(credentials)
+    original, _ = pvr_playlist.render_playlist(ts, user)
+    candidate, _ = pvr_playlist.render_playlist(hls, user)
+    pvr_playlist.require_hls(candidate)
+    if original != pvr_playlist.read_limited(playlist, pvr_playlist.MAX_PLAYLIST):
+        return None
+    origins = set()
+    for data in (original, candidate):
+        for url in pvr_playlist_convergence._urls(data):
+            parsed = urlsplit(url)
+            origins.add(f"{parsed.scheme}://{parsed.netloc}")
+    if len(origins) != 1:
+        return None
+
+    try:
+        networks = [row for row in pvr_playlist_convergence._grid(api_get, "mpegts/network/grid")
+                    if row.get("url") == "file://" + str(playlist)]
+        if len(networks) != 1 or not UUID.fullmatch(networks[0].get("uuid") or ""):
+            return None
+        network = networks[0]["uuid"]
+        if pvr_playlist_convergence.check(api_get, playlist) != pvr_playlist_convergence.CONVERGED:
+            return None
+        muxes, channels = profile_retirements(api_get, network, policy["retire"])
+    except (TypeError, ValueError):
+        return None
+
+    return {
+        "schema": 1, "network": network, "old_sha256": digest(original),
+        "hls_template_sha256": policy["hls_template_sha256"],
+        "binary_sha256": installed["binary_sha256"], "transport_origin": origins.pop(),
+        "restart_until": 0,
+        **({"reject_matches": policy["reject_matches"]} if policy.get("reject_matches") else {}),
+        "identity_changes": {"add": policy["add"], "add_channels": policy["add"],
+                             "remove": muxes, "retire_channels": channels},
+        "kodi": policy["kodi"],
+    }
+
+
 def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, recheck,
                approval=APPROVAL, receipt=RECEIPT, config=boot.ACTIVE_CONFIG,
                playlist=pvr_playlist.PLAYLIST, credentials=pvr_playlist.CREDENTIALS,
@@ -147,19 +235,37 @@ def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, rec
     """Run under the existing Tvheadend lifecycle lock."""
     state = read_private(receipt)
     markers = pending_networks(config)
-    if not state and not markers and not os.path.lexists(approval):
-        return None
     version = tvheadend_version.parse_version(verified[1]["version"])
-    if branch != "21" or version[0] != 21 or version < (21, 3, 15, 0):
+    if branch != "21" or version[0] != 21 or version < (21, 3, 20, 0):
         return {"status": "DEFERRED_NATIVE_PLAYLIST"} if state or markers else None
     plan = read_private(approval)
+    persist_approval = not plan and not state and not markers
+    if persist_approval:
+        if not idle():
+            return {"status": "DEFERRED_NATIVE_PLAYLIST_ACTIVITY"}
+        plan = automatic_plan(base, verified[1], api_get, playlist, credentials, fetch)
     if not plan:
-        return {"status": "DEFERRED_NATIVE_PLAYLIST"}
+        return {"status": "DEFERRED_NATIVE_PLAYLIST"} if state or markers else None
     try:
         if not valid_approval(plan):
             raise ValueError("INVALID_PLAYLIST_TRANSITION_APPROVAL")
     except (KeyError, TypeError, ValueError):
         raise ValueError("INVALID_PLAYLIST_TRANSITION_APPROVAL") from None
+
+    binary = plan.get("binary_sha256")
+    if binary and binary != verified[1].get("binary_sha256"):
+        if state or markers:
+            return {"status": "DEFERRED_NATIVE_PLAYLIST_REVIEW"}
+        if not idle():
+            return {"status": "DEFERRED_NATIVE_PLAYLIST_ACTIVITY"}
+        plan = automatic_plan(base, verified[1], api_get, playlist, credentials, fetch)
+        if not plan or not valid_approval(plan):
+            return {"status": "DEFERRED_NATIVE_PLAYLIST_REVIEW"}
+        binary = plan["binary_sha256"]
+        persist_approval = True
+
+    def expired():
+        return not binary and now() >= plan["restart_until"]
 
     approved = digest(json.dumps(plan, sort_keys=True).encode("utf-8"))
     net = plan["network"]
@@ -199,7 +305,7 @@ def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, rec
             return {"status": "UNCHANGED", "channels": count}
         if current != plan["old_sha256"]:
             return {"status": "DEFERRED_NATIVE_PLAYLIST_REVIEW"}
-        if now() >= plan["restart_until"] or not idle():
+        if expired() or not idle():
             return {"status": "DEFERRED_NATIVE_PLAYLIST_ACTIVITY"}
         try:
             entries = pvr_playlist_convergence._grid(api_get, "mpegts/network/grid")
@@ -230,9 +336,12 @@ def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, rec
                 or not DIGEST.fullmatch(preview["revision"])):
             raise pvr_playlist.PlaylistError("HLS_PLAYLIST_METADATA_MISMATCH")
         recheck()
-        if now() >= plan["restart_until"] or not idle():
+        if expired() or not idle():
             return {"status": "DEFERRED_NATIVE_PLAYLIST_ACTIVITY"}
         state = {"approval": approved, "network": net, "target": target, "phase": "prepared"}
+        if persist_approval:
+            approval.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            write_receipt(approval, plan)
         write_receipt(receipt, state)
         result = native_call(post, "stage_playlist",
                              dict(form, revision=preview["revision"],
@@ -252,7 +361,7 @@ def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, rec
         write_receipt(receipt, state)
 
     recheck()
-    if now() >= plan["restart_until"] or not idle():
+    if expired() or not idle():
         return {"status": "DEFERRED_NATIVE_PLAYLIST_ACTIVITY"}
     write_receipt(receipt, dict(state, phase="restart_attempted"))
     restart()

@@ -139,7 +139,7 @@ def playlist_variant(branch, installed_version, running_version):
             raise VersionError("TVH_RUNNING_VERSION_UNVERIFIED")
     if parse_version(reported) != installed:
         raise VersionError("TVH_RUNTIME_VERSION_MISMATCH")
-    if branch == "21" and installed[0] == 21 and installed >= (21, 3, 14, 0):
+    if branch == "21" and installed[0] == 21 and installed >= (21, 3, 20, 0):
         return "hls"
     return "traditional"
 

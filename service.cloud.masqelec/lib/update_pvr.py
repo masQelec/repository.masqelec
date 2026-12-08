@@ -182,7 +182,7 @@ def sync_compatible_playlist(branch, base):
             return pvr_playlist.update(base, variant=verified[0], before_install=recheck_ordinary)
         except pvr_playlist.PlaylistError as error:
             if (error.args != ("HLS_PLAYLIST_METADATA_MISMATCH",)
-                    or not os.path.lexists(native_playlist.APPROVAL)):
+                    or verified[0] != "hls"):
                 raise
             result = coordinate_transition()
             if result is not None:

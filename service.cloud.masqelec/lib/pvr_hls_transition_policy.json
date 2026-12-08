@@ -1,0 +1,193 @@
+{
+  "ts_template_sha256": "648bf2ccb5a4f3a32d3859b88b4916c2e06d281f29dc991d06b3066afc8b1497",
+  "hls_template_sha256": "714abdec0f028b6e259667ba663e0f8c93512bafabd5f003f83fa4bfabb23a8a",
+  "reject_matches": {
+    "10": [
+      "9"
+    ],
+    "11237": [
+      "11302"
+    ],
+    "11247": [
+      "11312"
+    ],
+    "11302": [
+      "11302",
+      "11367"
+    ],
+    "11312": [
+      "11312",
+      "11377"
+    ],
+    "132": [
+      "132"
+    ],
+    "21": [
+      "22"
+    ],
+    "22": [
+      "21"
+    ],
+    "272": [
+      "268",
+      "272"
+    ],
+    "276": [
+      "272"
+    ],
+    "412": [
+      "412"
+    ],
+    "675": [
+      "670"
+    ],
+    "9": [
+      "10"
+    ],
+    "915": [
+      "910"
+    ],
+    "916": [
+      "911"
+    ],
+    "92": [
+      "93"
+    ],
+    "93": [
+      "92"
+    ]
+  },
+  "retire": [
+    "132",
+    "133",
+    "206",
+    "268",
+    "272",
+    "279",
+    "298",
+    "299",
+    "348",
+    "349",
+    "350",
+    "351",
+    "352",
+    "403",
+    "412",
+    "670",
+    "752",
+    "870",
+    "910",
+    "911",
+    "922",
+    "928",
+    "929",
+    "930",
+    "1067",
+    "1068",
+    "1069",
+    "1070",
+    "1071",
+    "11302",
+    "11312",
+    "11367",
+    "11377"
+  ],
+  "add": [
+    "132",
+    "245",
+    "248",
+    "253",
+    "256",
+    "260",
+    "269",
+    "272",
+    "276",
+    "284",
+    "368",
+    "369",
+    "370",
+    "371",
+    "372",
+    "412",
+    "413",
+    "527",
+    "663",
+    "675",
+    "915",
+    "916",
+    "932",
+    "938",
+    "939",
+    "940",
+    "1027",
+    "1028",
+    "1029",
+    "1030",
+    "1031",
+    "11237",
+    "11247",
+    "11302",
+    "11312"
+  ],
+  "kodi": {
+    "absent": [
+      "BBC DRAMA FHD",
+      "BBC DRAMA SD",
+      "CANAL SUR ANDALUC\u00cdA FHD",
+      "CLAN TV FHD",
+      "DAZN EVENTOS 1 HD",
+      "DAZN EVENTOS 2 HD",
+      "DAZN EVENTOS 3 HD",
+      "DAZN EVENTOS 4 HD",
+      "DAZN EVENTOS 5 HD",
+      "DAZN EVENTOS ACB 01",
+      "DAZN EVENTOS ACB 02",
+      "DAZN EVENTOS ACB 03",
+      "DBIKE FHD",
+      "DRAMA POR 1PLAY HD",
+      "EXTREMADURA TV",
+      "LIGA ACB 10 FHD",
+      "LIGA ACB 11 FHD",
+      "LIGA ACB 4 FHD",
+      "RAKUTEN TV TOP 1 FHD",
+      "RAKUTEN TV TOP 2 FHD",
+      "REDLIGHT HD",
+      "RFEF TV 5",
+      "RFEF TV 6",
+      "RFEF TV 7",
+      "RFEF TV 8",
+      "RFEF TV 9",
+      "UBEAT FHD",
+      "XRESTREAMTV ADULT 65 FHD",
+      "\u00c0 PUNT"
+    ],
+    "groups": [],
+    "present": [
+      "24 HORAS",
+      "24 HORAS FHD",
+      "2RFEF 1",
+      "2RFEF 10",
+      "2RFEF 11",
+      "2RFEF 12",
+      "2RFEF 13",
+      "2RFEF 14",
+      "2RFEF 15",
+      "2RFEF 2",
+      "2RFEF 3",
+      "2RFEF 4",
+      "2RFEF 5",
+      "2RFEF 6",
+      "2RFEF 7",
+      "2RFEF 8",
+      "2RFEF 9",
+      "A3 BIKINI TV",
+      "A3SERIES FHD",
+      "A3SERIES HD",
+      "ACCION POR 1PLAY HD",
+      "ALL FLAMENCO HD",
+      "AMC",
+      "AMC BREAK",
+      "AMC BREAK FHD"
+    ]
+  }
+}
