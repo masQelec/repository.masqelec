@@ -719,7 +719,7 @@ def _update_pvr_wrapper():
 
         _pvr_startup_finished_ts = time.monotonic()
 
-def _startup_maintenance_wrapper():
+def _startup_maintenance_wrapper(monitor):
     global _last_clean_ts, _last_update_ts
 
     try:
@@ -728,6 +728,9 @@ def _startup_maintenance_wrapper():
             return
         if not _mounts_ready():
             log("Mantenimiento de arranque: montajes rclone no listos, se omite.", "WARNING")
+            return
+
+        if monitor.abortRequested():
             return
 
         prefs = _load_library_prefs()
@@ -743,8 +746,14 @@ def _startup_maintenance_wrapper():
                 log(f"Cliente: fallo sincronizando catálogo:\n{traceback.format_exc()}", "ERROR")
                 sync_applied = False
 
+            if monitor.abortRequested():
+                return
+
             if not sync_applied:
                 verify = _client_verify_db_vs_fs()
+
+        if monitor.abortRequested():
+            return
 
         # 2) CleanLibrary
         if prefs.get("clean_enabled", True):
@@ -769,6 +778,9 @@ def _startup_maintenance_wrapper():
         else:
             log("Mantenimiento de arranque: CleanLibrary desactivado por ajustes")
 
+        if monitor.abortRequested():
+            return
+
         # Restaurado el escaneo de arranque; respetar las preferencias de biblioteca.
         if prefs.get("update_enabled", True) and prefs.get("update_on_start", True):
             if _LIBRARY_LOCK.acquire(blocking=False):
@@ -789,10 +801,11 @@ def _startup_maintenance_wrapper():
 
         # MASTER: generar y publicar STRM a partir de la biblioteca ya existente.
         # Así se reflejan películas/episodios eliminados sin forzar un Scan.
-        if not utils.is_client():
+        if not monitor.abortRequested() and not utils.is_client():
             log("Iniciando carga del catalogo")
             core_catalog.generate_catalog()
-            utils.load_catalog_github()
+            if not monitor.abortRequested():
+                utils.load_catalog_github()
 
     except Exception:
         log(
@@ -1093,7 +1106,7 @@ def run_service():
     oneshot_sequence = [
         ("fix_settings_once",   _fix_settings_wrapper),
         ("library_update_once", _update_library_wrapper),
-        ("startup_maintenance", _startup_maintenance_wrapper),
+        ("startup_maintenance", lambda: _startup_maintenance_wrapper(monitor)),
     ]
 
     log("Iniciando operaciones de arranque (one-shots secuenciales)")
@@ -1109,6 +1122,9 @@ def run_service():
                 monitor.waitForAbort(0.25)
         except Exception:
             log(f"No se pudo ejecutar one-shot '{name}':\n{traceback.format_exc()}", "ERROR")
+
+    if monitor.abortRequested():
+        return
 
     log("Operaciones de arranque completadas (one-shots secuenciales)")
 
