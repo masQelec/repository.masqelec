@@ -25,9 +25,11 @@ from lib import tvheadend_transaction as transaction
 from lib import tvheadend_update_policy as policy
 
 ADDON_ID = "pvr.hts"
-TARGET_VERSION = "21.2.6.2.1"
+TARGET_VERSION = "21.3.0"
+UPGRADE_FROM = {"21.2.6.1", "21.2.6.2.1"}
 ACTIVE = Path("/storage/.kodi/addons") / ADDON_ID
-ROOT = Path("/storage/.kodi/userdata/addon_data/service.cloud.masqelec/pvr-hts-update")
+PREVIOUS_ROOT = Path("/storage/.kodi/userdata/addon_data/service.cloud.masqelec/pvr-hts-update")
+ROOT = PREVIOUS_ROOT.with_name("pvr-hts-update-" + TARGET_VERSION)
 LIBRARY = "pvr.hts.so.21.2.6.2"
 LIMIT = 16 * 1024 * 1024
 
@@ -168,6 +170,11 @@ def run(branch, base, rpc, api_get):
         return "UNSUPPORTED"
     if not compatible(device):
         return "UNSUPPORTED"
+    previous = manager(ACTIVE, PREVIOUS_ROOT)
+    if previous.journal.exists() and not (PREVIOUS_ROOT / "confirmed").is_file():
+        state = previous.inspect()
+        if state != {"state": "ROLLED_BACK", "orientation": "OLD_ACTIVE"}:
+            return "DEFERRED_PREVIOUS_PVR_HTS_TRANSACTION"
     tx = manager()
     with lifecycle.Lifecycle(ROOT).locked():
         if tx.journal.exists():
@@ -194,7 +201,7 @@ def run(branch, base, rpc, api_get):
         current = addon_metadata((ACTIVE / "addon.xml").read_bytes()).get("version")
         if compare(current, TARGET_VERSION) >= 0:
             return "UP_TO_DATE"
-        if current != "21.2.6.1" or not boot_policy.policy_ready():
+        if current not in UPGRADE_FROM or not boot_policy.policy_ready():
             return "DEFERRED_BOOT_PROTECTION"
         installed = runtime_addon(rpc)
         if installed["enabled"] is not True or installed["version"] != current:
