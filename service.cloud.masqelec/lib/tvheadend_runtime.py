@@ -218,6 +218,7 @@ def run(
     import xbmc
     import xbmcgui
 
+    from lib import pvr_native_playlist
     from lib.update_pvr import _tvh_api_get_json
 
     monitor = xbmc.Monitor()
@@ -245,7 +246,7 @@ def run(
 
     def allowed():
 
-        if monitor.abortRequested():
+        if monitor.abortRequested() or pvr_native_playlist.busy():
             return False
 
         return activity.check_activity(

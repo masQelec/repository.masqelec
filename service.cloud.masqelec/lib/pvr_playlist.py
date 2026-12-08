@@ -2,6 +2,7 @@
 """Gestion de playlist independiente de Kodi, TVH y rclone."""
 
 import gzip
+import http.client
 import io
 import os
 import re
@@ -18,6 +19,7 @@ CREDENTIALS = USER_DIR / "user"
 
 MAX_PLAYLIST = 16 * 1024 * 1024
 MAX_CREDENTIALS = 64 * 1024
+REMOTE_PLAYLISTS = {"traditional": "playlist.m3u", "hls": "playlist_HLS.m3u"}
 
 CUID_PATTERN = re.compile(
     r'\bCUID\s*=\s*"([^"]+)"',
@@ -149,7 +151,7 @@ def decode_response(data, encoding=""):
     return normalize(data)
 
 
-def download_template(base, opener=None):
+def download_template(base, opener=None, *, variant="traditional"):
 
     if opener is None:
         from lib.net_utils import _net_open
@@ -165,7 +167,8 @@ def download_template(base, opener=None):
         "INVALID_CLOUD_BASE",
     )
 
-    url = base.rstrip("/") + "/pvr/playlist.m3u"
+    require(variant in REMOTE_PLAYLISTS, "INVALID_PLAYLIST_VARIANT")
+    url = base.rstrip("/") + "/pvr/" + REMOTE_PLAYLISTS[variant]
 
     with opener(
         url,
@@ -188,6 +191,13 @@ def download_template(base, opener=None):
         )
 
         data = response.read(MAX_PLAYLIST + 1)
+        size = response.headers.get("Content-Length")
+        if size is not None:
+            require(
+                re.fullmatch(r"[0-9]{1,12}", size)
+                and int(size) == len(data),
+                "INCOMPLETE_PLAYLIST_DOWNLOAD",
+            )
 
     return decode_response(data, encoding)
 
@@ -232,6 +242,7 @@ def render_playlist(template, credentials):
     output = ["#EXTM3U"]
 
     cuids = set()
+    urls = set()
 
     pending = False
 
@@ -311,6 +322,8 @@ def render_playlist(template, credentials):
 
         validate_url(rendered)
 
+        require(rendered not in urls, "DUPLICATE_STREAM_URL")
+        urls.add(rendered)
         output.append(rendered)
 
         pending = False
@@ -335,7 +348,7 @@ def render_playlist(template, credentials):
     return result, len(cuids)
 
 
-def install_playlist(path, data):
+def install_playlist(path, data, *, before_install=None):
 
     path = Path(path)
 
@@ -374,6 +387,8 @@ def install_playlist(path, data):
 
             os.fsync(stream.fileno())
 
+        if before_install is not None:
+            before_install()
         os.replace(temporary, path)
 
         directory_fd = os.open(
@@ -394,27 +409,75 @@ def install_playlist(path, data):
     return "UPDATED"
 
 
+def metadata(data):
+    return [line.strip() for line in normalize(data).splitlines()
+            if line.strip().startswith("#")]
+
+
+def has_hls(data):
+    return any(urlsplit(line).path.lower().endswith(".m3u8")
+               for line in normalize(data).splitlines()
+               if line.strip() and not line.lstrip().startswith("#"))
+
+
+def require_hls(data):
+    require(
+        all(urlsplit(line).path.lower().endswith(".m3u8")
+            for line in normalize(data).splitlines()
+            if line and not line.lstrip().startswith("#")),
+        "INVALID_HLS_STREAM_URL",
+    )
+
+
 def update(
     base,
     *,
     playlist=PLAYLIST,
     credentials=CREDENTIALS,
     fetch=download_template,
+    variant="traditional",
+    before_install=None,
 ):
-
+    require(variant in REMOTE_PLAYLISTS, "INVALID_PLAYLIST_VARIANT")
     user = read_credentials(credentials)
+    traditional, count = render_playlist(fetch(base), user)
+    require(not has_hls(traditional), "TRADITIONAL_PLAYLIST_CONTAINS_HLS")
+    data = traditional
 
-    template = fetch(base)
+    if variant == "hls":
+        try:
+            candidate, channels = render_playlist(fetch(base, variant="hls"), user)
+            require_hls(candidate)
+            candidate_metadata = metadata(candidate)
+            compatible = channels == count and candidate_metadata == metadata(traditional)
+            if not compatible and os.path.lexists(playlist):
+                previous = read_limited(playlist, MAX_PLAYLIST)
+                compatible = has_hls(previous) and candidate_metadata == metadata(previous)
+            require(compatible, "HLS_PLAYLIST_METADATA_MISMATCH")
+            data, count = candidate, channels
+        except (PlaylistError, OSError, UnicodeError, ValueError, EOFError,
+                zlib.error, http.client.HTTPException):
+            # A new installation can start with the validated traditional list.
+            if os.path.lexists(playlist):
+                raise
+            return {
+                "status": install_playlist(playlist, traditional, before_install=before_install),
+                "channels": count,
+                "fallback": "HLS_UNAVAILABLE",
+            }
 
-    data, channels = render_playlist(
-        template, user
-    )
-
-    status = install_playlist(
-        playlist, data
-    )
+    elif os.path.lexists(playlist):
+        try:
+            previous = read_limited(playlist, MAX_PLAYLIST)
+            previous_metadata = metadata(previous)
+        except UnicodeError:
+            previous = b""
+            previous_metadata = []
+        if has_hls(previous):
+            require(previous_metadata == metadata(traditional),
+                    "UNSAFE_PLAYLIST_DOWNGRADE")
 
     return {
-        "status": status,
-        "channels": channels,
+        "status": install_playlist(playlist, data, before_install=before_install),
+        "channels": count,
     }

@@ -69,7 +69,6 @@ class FirmwarePrepare:
         *,
         download_provider,
         abort_requested,
-        download_consent=None,
     ):
 
         require(
@@ -92,9 +91,6 @@ class FirmwarePrepare:
             )
         )
 
-        self.download_consent = download_consent
-        if not self.manager.laboratory:
-            require(callable(download_consent), "DOWNLOAD_CONSENT_REQUIRED")
 
         self.download_provider = (
             download_provider
@@ -439,10 +435,6 @@ class FirmwarePrepare:
         self.journal.require_current_release(
             release
         )
-
-        if self.download_consent is not None:
-            if self.download_consent(release, local_identity) is not True:
-                return PrepareResult("DEFERRED_DOWNLOAD_CONSENT")
 
         if self.aborted():
             return PrepareResult(DEFERRED_ABORT)

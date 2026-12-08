@@ -161,11 +161,6 @@ def _build_cycle(
     if not laboratory:
         require(ui is not None, "PRODUCTION_FIRMWARE_UI_REQUIRED")
 
-    consent = None
-    if ui is not None:
-        from lib import firmware_consent
-        consent = firmware_consent.DownloadConsent(journal, ui)
-
     def download(
         release,
         local_identity,
@@ -208,7 +203,6 @@ def _build_cycle(
         journal,
         download_provider=download,
         abort_requested=abort_requested,
-        download_consent=consent,
     )
 
     installer = install.FirmwareInstaller(
@@ -222,7 +216,6 @@ def _build_cycle(
         reboot_check=reboot_check,
         ui=ui,
         explicit_activity_check=explicit_activity_check,
-        download_consent=consent,
     )
 
     verifier = post.FirmwarePostBoot(
@@ -350,6 +343,7 @@ def build_production_cycle(
 
     manager.initialize()
 
+    import xbmcaddon
     import xbmcgui
     from lib.firmware_ui import FirmwareUI
 
@@ -379,6 +373,6 @@ def build_production_cycle(
         initialize_registry=False,
         production_bootstrap=initial,
         production_reboot=True,
-        ui=FirmwareUI(xbmcgui),
+        ui=FirmwareUI(xbmcgui, localize=xbmcaddon.Addon().getLocalizedString),
         explicit_activity_check=env.check_explicit_activity,
     )

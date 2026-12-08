@@ -119,7 +119,6 @@ class FirmwareInstaller:
         reboot_check,
         ui=None,
         explicit_activity_check=None,
-        download_consent=None,
     ):
 
         require(
@@ -135,9 +134,8 @@ class FirmwareInstaller:
 
         self.ui = ui
         self.explicit_activity_check = explicit_activity_check or activity_check
-        self.download_consent = download_consent
         if not journal.manager.laboratory:
-            require(ui is not None and callable(explicit_activity_check) and callable(download_consent), "INTERACTIVE_INSTALL_REQUIRED")
+            require(ui is not None and callable(explicit_activity_check), "INTERACTIVE_INSTALL_REQUIRED")
         self.journal = journal
         self.manager = journal.manager
 
@@ -474,11 +472,6 @@ class FirmwareInstaller:
             refreshed = self.refresh_authorization(release)
             if refreshed.status != "AUTHORIZED":
                 return refreshed
-            # Also obtains consent for a candidate inherited from an older addon.
-            if self.download_consent is not None and self.download_consent(
-                release, local_identity
-            ) is not True:
-                return InstallResult("DEFERRED_DOWNLOAD_CONSENT")
             return self.stage_interactive(data, release)
 
         with activity.maintenance_exclusion(

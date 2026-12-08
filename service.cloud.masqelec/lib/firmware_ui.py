@@ -5,24 +5,13 @@ import time
 
 
 class FirmwareUI:
-    def __init__(self, gui, *, clock=time.monotonic):
+    def __init__(self, gui, *, clock=time.monotonic, localize=None):
         self.gui = gui
         self.clock = clock
+        self.localize = localize
         self.progress = None
         self.last_percent = -1
         self.last_update = None
-
-    def offer_download(self, current, publication):
-        size = publication.package.size_bytes / (1024 * 1024)
-        return self.gui.Dialog().yesno(
-            "Actualización de KodiELEC",
-            f"Versión instalada: {current}\n"
-            f"Nueva versión: {publication.version} ({size:.1f} MiB)\n"
-            "¿Desea descargar la actualización?",
-            nolabel="Más tarde",
-            yeslabel="Descargar",
-            defaultbutton=self.gui.DLG_YESNO_NO_BTN,
-        ) is True
 
     def offer_reboot(self, publication):
         return self.gui.Dialog().yesno(
@@ -37,6 +26,8 @@ class FirmwareUI:
 
     def begin_download(self, publication):
         self.close_download()
+        message = self.localize(30065) if self.localize else ""
+        self.notify(message or "Nueva actualización disponible. Iniciando descarga automática")
         self.progress = self.gui.DialogProgressBG()
         try:
             self.progress.create(

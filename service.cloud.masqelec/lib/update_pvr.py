@@ -13,6 +13,10 @@ from lib import pvr_config
 from lib import pvr_credentials
 from lib import pvr_epg_settings
 from lib import pvr_playlist
+from lib import pvr_native_playlist as native_playlist
+from lib import pvr_playlist_convergence as convergence
+from lib import tvheadend_lifecycle as lifecycle
+from lib import tvheadend_version as version
 
 from lib import tvheadend_boot as boot
 from lib import tvheadend_health as health
@@ -33,6 +37,8 @@ UPDATE_SUCCESS = {
     "UP_TO_DATE",
     "NO_RELEASE",
     "LOCAL_NEWER",
+    "ROLLED_BACK",
+    "FAILED_PACKAGE_BLOCKED",
 }
 
 RECOVERY_TERMINAL = {
@@ -113,19 +119,102 @@ def check_stack():
     return "PASS"
 
 
+def verify_playlist_identity(branch):
+    installed = transaction.identity(boot.ACTIVE_ADDON)
+    observed = health.verify_running(installed["binary_sha256"], _tvh_api_get_json)
+    if observed.get("health") != "PASS":
+        raise version.VersionError("TVH_SERVICE_UNVERIFIED")
+    variant = version.playlist_variant(
+        branch, installed["version"], observed.get("sw_version")
+    )
+    return variant, installed, observed["pid"]
+
+
+def sync_compatible_playlist(branch, base):
+    # The updater and early-boot recovery use this same lifecycle lock.
+    with lifecycle.Lifecycle(boot.TRANSACTION_ROOT).locked():
+        if pending_transaction():
+            return {"status": "DEFERRED_PENDING_TVH_TRANSACTION"}
+        def check_no_native_transition():
+            if native_playlist.busy():
+                raise version.VersionError("NATIVE_PLAYLIST_TRANSITION_PENDING")
+
+        try:
+            verified = verify_playlist_identity(branch)
+        except (OSError, ValueError, RuntimeError) as error:
+            reason = error.args[0] if isinstance(error, (version.VersionError,
+                         health.HealthError)) and error.args else type(error).__name__
+            log_utils.write_log("[PVR] Versión efectiva de Tvheadend: " + reason, "WARNING")
+            if native_playlist.busy() or os.path.lexists(pvr_playlist.PLAYLIST):
+                return {"status": "DEFERRED_TVH_VERSION_UNVERIFIED"}
+            # Both confirmed HLS-capable and older builds accept traditional.
+            return pvr_playlist.update(base, before_install=check_no_native_transition)
+
+        def recheck():
+            if pending_transaction() or verify_playlist_identity(branch) != verified:
+                raise version.VersionError("TVH_CHANGED_DURING_PLAYLIST_UPDATE")
+
+        def coordinate_transition():
+            import xbmc
+
+            from lib import jsonrpc_utils, tvheadend_activity, tvheadend_boot_install
+
+            return native_playlist.coordinate(
+                branch, verified, base, api_get=_tvh_api_get_json,
+                post=_tvh_api_post_form,
+                idle=lambda: tvheadend_activity.check_activity(
+                    xbmc.executeJSONRPC, _tvh_api_get_json
+                ).allowed,
+                restart=lambda: tvheadend_boot_install.systemctl(
+                    "--no-block", "restart", boot.TVH_UNIT
+                ),
+                rpc=jsonrpc_utils.jsonrpc_try, recheck=recheck,
+            )
+
+        if native_playlist.busy():
+            return coordinate_transition() or {"status": "DEFERRED_NATIVE_PLAYLIST"}
+
+        def recheck_ordinary():
+            recheck()
+            check_no_native_transition()
+
+        try:
+            return pvr_playlist.update(base, variant=verified[0], before_install=recheck_ordinary)
+        except pvr_playlist.PlaylistError as error:
+            if (error.args != ("HLS_PLAYLIST_METADATA_MISMATCH",)
+                    or not os.path.lexists(native_playlist.APPROVAL)):
+                raise
+            result = coordinate_transition()
+            if result is not None:
+                return result
+            raise
+
+
+def update_installed_tvheadend(branch, base):
+    if branch != "21":
+        return "DEFERRED_UNSUPPORTED_TVH_UPDATE_BRANCH"
+    try:
+        version.read_installed_version(boot.ACTIVE_ADDON / "addon.xml")
+    except (OSError, ValueError):
+        return "DEFERRED_TVH_VERSION_UNVERIFIED"
+    return runtime.run(
+        branch=branch, base=base, authorized=True, install_protection=True
+    )
+
+
 def update_playlist():
     """Interfaz compatible, sin mantenimiento destructivo."""
 
     try:
 
-        result = pvr_playlist.update(
-            constants.CLOUD_RAW_BASE
+        result = sync_compatible_playlist(
+            constants.CLOUD_BRANCH, constants.CLOUD_RAW_BASE
         )
 
         log_utils.write_log(
             "[pvr][playlist] {} channels={}".format(
                 result["status"],
-                result["channels"],
+                result.get("channels", 0),
             )
         )
 
@@ -171,6 +260,7 @@ def update_pvr():
             "tvheadend_update": "Tvheadend",
             "tvheadend_config": "Configuración",
             "health": "Salud",
+            "convergence": "Convergencia IPTV",
             "recovery": "Recuperación",
             "pending_transaction": "Transacción pendiente",
             "recovered_transaction": "Transacción recuperada",
@@ -245,14 +335,19 @@ def update_pvr():
 
         except Exception as error:
 
-            steps[name] = type(error).__name__
+            code = error.args[0] if error.args else None
+            steps[name] = (
+                code if isinstance(error, pvr_playlist.PlaylistError)
+                and isinstance(code, str) and code.isascii()
+                and code.replace("_", "").isupper() else type(error).__name__
+            )
             failures.append(name)
 
             return False, None
 
-    # 1. Recuperacion antes de ajustes o descargas.
-
-    if pending_transaction():
+    # Recover first, but still select for the recovered version in this cycle.
+    recovered = pending_transaction()
+    if recovered:
 
         ok, outcome = run_step(
             "recovery",
@@ -280,8 +375,6 @@ def update_pvr():
 
         deferred.append("recovered_transaction")
 
-        return finish()
-
     # 2. Credenciales antes de actualizar la playlist.
 
     credentials_ok, _ = run_step(
@@ -295,24 +388,6 @@ def update_pvr():
 
         credentials_ok = False
         failures.append("credentials")
-
-    # 3. La playlist siempre precede al actualizador TVH.
-
-    playlist_ok = False
-
-    if credentials_ok:
-
-        playlist_ok, _ = run_step(
-            "playlist",
-            lambda: pvr_playlist.update(base),
-        )
-
-        if playlist_ok and steps["playlist"] not in (
-            "UPDATED", "UNCHANGED",
-        ):
-
-            playlist_ok = False
-            failures.append("playlist")
 
     # 4. Ajustes necesarios para el grabber nativo.
 
@@ -330,18 +405,12 @@ def update_pvr():
         settings_ok = False
         failures.append("xmltv_settings")
 
-    # No instalar un TVH nuevo si la playlist no esta lista.
-
-    if playlist_ok and settings_ok:
+    # The updater retains its gate for convergence of the current local list.
+    if not recovered and credentials_ok and settings_ok and not native_playlist.busy():
 
         ok, outcome = run_step(
             "tvheadend_update",
-            lambda: runtime.run(
-                branch=branch,
-                base=base,
-                authorized=True,
-                install_protection=True,
-            ),
+            lambda: update_installed_tvheadend(branch, base),
         )
 
         if ok:
@@ -362,6 +431,25 @@ def update_pvr():
         failures.append("pending_transaction")
 
         return finish()
+
+    if credentials_ok:
+        playlist_ok, result = run_step(
+            "playlist", lambda: sync_compatible_playlist(branch, base)
+        )
+        if playlist_ok:
+            status = steps["playlist"]
+            if result.get("fallback"):
+                log_utils.write_log("[PVR] HLS no disponible; instalada playlist tradicional", "WARNING")
+            if str(status).startswith("DEFERRED_"):
+                deferred.append("playlist")
+            elif status not in ("UPDATED", "UNCHANGED"):
+                failures.append("playlist")
+            elif branch == "21":
+                ok, observed = run_step("convergence", lambda: convergence.check(_tvh_api_get_json))
+                if ok and observed != convergence.CONVERGED:
+                    deferred.append("convergence")
+        if "playlist" in failures or "playlist" in deferred:
+            return finish()
 
     # 5. Configuracion mediante la API nativa.
 

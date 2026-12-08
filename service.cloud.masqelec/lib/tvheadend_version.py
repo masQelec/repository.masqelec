@@ -128,6 +128,22 @@ def read_installed_version(
     return parse_installed_addon_xml(raw)
 
 
+def playlist_variant(branch, installed_version, running_version):
+    """Select from the verified running addon, never from a release offer."""
+    installed = parse_version(installed_version)
+    reported = running_version.strip() if isinstance(running_version, str) else ""
+    if not VERSION_PATTERN.fullmatch(reported):
+        marker = " ~ LibreELEC Tvh-addon v"
+        prefix, separator, reported = reported.rpartition(marker)
+        if not prefix or not separator:
+            raise VersionError("TVH_RUNNING_VERSION_UNVERIFIED")
+    if parse_version(reported) != installed:
+        raise VersionError("TVH_RUNTIME_VERSION_MISMATCH")
+    if branch == "21" and installed[0] == 21 and installed >= (21, 3, 14, 0):
+        return "hls"
+    return "traditional"
+
+
 def decide_update(
     distribution,
     device,
