@@ -70,6 +70,12 @@ def main():
                 + type(policy_error).__name__
             )
 
+        try:
+            from lib import pvr_hts_update
+            print(f"PVR_HTS_EARLY_BOOT={pvr_hts_update.boot_recover()}")
+        except Exception as error:
+            print("PVR_HTS_EARLY_BOOT=BLOCKED_" + type(error).__name__)
+
         return 0
 
     except Exception as error:
