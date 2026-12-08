@@ -130,7 +130,21 @@ def protected():
     return policy.inspect_policy(addon_id=ADDON_ID)
 
 
+def recover_previous():
+    previous = manager(ACTIVE, PREVIOUS_ROOT)
+    if not (PREVIOUS_ROOT / "journal.json").exists() or (PREVIOUS_ROOT / "confirmed").is_file():
+        return False
+    with lifecycle.Lifecycle(PREVIOUS_ROOT).locked():
+        require(boot_policy.boot_context(), "PVR_HTS_NOT_QUIESCENT")
+        if previous.inspect()["state"] == "ROLLED_BACK":
+            return False
+        previous.rollback(boot_policy.boot_context)
+        return True
+
+
 def boot_recover():
+    if recover_previous():
+        return "PREVIOUS_ROLLED_BACK"
     tx = manager()
     if not tx.journal.exists():
         return "IDLE"
