@@ -93,7 +93,7 @@ def validate_root(root):
     )
 
 
-def extract_validated_zip(zip_path, candidate):
+def extract_validated_zip(zip_path, candidate, addon_id=manifest.ADDON_ID):
 
     with zipfile.ZipFile(zip_path) as archive:
 
@@ -102,7 +102,7 @@ def extract_validated_zip(zip_path, candidate):
             parts = info.filename.rstrip("/").split("/")
 
             require(
-                parts[0] == manifest.ADDON_ID
+                parts[0] == addon_id
                 and all(
                     part not in ("", ".", "..")
                     for part in parts

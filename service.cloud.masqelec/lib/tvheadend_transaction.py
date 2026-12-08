@@ -227,8 +227,13 @@ def validate_identity(data):
 
 class DirectoryTransaction:
 
-    def __init__(self, active, root):
+    def __init__(self, active, root, *, addon_id=ADDON_ID, identify=identity,
+                 compare=compare_versions, validate=validate_identity):
 
+        self.addon_id = addon_id
+        self.identify = identify
+        self.compare = compare
+        self.validate = validate
         self.active = Path(active)
         self.root = Path(root)
 
@@ -239,7 +244,7 @@ class DirectoryTransaction:
     def _layout(self):
 
         require(
-            self.active.name == ADDON_ID,
+            self.active.name == self.addon_id,
             "INVALID_ACTIVE_ADDON_PATH",
         )
 
@@ -410,11 +415,11 @@ class DirectoryTransaction:
             "INVALID_JOURNAL_SCHEMA",
         )
 
-        validate_identity(record["old"])
-        validate_identity(record["new"])
+        self.validate(record["old"])
+        self.validate(record["new"])
 
         require(
-            compare_versions(
+            self.compare(
                 record["new"]["version"],
                 record["old"]["version"],
             ) > 0,
@@ -425,8 +430,8 @@ class DirectoryTransaction:
 
     def _orientation(self, record):
 
-        active = identity(self.active)
-        candidate = identity(self.candidate)
+        active = self.identify(self.active)
+        candidate = self.identify(self.candidate)
 
         if (
             active == record["old"]
@@ -453,11 +458,11 @@ class DirectoryTransaction:
                 "JOURNAL_ALREADY_EXISTS",
             )
 
-            old = identity(self.active)
-            new = identity(self.candidate)
+            old = self.identify(self.active)
+            new = self.identify(self.candidate)
 
             require(
-                compare_versions(
+                self.compare(
                     new["version"],
                     old["version"],
                 ) > 0,

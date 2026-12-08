@@ -467,4 +467,17 @@ def update_pvr():
         check_stack,
     )
 
+    if branch == "21":
+        from lib import pvr_hts_update
+
+        if pvr_hts_update.ACTIVE.is_dir():
+            def update_pvr_hts():
+                import xbmc
+
+                return pvr_hts_update.run(
+                    branch, base, xbmc.executeJSONRPC, _tvh_api_get_json
+                )
+
+            run_step("pvr_hts_update", update_pvr_hts)
+
     return finish()
