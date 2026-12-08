@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: KODI Main\n"
 "Report-Msgid-Bugs-To: translations@kodi.tv\n"
 "POT-Creation-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"PO-Revision-Date: 2025-11-07 11:14+0000\n"
+"PO-Revision-Date: 2026-12-08 21:57+0100\n"
 "Last-Translator: Alfonso Cachero <alfonso.cachero@gmail.com>\n"
 "Language-Team: Spanish (Spain) <https://kodi.weblate.cloud/projects/kodi-core/kodi-main/es_es/>\n"
 "Language: es_es\n"
@@ -13,6 +13,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Weblate 5.14\n"
+
+# Revisión de compatibilidad KodiELEC: referencia en_GB del sistema; traducciones complementadas.
 
 msgctxt "#0"
 msgid "Programs"
@@ -52,7 +54,7 @@ msgstr "Meteorología"
 
 msgctxt "#9"
 msgid "Kodi media center"
-msgstr "Kodi media center"
+msgstr "Centro multimedia Kodi"
 
 #. Weather token
 msgctxt "#11"
@@ -509,8 +511,8 @@ msgid "Current:"
 msgstr "Actual:"
 
 msgctxt "#144"
-msgid "Build:"
-msgstr "Compilación:"
+msgid "Build"
+msgstr "Compilación"
 
 msgctxt "#145"
 msgid "Network:"
@@ -625,8 +627,8 @@ msgid "Display 4:3 videos as"
 msgstr "Mostrar vídeos 4:3 como"
 
 msgctxt "#174"
-msgid "Compiled:"
-msgstr "Compilado:"
+msgid "Compiled"
+msgstr "Compilado"
 
 msgctxt "#175"
 msgid "Moods"
@@ -1818,8 +1820,8 @@ msgid "[active]"
 msgstr "[activo]"
 
 msgctxt "#462"
-msgid "Subtitle stream"
-msgstr "Pista de subtítulos"
+msgid "Subtitle"
+msgstr "Subtítulo"
 
 msgctxt "#463"
 msgid "Backlight"
@@ -4834,6 +4836,14 @@ msgctxt "#12014"
 msgid "Last updated"
 msgstr "Última actualización"
 
+msgctxt "#12015"
+msgid "Select video version"
+msgstr "Seleccionar versión del vídeo"
+
+msgctxt "#12016"
+msgid "Select video extra"
+msgstr "Seleccionar extra del vídeo"
+
 #. Label of various controls for starting playback from the beginning
 msgctxt "#12021"
 msgid "Play from beginning"
@@ -5097,8 +5107,8 @@ msgid "Total uptime"
 msgstr "Tiempo total encendido"
 
 msgctxt "#12395"
-msgid "Battery level"
-msgstr "Nivel de batería"
+msgid "Linux version"
+msgstr "Versión de Linux"
 
 #. Label of button in the System Info screen asking for donations. "Thank you!" is used to convey gratitude to the users of our beloved software.
 msgctxt "#12396"
@@ -6046,6 +6056,10 @@ msgctxt "#13427"
 msgid "Allow hardware acceleration - DXVA2"
 msgstr "Permitir aceleración por hardware - DXVA2"
 
+msgctxt "#13428"
+msgid "Allow hardware acceleration - CrystalHD"
+msgstr "Permitir aceleración por hardware - CrystalHD"
+
 msgctxt "#13429"
 msgid "Allow hardware acceleration - VTBDecoder"
 msgstr "Permitir aceleración por hardware - VTBDecoder"
@@ -6056,7 +6070,7 @@ msgstr "Permitir uso de decodificador DRM PRIME"
 
 msgctxt "#13431"
 msgid "Pixel shaders"
-msgstr "Pixel shaders"
+msgstr "Sombreadores de píxeles"
 
 msgctxt "#13432"
 msgid "Allow hardware acceleration - VideoToolbox"
@@ -6084,8 +6098,8 @@ msgid "Prefer VDPAU video mixer"
 msgstr "Preferir mezclador de vídeo VDPAU"
 
 msgctxt "#13438"
-msgid "Allow hardware acceleration with DRM PRIME"
-msgstr "Permitir aceleración por hardware con DRM PRIME"
+msgid "Allow hardware acceleration - amcodec"
+msgstr "Permitir aceleración por hardware - amcodec"
 
 msgctxt "#13439"
 msgid "Allow hardware acceleration - MediaCodec"
@@ -6315,8 +6329,8 @@ msgid "Threshold for pitch correction"
 msgstr "Umbral para corrección de tono"
 
 msgctxt "#13518"
-msgid "When the speed change exceeds this threshold, a pitch-correction filter will be applied. This avoids the \"chipmunk voices\" that normally result from speeding up a video"
-msgstr "Cuando el cambio de velocidad excede este umbral, se aplicará filtro de corrección de tono. Esto evita las \"voces ardillita\" que resultan al acelerar un vídeo"
+msgid "When the speed change exceeds this threshold, a pitch-correction filter will be applied. This avoids the \"chipmonk voices\" that normally result from speeding up a video"
+msgstr "Cuando el cambio de velocidad supera este umbral, se aplica un filtro de corrección de tono. Esto evita las voces agudas que suelen resultar al acelerar un vídeo."
 
 msgctxt "#13519"
 msgid "Embedded art"
@@ -6704,6 +6718,14 @@ msgstr "Eliminar de favoritos"
 msgctxt "#14078"
 msgid "Colours"
 msgstr "Colores"
+
+msgctxt "#14079"
+msgid "Timezone country"
+msgstr "País de la zona horaria"
+
+msgctxt "#14080"
+msgid "Timezone"
+msgstr "Zona horaria"
 
 msgctxt "#14081"
 msgid "File lists"
@@ -7137,18 +7159,85 @@ msgctxt "#14277"
 msgid "Allow remote control from applications on other systems"
 msgstr "Permitir control remoto desde aplicaciones en otros equipos"
 
-# empty strings from id 14278 to 14279
+msgctxt "#14278"
+msgid "KodiELEC"
+msgstr "KodiELEC"
+
+msgctxt "#14279"
+msgid "This category contains settings added for KodiELEC."
+msgstr "Esta categoría contiene los ajustes añadidos para KodiELEC."
+
 msgctxt "#14280"
-msgid "Maintenance"
-msgstr "Mantenimiento"
+msgid "Disable noise reduction"
+msgstr "Desactivar reducción de ruido"
 
 msgctxt "#14281"
-msgid "Clean image cache"
-msgstr "Limpiar caché de imágenes"
+msgid "Enable this to disable noise reduction. Requires reboot."
+msgstr "Activa esta opción para desactivar la reducción de ruido. Requiere reiniciar."
 
 msgctxt "#14282"
-msgid "Immediately remove unused images from the cache - images not associated with an item in the media library nor viewed recently. Kodi does this over time in the background."
-msgstr "Elimina inmediatamente las imágenes no usadas (no asociadas a ningún elemento de la colección o no vistas recientemente) de la caché. Kodi hace esto en segundo plano a veces."
+msgid "Tone map SDR to HDR"
+msgstr "Conversión tonal de SDR a HDR"
+
+msgctxt "#14283"
+msgid "Intended for HDR enabled displays - not recommended. Turn this On to have HDR mode always on. GUI and SDR content will be tone mapped. Requires reboot."
+msgstr "Pensado para pantallas compatibles con HDR; no se recomienda. Activa esta opción para mantener siempre activo el modo HDR. Se aplicará conversión tonal a la interfaz y al contenido SDR. Requiere reiniciar."
+
+msgctxt "#14284"
+msgid "Tone map HDR to SDR"
+msgstr "Conversión tonal de HDR a SDR"
+
+msgctxt "#14285"
+msgid "Intended for SDR displays. Turn this On to have HDR content tone mapped to SDR. This improves color saturation and contrast of HDR content on SDR displays. Requires reboot."
+msgstr "Pensado para pantallas SDR. Activa esta opción para convertir tonalmente el contenido HDR a SDR. Esto mejora la saturación del color y el contraste del contenido HDR en pantallas SDR. Requiere reiniciar."
+
+msgctxt "#14286"
+msgid "Force display colour depth"
+msgstr "Forzar profundidad de color de pantalla"
+
+msgctxt "#14287"
+msgid "Force display colour depth to set value if display mode does support it. Requires resolution change to get active."
+msgstr "Fuerza la profundidad de color de pantalla al valor seleccionado si el modo de pantalla lo admite. Requiere cambiar la resolución para aplicarse."
+
+msgctxt "#14288"
+msgid "Force colour subsampling"
+msgstr "Forzar submuestreo de color"
+
+msgctxt "#14289"
+msgid "Force colour subsampling to set value. Requires resolution change to get active."
+msgstr "Fuerza el submuestreo de color al valor seleccionado. Requiere cambiar la resolución para aplicarse."
+
+msgctxt "#14290"
+msgid "Disable GUI scaling"
+msgstr "Desactivar escalado de la interfaz"
+
+msgctxt "#14291"
+msgid "For optimal performance across all devices, the GUI is rendered at 1080P and scaled to 4K by default, this option disables that scaling and renders the GUI at 4K. This can make thumbnails and other textures sharper, however some devices may have issues with this option being set. Requires reboot."
+msgstr "Para obtener un rendimiento óptimo en todos los dispositivos, la interfaz se renderiza a 1080p y se escala a 4K de forma predeterminada. Esta opción desactiva el escalado y renderiza la interfaz a 4K. Esto puede mejorar la nitidez de las miniaturas y otras texturas, aunque algunos dispositivos pueden presentar problemas al activarla. Requiere reiniciar."
+
+msgctxt "#14292"
+msgid "RGB"
+msgstr "RGB"
+
+msgctxt "#14293"
+msgid "4:2:0"
+msgstr "4:2:0"
+
+msgctxt "#14294"
+msgid "4:2:2"
+msgstr "4:2:2"
+
+msgctxt "#14295"
+msgid "4:4:4"
+msgstr "4:4:4"
+
+msgctxt "#14296"
+msgid "Disable Dolby Vision support"
+msgstr "Desactivar compatibilidad con Dolby Vision"
+
+msgctxt "#14297"
+msgid "Use this option to disable Dolby Vision support if available."
+msgstr "Usa esta opción para desactivar la compatibilidad con Dolby Vision, si está disponible."
 
 #. pvr "channels" settings group label
 msgctxt "#14301"
@@ -7169,6 +7258,34 @@ msgstr "Actualizaciones"
 msgctxt "#14304"
 msgid "RDS Radio"
 msgstr "Radio RDS"
+
+msgctxt "#14424"
+msgid "Dolby Vision Led mode"
+msgstr "Modo de procesamiento Dolby Vision"
+
+msgctxt "#14425"
+msgid "Choose TV-Led (RGB 4:4:4) or Player-Led (YCbCr 4:2:2) mode for Dolby Vision."
+msgstr "Elige el modo TV-Led (RGB 4:4:4) o Player-Led (YCbCr 4:2:2) para Dolby Vision."
+
+msgctxt "#14426"
+msgid "TV-Led"
+msgstr "TV-Led (televisor)"
+
+msgctxt "#14427"
+msgid "Player-Led"
+msgstr "Player-Led (reproductor)"
+
+#. Title of Dolby Vision level 5 metadata zero override setting
+#: system/settings/settings.xml
+msgctxt "#14428"
+msgid "Override level 5 metadata to zero"
+msgstr "Forzar a cero los metadatos de nivel 5"
+
+#. Help text for setting "Dolby Vision: Override level 5 metadata to zero" of label #39202
+#: system/settings/settings.xml
+msgctxt "#14429"
+msgid "If enabled, Dolby Vision files will have level 5 (active area) metadata overridden to zero offsets. Enable if your TV has issues with incorrectly cropped image in Dolby Vision playback."
+msgstr "Si se activa, los desplazamientos de los metadatos de nivel 5 (área activa) de los archivos Dolby Vision se forzarán a cero. Activa esta opción si tu televisor recorta incorrectamente la imagen durante la reproducción de Dolby Vision."
 
 msgctxt "#15011"
 msgid "{0:d} Items failed to export"
@@ -7618,6 +7735,14 @@ msgctxt "#16297"
 msgid "Smooth"
 msgstr "Suavizado"
 
+msgctxt "#16298"
+msgid "Shows the game's pixels without any modifications."
+msgstr "Muestra los píxeles del juego sin modificaciones."
+
+msgctxt "#16299"
+msgid "Removes the jagged edges of pixels by evenly fading between adjacent pixels."
+msgstr "Suaviza los bordes dentados de los píxeles mediante una transición uniforme entre píxeles adyacentes."
+
 msgctxt "#16300"
 msgid "Video scaling method"
 msgstr "Método de escalado de vídeo"
@@ -7950,14 +8075,13 @@ msgctxt "#19034"
 msgid "There is already a timer set for this event"
 msgstr "Ya hay un temporizador configurado para este evento"
 
-#. message box text stating that a pvr channel could not be played.
 msgctxt "#19035"
-msgid "{0:s} can't be played."
-msgstr "No se puede reproducir {0:s}."
+msgid "{0:s} can't be played. Check the log for more information about this message."
+msgstr "No se puede reproducir {0:s}. Consulta el registro para obtener más información sobre este mensaje."
 
 msgctxt "#19036"
-msgid "This recording can't be played."
-msgstr "La grabación no se puede reproducir."
+msgid "This recording can't be played. Check the log for more information about this message."
+msgstr "No se puede reproducir esta grabación. Consulta el registro para obtener más información sobre este mensaje."
 
 #. pvr settings "show signal quality" label
 msgctxt "#19037"
@@ -7994,12 +8118,12 @@ msgid "Recording"
 msgstr "Grabación"
 
 msgctxt "#19044"
-msgid "Please check your configuration."
-msgstr "Por favor, compruebe la configuración."
+msgid "Please check your configuration. Check the log for more information about this message."
+msgstr "Comprueba la configuración. Consulta el registro para obtener más información sobre este mensaje."
 
 msgctxt "#19045"
-msgid "No PVR clients have been started yet. Wait for the PVR clients to start up."
-msgstr "Aún no se ha iniciado ningún clientes PVR. Espere a que se inicien los clientes PVR."
+msgid "No PVR clients have been started yet. Wait for the PVR clients to start up. Check the log for more information about this message."
+msgstr "Todavía no se ha iniciado ningún cliente PVR. Espera a que se inicien los clientes PVR. Consulta el registro para obtener más información sobre este mensaje."
 
 msgctxt "#19046"
 msgid "New channel"
@@ -8309,20 +8433,17 @@ msgctxt "#19108"
 msgid "Fallback framerate"
 msgstr "Velocidad de fotogramas alternativa"
 
-#. message box text stating that a timer could not be saved
 msgctxt "#19109"
-msgid "Could not save the timer."
-msgstr "No se pudo guardar el temporizador."
+msgid "Could not save the timer. Check the log for more information about this message."
+msgstr "No se pudo guardar el temporizador. Consulta el registro para obtener más información sobre este mensaje."
 
-#. message box text stating that a timer could not be deleted
 msgctxt "#19110"
-msgid "Could not delete the timer."
-msgstr "No se pudo eliminar el temporizador."
+msgid "Could not delete the timer. Check the log for more information about this message."
+msgstr "No se pudo eliminar el temporizador. Consulta el registro para obtener más información sobre este mensaje."
 
-#. message box text stating that a PVR backend error occurred
 msgctxt "#19111"
-msgid "PVR backend error."
-msgstr "Error de servidor PVR."
+msgid "PVR backend error. Check the log for more information about this message."
+msgstr "Error del servidor PVR. Consulta el registro para obtener más información sobre este mensaje."
 
 #. delete recordings confirmation message box text
 msgctxt "#19112"
@@ -8569,10 +8690,9 @@ msgctxt "#19163"
 msgid "Recordings"
 msgstr "Grabaciones"
 
-#. error box text stating that recording could not be started
 msgctxt "#19164"
-msgid "Could not start recording."
-msgstr "No se pudo empezar a grabar."
+msgid "Could not start recording. Check the log for more information about this message."
+msgstr "No se pudo iniciar la grabación. Consulta el registro para obtener más información sobre este mensaje."
 
 #. Label for "switch to channel" button""
 msgctxt "#19165"
@@ -8599,10 +8719,9 @@ msgctxt "#19169"
 msgid "Hide video information box"
 msgstr "Ocultar cuadro de información de vídeo"
 
-#. error box text stating that recording could not be stopped
 msgctxt "#19170"
-msgid "Could not stop recording."
-msgstr "No se pudo detener la grabación."
+msgid "Could not stop recording. Check the log for more information about this message."
+msgstr "No se pudo detener la grabación. Consulta el registro para obtener más información sobre este mensaje."
 
 #. pvr settings "start playback full screen" setting label
 msgctxt "#19171"
@@ -8715,10 +8834,9 @@ msgctxt "#19192"
 msgid "None of the connected PVR backends supports scanning for channels."
 msgstr "Ninguno de los servidores PVR conectados admite la búsqueda de canales."
 
-#. error message box text stating that a given pvr channel could not be played
 msgctxt "#19193"
-msgid "The channel scan can't be started."
-msgstr "No se puede iniciar la búsqueda de canales."
+msgid "The channel scan can't be started. Check the log for more information about this message."
+msgstr "No se puede iniciar la búsqueda de canales. Consulta el registro para obtener más información sobre este mensaje."
 
 #. unused?
 msgctxt "#19194"
@@ -9054,10 +9172,9 @@ msgctxt "#19262"
 msgid "Parental control. Enter PIN:"
 msgstr "Control parental. Introduzca PIN:"
 
-#. message box text stating that a timer could not be updated
 msgctxt "#19263"
-msgid "Could not update the timer."
-msgstr "No se pudo actualizar la programación."
+msgid "Could not update the timer. Check the log for more information about this message."
+msgstr "No se pudo actualizar el temporizador. Consulta el registro para obtener más información sobre este mensaje."
 
 #. label for 'incorrect pin' error dialog header
 msgctxt "#19264"
@@ -9406,7 +9523,7 @@ msgstr "Canal cambiado por recordatorio PVR de cierre automático de '{0:s}' en 
 #. text for event log entry for logging auto scheduled recordings for auto-closed reminders
 msgctxt "#19333"
 msgid "Switched to channel for auto-closed PVR reminder for channel '{0:s}' at '{1:s}'"
-msgstr "Canal cambiado por recordatorio PVR de cierre automático en el canal '{0:s}' a las '{0:s}'"
+msgstr "Canal cambiado por recordatorio PVR de cierre automático en el canal '{0:s}' a las '{1:s}'"
 
 #. generic label for pvr providers used in different places
 msgctxt "#19334"
@@ -10857,7 +10974,7 @@ msgstr "Inicia sesión y edita tu perfil"
 
 msgctxt "#20259"
 msgid "Network File System (NFS)"
-msgstr "Network File System (NFS)"
+msgstr "Sistema de archivos de red (NFS)"
 
 msgctxt "#20260"
 msgid "Secure Shell (SSH / SFTP)"
@@ -12029,7 +12146,7 @@ msgstr "El control remoto envía pulsaciones de teclado"
 #. Label for controls used to edit something (e.g. setting "Appearance -> Skin -> Edit" or a context menu entry to open timer settings dialog)
 msgctxt "#21450"
 msgid "Edit"
-msgstr "- Editar"
+msgstr "Editar"
 
 msgctxt "#21451"
 msgid "Internet connection required."
@@ -12250,6 +12367,10 @@ msgstr "Modelo de cámara"
 msgctxt "#21824"
 msgid "EXIF comment"
 msgstr "Comentario EXIF"
+
+msgctxt "#21825"
+msgid "Firmware"
+msgstr "Firmware"
 
 msgctxt "#21826"
 msgid "Aperture"
@@ -13681,7 +13802,7 @@ msgstr "Teléfono"
 #. EMail address (if present)
 msgctxt "#29911"
 msgid "EMail"
-msgstr "EMail"
+msgstr "Correo electrónico"
 
 #. SMS message number (if present)
 msgctxt "#29912"
@@ -14036,7 +14157,7 @@ msgstr "Conductores"
 #. Node title for music artist role, plural of #38040
 msgctxt "#29991"
 msgid "DJ Mixers"
-msgstr "DJ Mixers"
+msgstr "Mezcladores DJ"
 
 #. Node title for music artist role, plural of #38035
 msgctxt "#29992"
@@ -14476,25 +14597,21 @@ msgctxt "#34113"
 msgid "To keep certain AVRs powered we send an inaudible random noise signal. You can disable this setting if you are using headphone or analog output."
 msgstr "Para mantener ciertos AVR encendidos, enviamos una señal de ruido aleatorio inaudible. Puede desactivar este ajuste si está utilizando auriculares o salida analógica."
 
-#. Indicates if Audio Engine should include lfe when downmixing
 msgctxt "#34114"
-msgid "Include LFE when downmixing"
-msgstr "Incluir LFE al realizar downmix"
+msgid "8 bits"
+msgstr "8 bits"
 
-#. Description of setting with label #34114 "Include LFE when downmixing"
 msgctxt "#34115"
-msgid "If enabled, this setting will include lfe channel into the mixing when there is no dedicated LFE output channel available. This only makes sense for full range speakers."
-msgstr "Si está habilitado, esta configuración incluirá el canal LFE en la mezcla cuando no haya un canal de salida LFE dedicado disponible. Esto solo tiene sentido para altavoces de rango completo."
+msgid "10 bits"
+msgstr "10 bits"
 
-#. Description of setting with label #34114 "Include LFE when downmixing"
 msgctxt "#34116"
-msgid "Off"
-msgstr "Desactivado"
+msgid "12 bits"
+msgstr "12 bits"
 
-#. Description of setting with label #34114 "Include LFE when downmixing"
 msgctxt "#34117"
-msgid "50%"
-msgstr "50%"
+msgid "16 bits"
+msgstr "16 bits"
 
 #. Description of setting with label #34114 "Include LFE when downmixing"
 msgctxt "#34118"
@@ -15109,7 +15226,7 @@ msgstr "No hay mandos conectados"
 #. This string is an early meme from the late 1990's that made fun of the poor translation in the 16-bit game Zero Wing from the late 1980's. DO NOT TRANSLATE!
 msgctxt "#35200"
 msgid "ALL YOUR BASE ARE BELONG[CR]TO US"
-msgstr "ALL YOUR BASE ARE BELONG[CR]TO US"
+msgstr "TODAS VUESTRAS BASES[CR]NOS PERTENECEN"
 
 #. Name of group in "Games -> General" for configuring gameplay
 msgctxt "#35201"
@@ -15323,6 +15440,10 @@ msgctxt "#35254"
 msgid "Save the game automatically during game play, if supported. Resume playing where you left off."
 msgstr "Guarda el progreso automáticamente durante el juego, si es soportado. Continúa jugando donde lo dejaste."
 
+msgctxt "#35255"
+msgid "Saved with:"
+msgstr "Guardado con:"
+
 #. Error message when a game client fails to install when a game is being launched
 msgctxt "#35256"
 msgid "Failed to install add-on."
@@ -15513,8 +15634,8 @@ msgid "Switch source to this device on startup"
 msgstr "Cambiar fuente a este dispositivo al iniciar"
 
 msgctxt "#36021"
-msgid "Physical address (overrules HDMI port)"
-msgstr "Dirección física (prevalece sobre puerto HDMI)"
+msgid "Physical address"
+msgstr "Dirección física"
 
 msgctxt "#36023"
 msgid "Configuration updated"
@@ -15650,6 +15771,30 @@ msgctxt "#36053"
 msgid "Tuner Device"
 msgstr "Dispositivo sintonizador"
 
+msgctxt "#36054"
+msgid "Minutes standby is delayed after Screensaver is activated"
+msgstr "Minutos de espera antes de entrar en reposo tras activarse el salvapantallas"
+
+msgctxt "#36055"
+msgid "Put devices in standby by Screensaver on paused video"
+msgstr "Poner los dispositivos en reposo mediante el salvapantallas cuando el vídeo está en pausa"
+
+msgctxt "#36056"
+msgid "OSD name"
+msgstr "Nombre en pantalla (OSD)"
+
+msgctxt "#36057"
+msgid "Wake-Up by auto power on"
+msgstr "Activación mediante encendido automático"
+
+msgctxt "#36058"
+msgid "Wake-Up by streaming path/routing change"
+msgstr "Activación mediante cambio de ruta de transmisión"
+
+msgctxt "#36059"
+msgid "Wake-Up by active route"
+msgstr "Activación mediante ruta activa"
+
 # empty strings from id 36054 to 36095
 #. Label of setting "System / Display / Use system HDR/SDR brightness balance"
 msgctxt "#36096"
@@ -15755,6 +15900,14 @@ msgstr "Selecciona los formatos para la temperatura, fecha y hora. Las opciones 
 msgctxt "#36116"
 msgid "Choose which character set is used for displaying text in the user interface. This doesn't change the character set used for subtitles, for that go to Player > Language."
 msgstr "Define el conjunto de carácteres que se usará para el texto de la interfaz de usuario. No cambia el conjunto de carácteres de los subtítulos. Para ello, vaya a Reproductor > Idioma."
+
+msgctxt "#36117"
+msgid "Select country location."
+msgstr "Selecciona el país."
+
+msgctxt "#36118"
+msgid "Select your current timezone."
+msgstr "Selecciona tu zona horaria."
 
 #. Description of setting with label #285 "Preferred audio language"
 msgctxt "#36119"
@@ -15948,6 +16101,10 @@ msgctxt "#36158"
 msgid "Enable DXVA2 hardware decoding of video files."
 msgstr "Activa DXVA2 para la decodificación por hardware de archivos de vídeo."
 
+msgctxt "#36159"
+msgid "Enable CrystalHD decoding of video files."
+msgstr "Activa la decodificación CrystalHD de archivos de vídeo."
+
 #. Description of setting with label #13429 "Allow hardware acceleration (VDADecoder)"
 msgctxt "#36160"
 msgid "Enable VTB hardware decoding of video files."
@@ -16033,10 +16190,9 @@ msgctxt "#36176"
 msgid "This category contains the settings for how video file lists are handled."
 msgstr "Esta categoría contiene los ajustes sobre cómo se manejan las listas de archivos de vídeo."
 
-#. Description of setting with label #22079 "Default select action"
 msgctxt "#36177"
-msgid "Toggle between [Choose], [Play] (default), [Show information] and [Queue item].[CR][Choose] will open a context menu to select an item, e.g. show information.[CR][Play] will play videos as defined by the setting 'Default play action'.[CR][Show information] will open the video's information dialog.[CR][Queue item] will append the video to the video playlist."
-msgstr "Cambiar entre [Elegir], [Reproducir] (por defecto), [Mostrar información] y [Encolar elemento].[CR][Elegir] abre un menú contextual para elegir una opción, p.ej. Mostrar información.[CR][Reproducir] reproducirá los vídeos tal y como está definido en el ajuste 'Acción por defecto al reproducir'.[CR][Mostrar información] abrirá la ventana de información del vídeo.[CR][Encolar elemento] añadirá el vídeo a la lista de reproducción."
+msgid "Toggle between [Choose], [Play] (default), [Resume], [Show information] and [Queue item].[CR][Choose] will open a context menu to select an item, e.g. show information.[CR][Play] will automatically play videos from the beginning or if a resume point is present ask whether to play from beginning or to resume.[CR][Resume] Will automatically resume videos from the last position that you were viewing them.[CR][Show information] will open the video's information dialog.[CR][Queue item] will append the video to the video playlist."
+msgstr "Cambia entre [Elegir], [Reproducir] (por defecto), [Reanudar], [Mostrar información] y [Encolar elemento].[CR][Elegir] abre un menú contextual para seleccionar una opción, por ejemplo, mostrar información.[CR][Reproducir] reproduce los vídeos desde el principio o, si hay un punto de reanudación, pregunta si se desea reproducir desde el principio o reanudar.[CR][Reanudar] reanuda automáticamente los vídeos desde la última posición vista.[CR][Mostrar información] abre la ventana de información del vídeo.[CR][Encolar elemento] añade el vídeo a la lista de reproducción."
 
 #. Description of setting with label #20433 "Extract thumbnails and video information"
 msgctxt "#36178"
@@ -16160,10 +16316,9 @@ msgctxt "#36203"
 msgid "Enables the \"Personal Video Recorder\" (PVR) features. This requires that at least one PVR add-on is installed."
 msgstr "Activa las funcionalidades de \"Grabador de vídeo personal\" (PVR). Requiere al menos un add-on PVR instalado."
 
-#. Description of setting with label #22076 "Default play action"
 msgctxt "#36204"
-msgid "Toggle between [Ask if resumable] (default), [Resume] and [Play from beginning].[CR][Ask if resumable] will ask whether to play from beginning or to resume (if a resume point is present).[CR][Resume] will automatically resume playback from the last position that you were viewing them. If no resume point is set, playback will automatically start from the beginning.[CR][Play from beginning] will automatically start playback from beginning, ignoring any existing resume positions."
-msgstr "Cambia entre [Preguntar si reanudar] (por defecto), [Reanudar] y [Reproducir desde el inicio].[CR][Preguntar si reanudar] preguntará si se reproduce desde el principio o si continúa (si existe punto de reanudación).[Reanudar] automáticamente continuará reproduciendo desde el el último momento que estuviera viéndose. Si no hay punto de reanudación, empezará desde el principio.[CR][Reproducir desde el inicio] reproducirá siempre desde el principio, ignorando cualquier punto de reanudación."
+msgid "Toggle between [Ask if resumable] (default) and [Resume].[CR][Ask if resumable] will ask whether to play from beginning or to resume (if a resume point is present).[CR][Resume] will automatically resume videos from the last position that you were viewing them.[CR]If no resume point is set, playback will automatically start from the beginning."
+msgstr "Cambia entre [Preguntar si se puede reanudar] (por defecto) y [Reanudar].[CR][Preguntar si se puede reanudar] pregunta si se desea reproducir desde el principio o reanudar (si existe un punto de reanudación).[CR][Reanudar] reanuda automáticamente los vídeos desde la última posición vista.[CR]Si no existe un punto de reanudación, la reproducción comienza automáticamente desde el principio."
 
 msgctxt "#36205"
 msgid "Sort the channels by channel number from the backend, but use local numbering for channels."
@@ -17275,6 +17430,10 @@ msgctxt "#36439"
 msgid "Enable automatic playback of the next programme when playing past programmes (catchup) or for Video On Demand (VOD) channels. Please note that catchup and VOD only work if supported by the channel provider."
 msgstr "Activa la reproducción automática del siguiente programa cuando reproduzca programas anteriores o para canales de Video On Demand (VOD). Tenga en cuenta que catchup y VOD solo funcionan si el proveedor del canal lo admite."
 
+msgctxt "#36440"
+msgid "Enable hardware video decode using Amlogic decoder."
+msgstr "Activa la decodificación de vídeo por hardware mediante el decodificador Amlogic."
+
 #. Description of setting "System -> Audio output -> Volume control steps" with label #1302
 msgctxt "#36442"
 msgid "Set the number of volume control steps."
@@ -17294,6 +17453,18 @@ msgstr "Seleccione esta opción para permitir el uso de tasa de refresco 3:2 pul
 msgctxt "#36445"
 msgid "Select this option to allow using double refresh rates (playing 29.97 FPS video on a 59.94 Hz monitor or playing 30 FPS video on a 60 Hz monitor). You may want to use this option if your monitor doesn't have a 29.97 Hz or 30 Hz mode."
 msgstr "Seleccione esta opción para permitir el uso de tasa de refresco dobles (reproducir vídeo de 29.97 FPS en un monitor de 59.94 Hz o reproducir vídeo de 30 FPS en un monitor de 60 Hz). Es posible que desee utilizar esta opción si su monitor no tiene un modo 29,97 Hz o 30 Hz."
+
+msgctxt "#36457"
+msgid "Include LFE in stereo downmix"
+msgstr "Incluir LFE en la mezcla a estéreo"
+
+msgctxt "#36458"
+msgid "Include low frequency effects channel in stereo downmix. 100% - Full LFE volume. 10% to 90% - reduced LFE volume. 0% - LFE excluded from stereo downmix. Note: To avoid damaging your speakers only enable LFE downmix if your speakers can handle very low bass frequencies."
+msgstr "Incluye el canal de efectos de baja frecuencia (LFE) en la mezcla a estéreo. 100 %: volumen LFE completo. Del 10 % al 90 %: volumen LFE reducido. 0 %: LFE excluido de la mezcla a estéreo. Nota: para evitar dañar los altavoces, activa la mezcla LFE solo si pueden reproducir frecuencias graves muy bajas."
+
+msgctxt "#36459"
+msgid "{0} %"
+msgstr "{0} %"
 
 #. Description of settings with label #14112 "Enable event logging"
 msgctxt "#36460"
@@ -17851,10 +18022,9 @@ msgctxt "#36628"
 msgid "Minimum protocol version"
 msgstr "Versión mínima del protocolo"
 
-#. Description of setting with label #36628 "Minimum protocol version"
 msgctxt "#36629"
-msgid "Set the minimum SMB protocol version to negotiate when making connections. Forcing SMBv2 may be required to prevent SMBv1 use on some systems. Only SMBv2.1 and SMBv3 support Large MTU (chunk size > 64 KB)."
-msgstr "Ajusta la versión mínima a la que se negociará el protocolo SMB al hacer conexiones. Forzarlo a SMBv2 puede ser requerido para evitar usar SMBv1 en algunos sistemas. Solo SMBv2.1 y SMBv3 soportan MTU Grande (tamaño de fragmento > 64KB)."
+msgid "Set the minimum SMB protocol version to negotiate when making connections. Forcing SMBv2 may be required to prevent SMBv1 use on some OS."
+msgstr "Establece la versión mínima del protocolo SMB que se negociará al establecer conexiones. Puede ser necesario forzar SMBv2 para impedir el uso de SMBv1 en algunos sistemas operativos."
 
 #. Label of a setting, sets additional config required for some proprietary SMBv1 implementations (mostly routers)
 msgctxt "#36630"
@@ -18342,6 +18512,18 @@ msgstr "Tamaño máximo de cola de vídeo"
 msgctxt "#37133"
 msgid "Limits the maximum memory usage for the video queue. The amount of memory used depends on the video bitrate and the length of the queue. If the memory limit is reached, the queue time is reduced as necessary."
 msgstr "Limita el uso máximo de memoria para la cola de vídeo. La cantidad de memoria usada depende del bitrate de vídeo y de la longitud de la cola. Si se alcanza el limite de memoria, el tiempo se reducirá tanto como sea necesario."
+
+msgctxt "#38007"
+msgid "Boost centre channel when downmixing"
+msgstr "Realzar el canal central al reducir canales"
+
+msgctxt "#38008"
+msgid "Increase this value to make the dialogue louder compared to background sounds when downmixing multichannel audio"
+msgstr "Aumenta este valor para que los diálogos se oigan más alto que los sonidos de fondo al reducir canales de audio multicanal."
+
+msgctxt "#38009"
+msgid "{0} dB"
+msgstr "{0} dB"
 
 #. Setting #38011 "Show All Items entry"
 msgctxt "#38011"
@@ -18873,6 +19055,22 @@ msgctxt "#38354"
 msgid "Unable to read xml file"
 msgstr "No se puede leer el archivo XML"
 
+msgctxt "#39000"
+msgid "HD and up"
+msgstr "HD y superior"
+
+msgctxt "#39001"
+msgid "Accelerate MPEG2"
+msgstr "Acelerar MPEG-2"
+
+msgctxt "#39002"
+msgid "Accelerate MPEG4"
+msgstr "Acelerar MPEG-4"
+
+msgctxt "#39003"
+msgid "Accelerate h264"
+msgstr "Acelerar H.264"
+
 #. Description of category "Library" with label #14202
 msgctxt "#39004"
 msgid "This category provides access to the windows for source management and library management facilities"
@@ -18998,6 +19196,14 @@ msgstr "Fuente"
 msgctxt "#39031"
 msgid "Sources"
 msgstr "Fuentes"
+
+msgctxt "#39032"
+msgid "Accelerate VC1"
+msgstr "Acelerar VC-1"
+
+msgctxt "#39033"
+msgid "Exclude 24p"
+msgstr "Excluir 24p"
 
 msgctxt "#39100"
 msgid "Perform on startup"
@@ -19231,6 +19437,14 @@ msgctxt "#39150"
 msgid "Limit the music video artwork fetched locally or applied from scraper remote art results to just those art types in the whitelist"
 msgstr "Limita las ilustraciones de vídeo musical a las obtenidas localmente o desde los resultados remotos del raspador solo a los tipos en la lista blanca"
 
+msgctxt "#39151"
+msgid "Display hardware scaling filter"
+msgstr "Filtro de escalado por hardware de la pantalla"
+
+msgctxt "#39152"
+msgid "Integer scaling (IS) is a Nearest-Neighbor(NN) upscaling technique using Display Engine"
+msgstr "El escalado entero (IS) es una técnica de ampliación por vecino más próximo (NN) que utiliza el motor de pantalla."
+
 msgctxt "#39153"
 msgid "Windowing system:"
 msgstr "Sistema de ventanas:"
@@ -19434,10 +19648,9 @@ msgctxt "#39193"
 msgid "If music is being played, the screensaver will never be activated"
 msgstr "Si se está reproduciendo música, el salvapantallas nunca se activará"
 
-#. Help text of setting "Allow use DXVA Video Super Resolution" with label #13417
 msgctxt "#39194"
-msgid "Enables advanced DXVA upscaler using NVIDIA \"RTX Video Super Resolution\" or \"Intel Video Super Resolution\".[CR]Used when the video source is 2560x1440 or less and the source resolution is lower than the display resolution.[CR]Only available on specific hardware: NVIDIA RTX and Intel Arc."
-msgstr "Activa el reescalador avanzado DXVA usando \"RTX Video Super Resolution\" de NVIDIA o \"Intel Video Super Resolution\".[CR]Se usa cuando la fuente de video es 2560x1440 o menor y la resolución de la fuente es menor de la resolución de la pantalla.[CR]Disponible solo en determinador hardware: NVIDIA RTX e Intel Arc."
+msgid "Enables advanced DXVA upscaler using NVIDIA \"RTX Video Super Resolution\" or \"Intel Video Super Resolution\".[CR]Used when the video source is 1920x1080 or less and the source resolution is lower than the display resolution.[CR]Only available on specific hardware: NVIDIA RTX 20xx, 30xx, 40xx and above, Intel Arc A770, A750."
+msgstr "Activa el reescalador avanzado DXVA mediante \"RTX Video Super Resolution\" de NVIDIA o \"Intel Video Super Resolution\".[CR]Se utiliza cuando la fuente de vídeo es de 1920x1080 o menos y su resolución es inferior a la de la pantalla.[CR]Solo está disponible en hardware específico: NVIDIA RTX 20xx, 30xx, 40xx y posteriores, e Intel Arc A770 y A750."
 
 #. Description of setting with label #13418 "Use high precision processing"
 msgctxt "#39195"
@@ -19720,6 +19933,14 @@ msgctxt "#40041"
 msgid "Assign playlist to current movie version?"
 msgstr "¿Asignar la lista a esta versión de la película?"
 
+msgctxt "#40200"
+msgid "Select default video version"
+msgstr "Seleccionar versión de vídeo predeterminada"
+
+msgctxt "#40201"
+msgid "Defines how to handle selection of videos with multiple versions.[CR][Enabled] Automatically select the default video version without prompting.[CR][Disabled] Display a dialogue to select a version of the video."
+msgstr "Define cómo gestionar la selección de vídeos con varias versiones.[CR][Activado] Selecciona automáticamente la versión de vídeo predeterminada sin preguntar.[CR][Desactivado] Muestra un diálogo para seleccionar una versión del vídeo."
+
 #. Ignore different video versions settting
 msgctxt "#40202"
 msgid "Ignore different video versions on scan"
@@ -19740,11 +19961,21 @@ msgctxt "#40205"
 msgid "Select scanner action for video extras in \"extras\" folder.[CR][Enabled] Scan video extras like regular videos.[CR][Disabled] Add video extras to library for associated video."
 msgstr "Seleccione la acción del escáner para los extras de vídeo en la carpeta \"extras\".[CR][Activado] Escanea los extras de vídeo como vídeos normales.[CR][Desactivado] Añade vídeos adicionales a la biblioteca para vídeos asociados."
 
-# empty strings from id 40206 to 40208
-#. Button label for video assets
+msgctxt "#40206"
+msgid "Show videos with multiple versions as folder"
+msgstr "Mostrar vídeos con varias versiones como carpetas"
+
+msgctxt "#40207"
+msgid "When enabled, a video with multiple versions will be shown as a folder in the video library. This folder can then be opened to display the individual video versions. When disabled, the configured select action will be applied."
+msgstr "Si se activa, los vídeos con varias versiones se muestran como carpetas en la colección de vídeos. Al abrir la carpeta se muestran las versiones individuales. Si se desactiva, se aplica la acción de selección configurada."
+
+msgctxt "#40208"
+msgid "Choose version: {}"
+msgstr "Elegir versión: {}"
+
 msgctxt "#40209"
-msgid "Assets"
-msgstr "Activos"
+msgid "Play version using..."
+msgstr "Reproducir versión mediante..."
 
 #. Button label for video versions
 msgctxt "#40210"
@@ -19765,6 +19996,10 @@ msgstr "Sincronizar nivel de volumen con reproductores UPnP remotos"
 msgctxt "#40213"
 msgid "If selected the remote player volume level will be synchronized with the volume of this application.[CR]Warning: Global system volume level may be different than the application volume level - they are controlled independently.[CR]This may lead the remote player to be set to 100% volume level if the application has 100% volume level but the overall system volume level is smaller."
 msgstr "Si se selecciona, el nivel de volumen del reproductor remoto se sincronizará con el volumen de esta aplicación.[CR]Atención: El nivel de volumen global puede ser diferente al nivel de volumen de la aplicación - se controla de forma independiente.[CR]Esto puede hacer que el reproductor remoto se ajuste a un nivel de volumen del 100% si la aplicación tiene un nivel de volumen del 100% pero el nivel de volumen general del sistema sea menor."
+
+msgctxt "#40214"
+msgid "Choose extra: {}"
+msgstr "Elegir extra: {}"
 
 #. Title of the dialog for version rename action from Versions Manager
 msgctxt "#40215"
@@ -19795,6 +20030,10 @@ msgstr "Nuevo nombre..."
 msgctxt "#40220"
 msgid "New extra name"
 msgstr "Nuevo nombre de extra"
+
+msgctxt "#40221"
+msgid "Choose version"
+msgstr "Elegir versión"
 
 # Video versions
 #. Name of a video version, like "Director's Cut"
@@ -19922,1024 +20161,3 @@ msgstr "Confirmar eliminación de archivo"
 msgctxt "#40802"
 msgid "If enabled, a confirmation dialog will be displayed when files shall be deleted. If disabled, files will be deleted without user confirmation."
 msgstr "Si está activado, se mostrará un cuadro de diálogo de confirmación cuando se eliminen los archivos. Si está desactivado, los archivos se eliminarán sin confirmación del usuario."
-
-#~ msgctxt "#37003"
-#~ msgid "mono"
-#~ msgstr "monoaural"
-
-#~ msgctxt "#37004"
-#~ msgid "stereo"
-#~ msgstr "estéreo"
-
-#~ msgctxt "#16298"
-#~ msgid "Shows the game's pixels without any modifications."
-#~ msgstr "Muestra los píxeles del juego sin modificarlos."
-
-#~ msgctxt "#16299"
-#~ msgid "Removes the jagged edges of pixels by evenly fading between adjacent pixels."
-#~ msgstr "Elimina los bordes dentados de los píxeles difuminando uniformemente los píxeles adyacentes."
-
-#~ msgctxt "#39151"
-#~ msgid "Display hardware scaling filter"
-#~ msgstr "Mostrar filtro de escalado por hardware"
-
-#~ msgctxt "#39152"
-#~ msgid "Integer scaling (IS) is a Nearest-Neighbor(NN) upscaling technique using Display Engine"
-#~ msgstr "Integer Scaling (IS) es una técnica de escalado de vecino más cercano (NN) que utiliza Display Engine"
-
-#~ msgctxt "#39194"
-#~ msgid "Enables advanced DXVA upscaler using NVIDIA \"RTX Video Super Resolution\" or \"Intel Video Super Resolution\".[CR]Used when the video source is 1920x1080 or less and the source resolution is lower than the display resolution.[CR]Only available on specific hardware: NVIDIA RTX 20xx, 30xx, 40xx and above, Intel Arc A770, A750."
-#~ msgstr "Activa el escalador avanzado de DXVA usando NVIDIA \"RTX Video Super Resolution\" o \"Intel Video Super Resolution\".[CR]Se utiliza cuando la fuente de vídeo es 1920x1080 o menos y la resolución de la fuente es inferior a la resolución de la pantalla.[CR] Solo disponible en hardware específico: NVIDIA RTX 20xx, 30xx, 40xx y superiores, Intel Arc A770, A750."
-
-#~ msgctxt "#40200"
-#~ msgid "Select default video version"
-#~ msgstr "Seleccionar versión de vídeo por defecto"
-
-#~ msgctxt "#40201"
-#~ msgid "Defines how to handle selection of videos with multiple versions.[CR][Enabled] Automatically select the default video version without prompting.[CR][Disabled] Display a dialogue to select a version of the video."
-#~ msgstr "Define cómo manejar la selección de vídeos con múltiples versiones.[CR][Activado] Selecciona automáticamente la versión de vídeo por defecto sin que se le consulte.[CR][Desactivado] Muestra un diálogo para seleccionar una versión del vídeo."
-
-#~ msgctxt "#12015"
-#~ msgid "Select video version"
-#~ msgstr "Escoger versión de vídeo"
-
-#~ msgctxt "#12016"
-#~ msgid "Select video extra"
-#~ msgstr "Escoger extra de vídeo"
-
-#~ msgctxt "#40206"
-#~ msgid "Show videos with multiple versions as folder"
-#~ msgstr "Mostrar vídeos con múltiples versiones como una carpeta"
-
-#~ msgctxt "#40207"
-#~ msgid "When enabled, a video with multiple versions will be shown as a folder in the video library. This folder can then be opened to display the individual video versions. When disabled, the configured select action will be applied."
-#~ msgstr "Cuando está activado, un vídeo con múltiples versiones se mostrará como una carpeta en la biblioteca de vídeos. Esta carpeta puede abrirse para mostrar las versiones individuales del vídeo. Si está desactivada, se aplicará la acción de selección configurada."
-
-#~ msgctxt "#40208"
-#~ msgid "Choose version: {}"
-#~ msgstr "Elegir versión: {}"
-
-#~ msgctxt "#40209"
-#~ msgid "Play version using..."
-#~ msgstr "Reproducir versión usando..."
-
-#~ msgctxt "#40214"
-#~ msgid "Choose extra: {}"
-#~ msgstr "Elegir extra: {}"
-
-#~ msgctxt "#40221"
-#~ msgid "Choose version"
-#~ msgstr "Elegir versión"
-
-#~ msgctxt "#36177"
-#~ msgid "Toggle between [Choose], [Play] (default), [Resume], [Show information] and [Queue item].[CR][Choose] will open a context menu to select an item, e.g. show information.[CR][Play] will automatically play videos from the beginning or if a resume point is present ask whether to play from beginning or to resume.[CR][Resume] Will automatically resume videos from the last position that you were viewing them.[CR][Show information] will open the video's information dialog.[CR][Queue item] will append the video to the video playlist."
-#~ msgstr "Cambia entre [Escoger],[Reproducir] (por defecto), [Continuar], [Mostrar información] y [Añadir a lista].[CR][Escoger] abrirá un menú contextual para elegir un elemento, p.ej. mostrar información.[CR][Reproducir] reproducirá automáticamente el video desde el principio o si existe un punto de reanudación preguntará antes si empezar o continuar.[CR][Continuar] continuará automáticamente los vídeos desde el punto de reanudación.[CR][Mostrar información] abrirá el diálogo de información del vídeo.[CR][Añadir a lista] añadirá el vídeo a la lista de reproducción de vídeos."
-
-#~ msgctxt "#36204"
-#~ msgid "Toggle between [Ask if resumable] (default) and [Resume].[CR][Ask if resumable] will ask whether to play from beginning or to resume (if a resume point is present).[CR][Resume] will automatically resume videos from the last position that you were viewing them.[CR]If no resume point is set, playback will automatically start from the beginning."
-#~ msgstr "Alternará entre [Preguntar si es reanudable] (por defecto) y [Reanudar].[CR][Preguntar si reanudable] Le preguntará si desea reproducir desde el principio o continuar (si hay un punto de reanudación).[CR][Reanudar] Automáticamente reanuda los vídeos desde la última posición en la que los estabas viendo.[CR]Si no se establece ningún punto de reanudación, la reproducción comenzará automáticamente desde el principio."
-
-#~ msgctxt "#36629"
-#~ msgid "Set the minimum SMB protocol version to negotiate when making connections. Forcing SMBv2 may be required to prevent SMBv1 use on some OS."
-#~ msgstr "Establece la versión mínima del protocolo SMB para negociar al realizar conexiones. Es posible que sea necesario forzar SMBv2 para evitar el uso de SMBv1 en algunos sistemas operativos."
-
-#~ msgctxt "#13428"
-#~ msgid "Allow hardware acceleration - CrystalHD"
-#~ msgstr "Permitir aceleración por hardware - CrystalHD"
-
-#~ msgctxt "#35255"
-#~ msgid "Saved with:"
-#~ msgstr "Guardado con:"
-
-#~ msgctxt "#36159"
-#~ msgid "Enable CrystalHD decoding of video files."
-#~ msgstr "Activa CrystalHD para la decodificación de archivos de vídeo."
-
-#~ msgctxt "#462"
-#~ msgid "Subtitle"
-#~ msgstr "Subtítulos"
-
-#~ msgctxt "#19035"
-#~ msgid "{0:s} can't be played. Check the log for more information about this message."
-#~ msgstr "No se puede reproducir {0:s}. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19036"
-#~ msgid "This recording can't be played. Check the log for more information about this message."
-#~ msgstr "Esta grabación no se puede reproducir. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19044"
-#~ msgid "Please check your configuration. Check the log for more information about this message."
-#~ msgstr "Por favor, revise su configuración. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19045"
-#~ msgid "No PVR clients have been started yet. Wait for the PVR clients to start up. Check the log for more information about this message."
-#~ msgstr "Aún no se han iniciado clientes PVR. Espere a que se inicien los clientes PVR. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19109"
-#~ msgid "Could not save the timer. Check the log for more information about this message."
-#~ msgstr "No se pudo guardar el temporizador. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19110"
-#~ msgid "Could not delete the timer. Check the log for more information about this message."
-#~ msgstr "No se pudo eliminar el temporizador. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19111"
-#~ msgid "PVR backend error. Check the log for more information about this message."
-#~ msgstr "Error de fuente PVR. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19164"
-#~ msgid "Could not start recording. Check the log for more information about this message."
-#~ msgstr "No se pudo iniciar la grabación. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19170"
-#~ msgid "Could not stop recording. Check the log for more information about this message."
-#~ msgstr "No se pudo detener la grabación. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19193"
-#~ msgid "The channel scan can't be started. Check the log for more information about this message."
-#~ msgstr "El escaneo de canales no se puede iniciar. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#19263"
-#~ msgid "Could not update the timer. Check the log for more information about this message."
-#~ msgstr "No se pudo actualizar el temporizador. Consulte el registro para obtener más información sobre este mensaje."
-
-#~ msgctxt "#21825"
-#~ msgid "Firmware"
-#~ msgstr "Firmware"
-
-#~ msgctxt "#36230"
-#~ msgid "Set the the subtitle background opacity."
-#~ msgstr "Establece la opacidad del fondo del subtítulo."
-
-#~ msgctxt "#36295"
-#~ msgid "Set the the subtitle opacity."
-#~ msgstr "Ajusta la opacidad de los subtítulos."
-
-#~ msgctxt "#39198"
-#~ msgid "HQ upscaler intermediate format"
-#~ msgstr "Formato del reescalador intermedio HQ"
-
-#~ msgctxt "#39199"
-#~ msgid "Sets the precision of the intermediate scaling buffer used in the GPU rendering path. 16 bit precision likely demands more performance. If the hardware is unable to support the selected format, Kodi will fall back to the next best format."
-#~ msgstr "Establece la precisión del búfer intermedio de escalado que usa la GPU en el proceso de renderizado. Precisión de 16 bits requiere mayor rendimiento. Si el dispositivo no soporta el formato elegido, Kodi cambiará automáticamente al siguiente mejor formato."
-
-#~ msgctxt "#39200"
-#~ msgid "8 bit per channel"
-#~ msgstr "8 bits por canal"
-
-#~ msgctxt "#39201"
-#~ msgid "10 bit per channel"
-#~ msgstr "10 bits por canal"
-
-#~ msgctxt "#39202"
-#~ msgid "16 bit per channel"
-#~ msgstr "16 bits por canal"
-
-#~ msgctxt "#13518"
-#~ msgid "When the speed change exceeds this threshold, a pitch-correction filter will be applied. This avoids the \"chipmonk voices\" that normally result from speeding up a video"
-#~ msgstr "Cuando el cambio de velocidad excede este umbral, se aplicará un filtro de corrección de tono. Esto evita las \"voces de ardilla\" que normalmente resultan al acelerar un vídeo"
-
-#~ msgctxt "#14079"
-#~ msgid "Timezone country"
-#~ msgstr "País del huso horario"
-
-#~ msgctxt "#14080"
-#~ msgid "Timezone"
-#~ msgstr "Huso horario"
-
-#~ msgctxt "#36117"
-#~ msgid "Select country location."
-#~ msgstr "Selecciona el país."
-
-#~ msgctxt "#36118"
-#~ msgid "Select your current timezone."
-#~ msgstr "Selecciona la zona horaria actual."
-
-#~ msgctxt "#40033"
-#~ msgid "The default version of a movie with multiple versions cannot be added as a version to another movie. Please add its additional versions first."
-#~ msgstr "La versión por defecto de una película con múltiples versiones no se puede añadir como versión de otra película. Primero añada las versiones adicionales."
-
-#~ msgctxt "#40405"
-#~ msgid "4K"
-#~ msgstr "4K"
-
-#~ msgctxt "#40418"
-#~ msgid "BluRay"
-#~ msgstr "BluRay"
-
-#~ msgctxt "#40419"
-#~ msgid "WEB-DL"
-#~ msgstr "WEB-DL"
-
-#~ msgctxt "#40420"
-#~ msgid "3D"
-#~ msgstr "3D"
-
-#~ msgctxt "#40421"
-#~ msgid "8K"
-#~ msgstr "8K"
-
-#~ msgctxt "#40422"
-#~ msgid "IMAX"
-#~ msgstr "IMAX"
-
-#~ msgctxt "#40423"
-#~ msgid "UHD"
-#~ msgstr "UHD"
-
-#~ msgctxt "#40424"
-#~ msgid "FHD"
-#~ msgstr "FHD"
-
-#~ msgctxt "#40425"
-#~ msgid "HD"
-#~ msgstr "HD"
-
-#~ msgctxt "#40426"
-#~ msgid "SD"
-#~ msgstr "SD"
-
-#~ msgctxt "#40427"
-#~ msgid "DVD"
-#~ msgstr "DVD"
-
-#~ msgctxt "#40428"
-#~ msgid "VHS"
-#~ msgstr "VHS"
-
-#~ msgctxt "#40429"
-#~ msgid "VCD"
-#~ msgstr "VCD"
-
-#~ msgctxt "#40430"
-#~ msgid "REMUX"
-#~ msgstr "REMUX"
-
-#~ msgctxt "#37108"
-#~ msgid "The read factor determines cache fill rate in terms of avg. bitrate of stream x Read Factor. Increasing this multiple, cache fills faster but more bandwidth is consumed. Large multiples may cause CPU spikes on some devices, saturate the connection and worsen performance."
-#~ msgstr "El factor de lectura determina la tasa de llenado de la caché en términos de promedio de tasa de bits de la transmisión x factor de lectura. Al aumentar este múltiplo, la caché se llena más rápido pero se consume más ancho de banda. Los múltiplos grandes pueden provocar picos de CPU en algunos dispositivos, saturar la conexión y empeorar el rendimiento."
-
-#~ msgctxt "#433"
-#~ msgid "Would you really like to remove '{0:s}' from library?"
-#~ msgstr "¿Realmente quiere eliminar '{0:s}' de la colección?"
-
-#~ msgctxt "#40004"
-#~ msgid "New version..."
-#~ msgstr "Nueva versión..."
-
-#~ msgctxt "#40208"
-#~ msgid "Choose version"
-#~ msgstr "Elegir versión"
-
-#~ msgctxt "#36299"
-#~ msgid "Allow the HDR mode of the display to be changed to best match the media.[CR]When disabled, Kodi applies tonemapping as needed to adapt the media to the current HDR mode of the display."
-#~ msgstr "Permite que se cambie el modo HDR de la pantalla para coincida mejor con los medios. [CR]Cuando está deshabilitado, Kodi aplica el mapeo de tonos según sea necesario para adaptar los medios al modo HDR actual de la pantalla."
-
-#~ msgctxt "#40002"
-#~ msgid "Convert into an additional version of {0:s}"
-#~ msgstr "Convertir en una versión adicional de {0:s}"
-
-#~ msgctxt "#40006"
-#~ msgid "The selected {0:s} contains multiple versions. Cannot convert into an additional version of another one. Remove it from the library, rescan, and convert each version separately."
-#~ msgstr "El {0:s} seleccionado contiene varias versiones. No se puede convertir en una versión adicional de otra. Elimínalo de la biblioteca, vuelve a explorar y convierte cada versión por separado."
-
-#~ msgctxt "#40008"
-#~ msgid "Different {0:s} version found"
-#~ msgstr "Versión {0:s} diferente encontrada"
-
-#~ msgctxt "#40009"
-#~ msgid "Found a different version of {0:s} \"{1:s}\" ({2:s}). Would you like to convert it into an additional version of the original?"
-#~ msgstr "Encontrada una versión diferente de {0:s} \"{1:s}\" ({2:s}). ¿Quieres convertirla en una versión adicional de la original?"
-
-#~ msgctxt "#40019"
-#~ msgid "Unable to remove default version \"{0:s}\" from {1:s} \"{2:s}\". Change the default version and try again."
-#~ msgstr "No se puede eliminar la versión por defecto \"{0:s}\" desde {1:s} \"{2:s}\". Cambia la versión por defecto e inténtalo de nuevo."
-
-#~ msgctxt "#40001"
-#~ msgid "Manage {0:s} version"
-#~ msgstr "Gestionar versión {0:s}"
-
-#~ msgctxt "#40003"
-#~ msgid "Select {0:s} version"
-#~ msgstr "Seleccionar versión {0:s}"
-
-#~ msgctxt "#40014"
-#~ msgid "Add new {0:s} version"
-#~ msgstr "Añadir nueva versión {0:s}"
-
-#~ msgctxt "#40015"
-#~ msgid "Add new {0:s} extras"
-#~ msgstr "Añadir nuevos {0:s} extras"
-
-#~ msgctxt "#40016"
-#~ msgid "The selected video is already \"{0:s}\" version of current {1:s}."
-#~ msgstr "El vídeo seleccionado ya es la versión \"{0:s}\" del actual {1:s}."
-
-#~ msgctxt "#40017"
-#~ msgid "The selected video is \"{0:s}\" version of {1:s} \"{2:s}\". Would you like to remove this version and add it to current {3:s}?"
-#~ msgstr "El vídeo seleccionado es la versión \"{0:s}\" de {1:s} \"{2:s}\". ¿Quieres eliminar esta versión y añadirla a la actual {3:s}?"
-
-#~ msgctxt "#40020"
-#~ msgid "Are you sure to remove the video version \"{0:s}\"?"
-#~ msgstr "¿Está seguro de eliminar la versión de vídeo \"{0:s}\"?"
-
-#~ msgctxt "#40021"
-#~ msgid "Convert {0:s} version"
-#~ msgstr "Convertir versión {0:s}"
-
-#~ msgctxt "#40206"
-#~ msgid "Show video with multiple versions as folder"
-#~ msgstr "Mostrar vídeo con varias versiones como carpeta"
-
-#~ msgctxt "#40023"
-#~ msgid "Choose {0:s}"
-#~ msgstr "Elegir {0:s}"
-
-#~ msgctxt "#39194"
-#~ msgid "Enables advanced DXVA upscaler using NVIDIA \"RTX Video Super Resolution\" or \"Intel Video Super Resolution\".[CR]Used when video source is 1080p or less (progressive only) and source resolution is lower than display resolution.[CR]It's only available on specific hardware: NVIDIA RTX 40x, RTX 30x and Intel Arc A770, A750."
-#~ msgstr "Activa el reescalado avanzado DXVA usando \"RTX Video Super Resolution\" de NVIDIA o \"Intel Video Super Resolution\".[CR]Usado cuando el vídeo original es 1080p o menos (sólo progresivo) y la resolución original es menor que la resolución de la pantalla.[CR]Sólo esta disponible para tarjetas específicas: NVIDIA RTX 40x, RTX 30x e Intel Arc A770, A750."
-
-#~ msgctxt "#13436"
-#~ msgid "Use display HDR capabilities"
-#~ msgstr "Usar capacidades de pantalla HDR"
-
-#~ msgctxt "#36299"
-#~ msgid "Switch display into HDR mode if media with HDR information is played.[CR]If disabled, HDR information are applied using Kodi's internal HDR path."
-#~ msgstr "Cambia la pantalla al modo HDR si se reproducen medios con información HDR.[CR]Si está desactivado, la información HDR se aplica utilizando la ruta HDR interna de Kodi."
-
-#~ msgctxt "#10820"
-#~ msgid "Game video filter"
-#~ msgstr "Filtro de vídeo de juegos"
-
-#~ msgctxt "#10822"
-#~ msgid "Game OSD"
-#~ msgstr "OSD juegos"
-
-#~ msgctxt "#10823"
-#~ msgid "Game controllers"
-#~ msgstr "Mandos de juegos"
-
-#~ msgctxt "#10824"
-#~ msgid "Game video settings"
-#~ msgstr "Ajustes de vídeo de juegos"
-
-#~ msgctxt "#24128"
-#~ msgid "Configuration has been moved"
-#~ msgstr "Configuración movida"
-
-#~ msgctxt "#24129"
-#~ msgid "The configuration of XBMC has been moved to the new location for Kodi. Please refer to http://kodi.wiki/view/Migration - this message will not be shown again!"
-#~ msgstr "La configuración de XBMC se ha movido a una nueva ubicación para Kodi. Por favor, revise http://kodi.wiki/view/Migration - ¡Este mensaje no se volverá a mostrar!"
-
-#~ msgctxt "#36177"
-#~ msgid "Toggle between [Choose], [Play] (default), [Resume] and [Show information].[CR][Choose] Will select an item, e.g. open a directory in files mode.[CR][Resume] Will automatically resume videos from the last position that you were viewing them, even after restarting the system."
-#~ msgstr "Cambia entre [Elegir], [Reproducir] (por defecto), [Continuar] o [Mostrar Información].[CR][Elegir] seleccionará un elemento. P. ej. abrir una carpeta en el modo Archivos.[CR][Continuar] seguirá automáticamente con el vídeo desde la posición en que quedó desde el último visionado, incluso después de reiniciar el sistema."
-
-#~ msgctxt "#19221"
-#~ msgid "Synchronise channel groups with backend(s)"
-#~ msgstr "Sincronizar grupos de canales con el servidor"
-
-#~ msgctxt "#36204"
-#~ msgid "Import channel groups from the PVR backend (if supported). Will delete user created groups if they're not found on the backend."
-#~ msgstr "Importa grupos de canales de la fuente PVR (si lo soporta). Borrará grupos creados por el usuario si no coinciden con los proporcionados por la fuente PVR."
-
-#~ msgctxt "#13392"
-#~ msgid "Use visualisation if playing audio"
-#~ msgstr "Usar visualización mientras se reproduce sonido"
-
-#~ msgctxt "#36133"
-#~ msgid "If music is being played, the selected visualisation will be started instead of displaying the screensaver."
-#~ msgstr "Si se esta reproduciendo música, la visualización seleccionada sera iniciada en lugar del protector de pantalla."
-
-#~ msgctxt "#15314"
-#~ msgid "Save progress"
-#~ msgstr "Guardar progreso"
-
-#~ msgctxt "#15315"
-#~ msgid "Save progress to new save file"
-#~ msgstr "Guardar progreso en un nuevo archivo"
-
-#~ msgctxt "#35203"
-#~ msgid "Enable rewind if supported"
-#~ msgstr "Activar rebobinar si se puede"
-
-#~ msgctxt "#35221"
-#~ msgid "Game Menu"
-#~ msgstr "Menú del Juego"
-
-# empty strings from id 35237 to 35248
-#~ msgctxt "#35249"
-#~ msgid "Saved games"
-#~ msgstr "Juegos guardados"
-
-#~ msgctxt "#35253"
-#~ msgid "Enable autosave if supported"
-#~ msgstr "Activar autoguardado si se soporta"
-
-#~ msgctxt "#35261"
-#~ msgid "New game"
-#~ msgstr "Nuevo juego"
-
-#~ msgctxt "#36637"
-#~ msgid "Note that add-ons installed from zip (excluding served repositories) will not auto-update and must be manually updated. Would you like to proceed?"
-#~ msgstr "Tenga en cuenta que los Add-ons instalados desde zip (excluidos los repositorios servidos) no se actualizarán automáticamente y deben actualizarse manualmente. ¿Le gustaría continuar?"
-
-#~ msgctxt "#19279"
-#~ msgid "Client specific"
-#~ msgstr "Específico del cliente"
-
-#~ msgctxt "#36211"
-#~ msgid "This category contains the settings for PVR menus and on-screen display (OSD), as well as channel information windows."
-#~ msgstr "Esta categoría contiene los ajustes de los menús de PVR y de visualización en pantalla (OSD), así como ventanas de información del canal."
-
-#~ msgctxt "#21463"
-#~ msgid "Below video"
-#~ msgstr "Debajo del vídeo"
-
-#~ msgctxt "#21465"
-#~ msgid "Above video"
-#~ msgstr "Encima del vídeo"
-
-#~ msgctxt "#36192"
-#~ msgid "Location of subtitles on the screen. [Below] / [Above video] When possible the subtitles will be positioned inside the black bars (depends on video encoding). Please note that some forced positions in the subtitles cannot be changed."
-#~ msgstr "Ubicación de los subtítulos en la pantalla. [Debajo] / [Por encima] Cuando sea posible, los subtítulo se colocarán dentro de las barras negras (depende de la codificación del vídeo). Ten en cuenta que algunas posiciones forzadas en los subtítulos no se pueden cambiar."
-
-#~ msgctxt "#14089"
-#~ msgid "Font to use for text subtitles"
-#~ msgstr "Tipo de letra de los subtítulos"
-
-#~ msgctxt "#21460"
-#~ msgid "Subtitle position on screen"
-#~ msgstr "Posición de subtítulos en la pantalla"
-
-#~ msgctxt "#36185"
-#~ msgid "Set the font type to be used for text based (usually downloaded) subtitles."
-#~ msgstr "Establece el tipo de letra que se utilizará para los subtítulos en texto (como los descargados)."
-
-#~ msgctxt "#37033"
-#~ msgid "Video playback related accessibility settings, e.g. \"Prefer subtitles for the hearing impaired\"."
-#~ msgstr "Opciones de accesibilidad relacionadas con la reproducción de vídeo. P. ej. \"Preferir subtítulos para sordos\"."
-
-#~ msgctxt "#38106"
-#~ msgid "This category contains the settings for audio & subtitle language"
-#~ msgstr "Esta categoría contiene los ajustes de idioma para el audio y los subtítulos"
-
-#~ msgctxt "#39175"
-#~ msgid "This category contains all the on screen display (OSD) related settings."
-#~ msgstr "Esta categoría contiene todos los ajustes relacionados con la información en pantalla (OSD)."
-
-#~ msgctxt "#39176"
-#~ msgid "Automatically close video OSD"
-#~ msgstr "Cerrar OSD vídeo automáticamente"
-
-#~ msgctxt "#39177"
-#~ msgid "The video OSD window will be automatically closed if visible after a specified time"
-#~ msgstr "La ventana OSD de video se cerrará automáticamente despues de un tiempo definido"
-
-#~ msgctxt "#39178"
-#~ msgid "Video OSD autoclose time (seconds)"
-#~ msgstr "Tiempo para cerrar OSD video (segundos)"
-
-#~ msgctxt "#39179"
-#~ msgid "The time in seconds for the video OSD to be automatically closed"
-#~ msgstr "El tiempo en segundos en que el OSD vídeo se cerrará automáticamente"
-
-#~ msgctxt "#39180"
-#~ msgid "Building font cache in progress - please wait"
-#~ msgstr "Construyendo caché de tipografías. Por favor, espere"
-
-#~ msgctxt "#39181"
-#~ msgid "Relative volume for gui sounds"
-#~ msgstr "Volumen relativo para los sonidos de la interfaz"
-
-#~ msgctxt "#36192"
-#~ msgid "Location of subtitles on the screen. [Manual] The subtitles position can be customised by using video calibration settings. [Below] / [Above video] When possible the subtitles will be positioned inside the black bars (depends on video encoding). Please note that some forced positions in the subtitles cannot be changed."
-#~ msgstr "Localización de subtítulos en la pantalla. [Manual] Los subtítulos pueden ser personalizados utilizando los ajustes de calibración de vídeo. [Debajo] / [Encima del vídeo] Siempre que sea posible, los subtítulos serán posicionados dentro de las barras negras (depende de la codificación del vídeo). Por favor note que algunas posiciones forzadas en los subtítulos no pueden ser cambiadas."
-
-#~ msgctxt "#35269"
-#~ msgid "Toggle this setting to log in or out of RetroAchievemts."
-#~ msgstr "Cambiando este ajuste inicia o termina sesión en RetroAchievements."
-
-#~ msgctxt "#19239"
-#~ msgid "Starting background threads"
-#~ msgstr "Comenzando hilos en segundo plano"
-
-#~ msgctxt "#214"
-#~ msgid "Video calibration..."
-#~ msgstr "Calibración de vídeo..."
-
-#~ msgctxt "#272"
-#~ msgid "Top-Left overscan compensation"
-#~ msgstr "Compensación de overscan en esquina superior izquierda"
-
-#~ msgctxt "#273"
-#~ msgid "Bottom-Right overscan compensation"
-#~ msgstr "Compensación de overscan en esquina inferior derecha"
-
-#~ msgctxt "#274"
-#~ msgid "Subtitle positioning"
-#~ msgstr "Posición de los subtítulos"
-
-#~ msgctxt "#275"
-#~ msgid "Pixel ratio adjustment"
-#~ msgstr "Ajuste de relación de aspecto"
-
-#~ msgctxt "#277"
-#~ msgid "Adjust the bar to change the subtitles position"
-#~ msgstr "Ajuste la barra para cambiar la posición de los subtítulos"
-
-#~ msgctxt "#278"
-#~ msgid "Adjust the rectangle so it is perfectly square"
-#~ msgstr "Modifique el rectángulo hasta que sea un cuadrado perfecto"
-
-#~ msgctxt "#20326"
-#~ msgid "This will reset the calibration values for {0:s}"
-#~ msgstr "Esto reiniciará los ajustes de calibración de {0:s}"
-
-#~ msgctxt "#20327"
-#~ msgid "to its default values."
-#~ msgstr "a sus valores por defecto."
-
-#~ msgctxt "#19584"
-#~ msgid "Musical / Opera"
-#~ msgstr "Musical / Ópera"
-
-#~ msgctxt "#19585"
-#~ msgid "Ballet"
-#~ msgstr "Ballet"
-
-#~ msgctxt "#21344"
-#~ msgid "If mp4 or mkv files have tags, use this for library metadata"
-#~ msgstr "Si el archivo mp4 o mkv tiene etiquetas, usarlas para la información de la colección"
-
-#~ msgctxt "#36899"
-#~ msgid "Enables SSL encryption in the webserver. Certificate special://userdata/server.key and Key special://userdata/server.pem must be created manually"
-#~ msgstr "Activa el cifrado SSL en el servidor web. El Certificado special://userdata/server.key y la Clave special://userdata/server.pem deben ser creadas manualmente"
-
-#~ msgctxt "#19272"
-#~ msgid "You need a tuner, backend software, and an add-on for the backend to be able to use PVR. Please visit http://kodi.wiki/view/PVR to learn more."
-#~ msgstr "Es necesario un sintonizador, un software servidor y un add-on para que el servidor pueda utilizar el PVR. Por favor, visite http://kodi.wiki/view/PVR para más información."
-
-#~ msgctxt "#24045"
-#~ msgid "Failed to install Add-on from zip file"
-#~ msgstr "Falló la instalación del Add-on desde un archivo zip"
-
-#~ msgctxt "#24139"
-#~ msgid "View Add-on"
-#~ msgstr "Ver Add-on"
-
-#~ msgctxt "#24143"
-#~ msgid "Installing the Add-on from zip file located at {0:s} failed due to an invalid structure."
-#~ msgstr "La instalación del Add-on desde el archivo zip localizado en {0:s} falló porque tiene una estructura inválida."
-
-#~ msgctxt "#24164"
-#~ msgid "Addon \"{0:s}\" broken"
-#~ msgstr "Complemento \"{0:s}\" roto"
-
-#~ msgctxt "#24165"
-#~ msgid "Addon marked as broken with following note:[CR][B][I]{0:s}[/I][/B][CR][CR]Do you want to enable?"
-#~ msgstr "Complemento marcado como roto con la siguiente nota:[CR][B][I]{0:s}[/I][/B][CR][CR]¿Quieres habilitarlo?"
-
-#~ msgctxt "#24166"
-#~ msgid "Addon \"{0:s}\" deprecated"
-#~ msgstr "Complemento \"{0:s}\" obsoleto"
-
-#~ msgctxt "#24167"
-#~ msgid "Addon marked as deprecated with following note:[CR][B][I]{0:s}[/I][/B][CR][CR]Do you want to enable?"
-#~ msgstr "Complemento marcado como obsoleto con la siguiente nota:[CR][B][I]{0:s}[/I][/B][CR][CR]¿Quieres habilitarlo?"
-
-#~ msgctxt "#39028"
-#~ msgid "Addon \"{0:s}\"[CR]Origin \"{1:s}\"[CR]Version \"{2:s}\"[CR]- will uninstall and be replaced. Would you like to proceed?"
-#~ msgstr "Complemento \"{0:s}\"[CR]Origen \"{1:s}\"[CR]Versión \"{2:s}\"[CR]- se desinstalará y se reemplazará. ¿Le gustaría continuar?"
-
-#~ msgctxt "#21368"
-#~ msgid "Override ASS / SSA subtitles fonts"
-#~ msgstr "Sobrescribir tipo de letra de subtítulos ASS / SSA"
-
-#~ msgctxt "#36190"
-#~ msgid "Override ASS / SSA subtitles fonts."
-#~ msgstr "Sobrescribe el tipo de letra de subtítulos ASS / SSA."
-
-#~ msgctxt "#19186"
-#~ msgid "All your TV related data (channels, groups, guide, timers, clients) will be cleared. Are you sure?"
-#~ msgstr "Todos los datos relacionados con la TV (canales, grupos, guía, programaciones, clientes) se eliminarán. ¿Seguro?"
-
-#~ msgctxt "#19187"
-#~ msgid "Clearing all related data."
-#~ msgstr "Borrando todos los datos relacionados."
-
-#~ msgctxt "#19188"
-#~ msgid "All your guide data will be cleared. Are you sure?"
-#~ msgstr "Se borrarán todos los datos de la guía. ¿Está seguro?"
-
-#~ msgctxt "#36209"
-#~ msgid "Delete the databases for channels and guide and reimport the data from the backend afterwards."
-#~ msgstr "Borra las bases de datos de canales y guías y después reimportará los datos del servidor."
-
-#~ msgctxt "#21461"
-#~ msgid "Fixed"
-#~ msgstr "Fijo"
-
-#~ msgctxt "#36192"
-#~ msgid "Location of subtitles on the screen."
-#~ msgstr "Posición de los subtítulos en la pantalla."
-
-#~ msgctxt "#310"
-#~ msgid "Keyboard layouts"
-#~ msgstr "Distribuciones de teclado"
-
-#~ msgctxt "#36436"
-#~ msgid "Select OS keyboard layout."
-#~ msgstr "Escoger distribución del teclado del SO."
-
-#~ msgctxt "#36284"
-#~ msgid "Read the information belonging to an audio CD, like song title and artist, from the Internet database freedb.org."
-#~ msgstr "Lee la información de un CD de audio, como título de canción o intérprete, en la base de datos online freedb.org."
-
-#~ msgctxt "#29900"
-#~ msgid "Radiotext Plus info"
-#~ msgstr "Información de Radiotext Plus"
-
-#~ msgctxt "#24154"
-#~ msgid "Idle remote handling after N seconds"
-#~ msgstr "Dejar el mando en reposo tras N segundos"
-
-#~ msgctxt "#24155"
-#~ msgid "After remote idles, the first tap/swipe received will wake it"
-#~ msgstr "Tras dejar en reposo, la primera pulsación recibida lo despertará"
-
-#~ msgctxt "#24160"
-#~ msgid "Enable Siri remote timeout"
-#~ msgstr "Activar tiempo de espera de control Siri"
-
-#~ msgctxt "#24161"
-#~ msgid "Enable remote input timeout for tap/swipe"
-#~ msgstr "Activar tiempo de espera del mando para pulsación"
-
-#~ msgctxt "#24163"
-#~ msgid "Match Apple tvOS Standard (Siri remote)"
-#~ msgstr "Igualar éstandar Apple tvOS (control Siri)"
-
-msgctxt "#144"
-msgid "Build"
-msgstr "Compilación"
-
-msgctxt "#174"
-msgid "Compiled"
-msgstr "Compilado"
-
-msgctxt "#462"
-msgid "Subtitle"
-msgstr "Subtítulo"
-
-msgctxt "#12015"
-msgid "Select video version"
-msgstr "Seleccionar versión del vídeo"
-
-msgctxt "#12016"
-msgid "Select video extra"
-msgstr "Seleccionar extra del vídeo"
-
-msgctxt "#12395"
-msgid "Linux version"
-msgstr "Versión de Linux"
-
-msgctxt "#13428"
-msgid "Allow hardware acceleration - CrystalHD"
-msgstr "Permitir aceleración por hardware - CrystalHD"
-
-msgctxt "#13438"
-msgid "Allow hardware acceleration - amcodec"
-msgstr "Permitir aceleración por hardware - amcodec"
-
-msgctxt "#13518"
-msgid "When the speed change exceeds this threshold, a pitch-correction filter will be applied. This avoids the \"chipmonk voices\" that normally result from speeding up a video"
-msgstr "When the speed change exceeds this threshold, a pitch-correction filter will be applied. This avoids the \"chipmonk voices\" that normally result from speeding up a video"
-
-msgctxt "#14079"
-msgid "Timezone country"
-msgstr "País de la zona horaria"
-
-msgctxt "#14080"
-msgid "Timezone"
-msgstr "Timezone"
-
-msgctxt "#14278"
-msgid "KodiELEC"
-msgstr "KodiELEC"
-
-msgctxt "#14279"
-msgid "This category contains settings added for KodiELEC."
-msgstr "This category contains settings added for KodiELEC."
-
-msgctxt "#14280"
-msgid "Disable noise reduction"
-msgstr "Disable noise reduction"
-
-msgctxt "#14281"
-msgid "Enable this to disable noise reduction. Requires reboot."
-msgstr "Enable this to disable noise reduction. Requires reboot."
-
-msgctxt "#14282"
-msgid "Tone map SDR to HDR"
-msgstr "Tone map SDR to HDR"
-
-msgctxt "#14283"
-msgid "Intended for HDR enabled displays - not recommended. Turn this On to have HDR mode always on. GUI and SDR content will be tone mapped. Requires reboot."
-msgstr "Intended for HDR enabled displays - not recommended. Turn this On to have HDR mode always on. GUI and SDR content will be tone mapped. Requires reboot."
-
-msgctxt "#14284"
-msgid "Tone map HDR to SDR"
-msgstr "Tone map HDR to SDR"
-
-msgctxt "#14285"
-msgid "Intended for SDR displays. Turn this On to have HDR content tone mapped to SDR. This improves color saturation and contrast of HDR content on SDR displays. Requires reboot."
-msgstr "Intended for SDR displays. Turn this On to have HDR content tone mapped to SDR. This improves color saturation and contrast of HDR content on SDR displays. Requires reboot."
-
-msgctxt "#14286"
-msgid "Force display colour depth"
-msgstr "Force display colour depth"
-
-msgctxt "#14287"
-msgid "Force display colour depth to set value if display mode does support it. Requires resolution change to get active."
-msgstr "Force display colour depth to set value if display mode does support it. Requires resolution change to get active."
-
-msgctxt "#14288"
-msgid "Force colour subsampling"
-msgstr "Force colour subsampling"
-
-msgctxt "#14289"
-msgid "Force colour subsampling to set value. Requires resolution change to get active."
-msgstr "Force colour subsampling to set value. Requires resolution change to get active."
-
-msgctxt "#14290"
-msgid "Disable GUI scaling"
-msgstr "Disable GUI scaling"
-
-msgctxt "#14291"
-msgid "For optimal performance across all devices, the GUI is rendered at 1080P and scaled to 4K by default, this option disables that scaling and renders the GUI at 4K. This can make thumbnails and other textures sharper, however some devices may have issues with this option being set. Requires reboot."
-msgstr "For optimal performance across all devices, the GUI is rendered at 1080P and scaled to 4K by default, this option disables that scaling and renders the GUI at 4K. This can make thumbnails and other textures sharper, however some devices may have issues with this option being set. Requires reboot."
-
-msgctxt "#14292"
-msgid "RGB"
-msgstr "RGB"
-
-msgctxt "#14293"
-msgid "4:2:0"
-msgstr "4:2:0"
-
-msgctxt "#14294"
-msgid "4:2:2"
-msgstr "4:2:2"
-
-msgctxt "#14295"
-msgid "4:4:4"
-msgstr "4:4:4"
-
-msgctxt "#14296"
-msgid "Disable Dolby Vision support"
-msgstr "Disable Dolby Vision support"
-
-msgctxt "#14297"
-msgid "Use this option to disable Dolby Vision support if available."
-msgstr "Use this option to disable Dolby Vision support if available."
-
-msgctxt "#14424"
-msgid "Dolby Vision Led mode"
-msgstr "Dolby Vision Led mode"
-
-msgctxt "#14425"
-msgid "Choose TV-Led (RGB 4:4:4) or Player-Led (YCbCr 4:2:2) mode for Dolby Vision."
-msgstr "Choose TV-Led (RGB 4:4:4) or Player-Led (YCbCr 4:2:2) mode for Dolby Vision."
-
-msgctxt "#14426"
-msgid "TV-Led"
-msgstr "TV-Led"
-
-msgctxt "#14427"
-msgid "Player-Led"
-msgstr "Player-Led"
-
-msgctxt "#16298"
-msgid "Shows the game's pixels without any modifications."
-msgstr "Shows the game's pixels without any modifications."
-
-msgctxt "#16299"
-msgid "Removes the jagged edges of pixels by evenly fading between adjacent pixels."
-msgstr "Removes the jagged edges of pixels by evenly fading between adjacent pixels."
-
-msgctxt "#19035"
-msgid "{0:s} can't be played. Check the log for more information about this message."
-msgstr "{0:s} can't be played. Check the log for more information about this message."
-
-msgctxt "#19036"
-msgid "This recording can't be played. Check the log for more information about this message."
-msgstr "This recording can't be played. Check the log for more information about this message."
-
-msgctxt "#19044"
-msgid "Please check your configuration. Check the log for more information about this message."
-msgstr "Please check your configuration. Check the log for more information about this message."
-
-msgctxt "#19045"
-msgid "No PVR clients have been started yet. Wait for the PVR clients to start up. Check the log for more information about this message."
-msgstr "No PVR clients have been started yet. Wait for the PVR clients to start up. Check the log for more information about this message."
-
-msgctxt "#19109"
-msgid "Could not save the timer. Check the log for more information about this message."
-msgstr "Could not save the timer. Check the log for more information about this message."
-
-msgctxt "#19110"
-msgid "Could not delete the timer. Check the log for more information about this message."
-msgstr "Could not delete the timer. Check the log for more information about this message."
-
-msgctxt "#19111"
-msgid "PVR backend error. Check the log for more information about this message."
-msgstr "PVR backend error. Check the log for more information about this message."
-
-msgctxt "#19164"
-msgid "Could not start recording. Check the log for more information about this message."
-msgstr "Could not start recording. Check the log for more information about this message."
-
-msgctxt "#19170"
-msgid "Could not stop recording. Check the log for more information about this message."
-msgstr "Could not stop recording. Check the log for more information about this message."
-
-msgctxt "#19193"
-msgid "The channel scan can't be started. Check the log for more information about this message."
-msgstr "The channel scan can't be started. Check the log for more information about this message."
-
-msgctxt "#19263"
-msgid "Could not update the timer. Check the log for more information about this message."
-msgstr "Could not update the timer. Check the log for more information about this message."
-
-msgctxt "#21825"
-msgid "Firmware"
-msgstr "Firmware"
-
-msgctxt "#34114"
-msgid "8 bits"
-msgstr "8 bits"
-
-msgctxt "#34115"
-msgid "10 bits"
-msgstr "10 bits"
-
-msgctxt "#34116"
-msgid "12 bits"
-msgstr "12 bits"
-
-msgctxt "#34117"
-msgid "16 bits"
-msgstr "16 bits"
-
-msgctxt "#35255"
-msgid "Saved with:"
-msgstr "Saved with:"
-
-msgctxt "#36021"
-msgid "Physical address"
-msgstr "Physical address"
-
-msgctxt "#36054"
-msgid "Minutes standby is delayed after Screensaver is activated"
-msgstr "Minutes standby is delayed after Screensaver is activated"
-
-msgctxt "#36055"
-msgid "Put devices in standby by Screensaver on paused video"
-msgstr "Put devices in standby by Screensaver on paused video"
-
-msgctxt "#36056"
-msgid "OSD name"
-msgstr "OSD name"
-
-msgctxt "#36057"
-msgid "Wake-Up by auto power on"
-msgstr "Wake-Up by auto power on"
-
-msgctxt "#36058"
-msgid "Wake-Up by streaming path/routing change"
-msgstr "Wake-Up by streaming path/routing change"
-
-msgctxt "#36059"
-msgid "Wake-Up by active route"
-msgstr "Wake-Up by active route"
-
-msgctxt "#36117"
-msgid "Select country location."
-msgstr "Select country location."
-
-msgctxt "#36118"
-msgid "Select your current timezone."
-msgstr "Select your current timezone."
-
-msgctxt "#36159"
-msgid "Enable CrystalHD decoding of video files."
-msgstr "Enable CrystalHD decoding of video files."
-
-msgctxt "#36177"
-msgid "Toggle between [Choose], [Play] (default), [Resume], [Show information] and [Queue item].[CR][Choose] will open a context menu to select an item, e.g. show information.[CR][Play] will automatically play videos from the beginning or if a resume point is present ask whether to play from beginning or to resume.[CR][Resume] Will automatically resume videos from the last position that you were viewing them.[CR][Show information] will open the video's information dialog.[CR][Queue item] will append the video to the video playlist."
-msgstr "Toggle between [Choose], [Play] (default), [Resume], [Show information] and [Queue item].[CR][Choose] will open a context menu to select an item, e.g. show information.[CR][Play] will automatically play videos from the beginning or if a resume point is present ask whether to play from beginning or to resume.[CR][Resume] Will automatically resume videos from the last position that you were viewing them.[CR][Show information] will open the video's information dialog.[CR][Queue item] will append the video to the video playlist."
-
-msgctxt "#36204"
-msgid "Toggle between [Ask if resumable] (default) and [Resume].[CR][Ask if resumable] will ask whether to play from beginning or to resume (if a resume point is present).[CR][Resume] will automatically resume videos from the last position that you were viewing them.[CR]If no resume point is set, playback will automatically start from the beginning."
-msgstr "Toggle between [Ask if resumable] (default) and [Resume].[CR][Ask if resumable] will ask whether to play from beginning or to resume (if a resume point is present).[CR][Resume] will automatically resume videos from the last position that you were viewing them.[CR]If no resume point is set, playback will automatically start from the beginning."
-
-msgctxt "#36440"
-msgid "Enable hardware video decode using Amlogic decoder."
-msgstr "Enable hardware video decode using Amlogic decoder."
-
-msgctxt "#36457"
-msgid "Include LFE in stereo downmix"
-msgstr "Include LFE in stereo downmix"
-
-msgctxt "#36458"
-msgid "Include low frequency effects channel in stereo downmix. 100% - Full LFE volume. 10% to 90% - reduced LFE volume. 0% - LFE excluded from stereo downmix. Note: To avoid damaging your speakers only enable LFE downmix if your speakers can handle very low bass frequencies."
-msgstr "Include low frequency effects channel in stereo downmix. 100% - Full LFE volume. 10% to 90% - reduced LFE volume. 0% - LFE excluded from stereo downmix. Note: To avoid damaging your speakers only enable LFE downmix if your speakers can handle very low bass frequencies."
-
-msgctxt "#36459"
-msgid "{0} %"
-msgstr "{0} %"
-
-msgctxt "#36629"
-msgid "Set the minimum SMB protocol version to negotiate when making connections. Forcing SMBv2 may be required to prevent SMBv1 use on some OS."
-msgstr "Set the minimum SMB protocol version to negotiate when making connections. Forcing SMBv2 may be required to prevent SMBv1 use on some OS."
-
-msgctxt "#38007"
-msgid "Boost centre channel when downmixing"
-msgstr "Boost centre channel when downmixing"
-
-msgctxt "#38008"
-msgid "Increase this value to make the dialogue louder compared to background sounds when downmixing multichannel audio"
-msgstr "Increase this value to make the dialogue louder compared to background sounds when downmixing multichannel audio"
-
-msgctxt "#38009"
-msgid "{0} dB"
-msgstr "{0} dB"
-
-msgctxt "#39000"
-msgid "HD and up"
-msgstr "HD and up"
-
-msgctxt "#39001"
-msgid "Accelerate MPEG2"
-msgstr "Accelerate MPEG2"
-
-msgctxt "#39002"
-msgid "Accelerate MPEG4"
-msgstr "Accelerate MPEG4"
-
-msgctxt "#39003"
-msgid "Accelerate h264"
-msgstr "Accelerate h264"
-
-msgctxt "#39032"
-msgid "Accelerate VC1"
-msgstr "Accelerate VC1"
-
-msgctxt "#39033"
-msgid "Exclude 24p"
-msgstr "Exclude 24p"
-
-msgctxt "#39151"
-msgid "Display hardware scaling filter"
-msgstr "Display hardware scaling filter"
-
-msgctxt "#39152"
-msgid "Integer scaling (IS) is a Nearest-Neighbor(NN) upscaling technique using Display Engine"
-msgstr "Integer scaling (IS) is a Nearest-Neighbor(NN) upscaling technique using Display Engine"
-
-msgctxt "#39194"
-msgid "Enables advanced DXVA upscaler using NVIDIA \"RTX Video Super Resolution\" or \"Intel Video Super Resolution\".[CR]Used when the video source is 1920x1080 or less and the source resolution is lower than the display resolution.[CR]Only available on specific hardware: NVIDIA RTX 20xx, 30xx, 40xx and above, Intel Arc A770, A750."
-msgstr "Enables advanced DXVA upscaler using NVIDIA \"RTX Video Super Resolution\" or \"Intel Video Super Resolution\".[CR]Used when the video source is 1920x1080 or less and the source resolution is lower than the display resolution.[CR]Only available on specific hardware: NVIDIA RTX 20xx, 30xx, 40xx and above, Intel Arc A770, A750."
-
-msgctxt "#40200"
-msgid "Select default video version"
-msgstr "Select default video version"
-
-msgctxt "#40201"
-msgid "Defines how to handle selection of videos with multiple versions.[CR][Enabled] Automatically select the default video version without prompting.[CR][Disabled] Display a dialogue to select a version of the video."
-msgstr "Defines how to handle selection of videos with multiple versions.[CR][Enabled] Automatically select the default video version without prompting.[CR][Disabled] Display a dialogue to select a version of the video."
-
-msgctxt "#40206"
-msgid "Show videos with multiple versions as folder"
-msgstr "Show videos with multiple versions as folder"
-
-msgctxt "#40207"
-msgid "When enabled, a video with multiple versions will be shown as a folder in the video library. This folder can then be opened to display the individual video versions. When disabled, the configured select action will be applied."
-msgstr "When enabled, a video with multiple versions will be shown as a folder in the video library. This folder can then be opened to display the individual video versions. When disabled, the configured select action will be applied."
-
-msgctxt "#40208"
-msgid "Choose version: {}"
-msgstr "Choose version: {}"
-
-msgctxt "#40209"
-msgid "Play version using..."
-msgstr "Play version using..."
-
-msgctxt "#40214"
-msgid "Choose extra: {}"
-msgstr "Choose extra: {}"
-
-msgctxt "#40221"
-msgid "Choose version"
-msgstr "Choose version"

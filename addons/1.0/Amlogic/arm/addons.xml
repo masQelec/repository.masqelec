@@ -149,7 +149,7 @@
 
 <addon
   id="resource.language.es_es"
-  version="21.3.2"
+  version="21.3.3"
   name="Spanish"
   provider-name="Team Kodi">
   <requires>
