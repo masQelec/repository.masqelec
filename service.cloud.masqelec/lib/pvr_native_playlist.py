@@ -11,11 +11,12 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-from lib import pvr_playlist, pvr_playlist_convergence
+from lib import pvr_channel_metadata, pvr_playlist, pvr_playlist_convergence
 from lib import tvheadend_boot as boot
 from lib import tvheadend_transaction, tvheadend_version
 
 
+TRANSITION_POLICY = pvr_channel_metadata.TRANSITION_POLICY
 ROOT = boot.TRANSACTION_ROOT.parent
 APPROVAL = ROOT / "playlist-transition-approval.json"
 RECEIPT = ROOT / "playlist-transition-receipt.json"
@@ -181,7 +182,7 @@ def profile_retirements(api_get, network, cuids):
 
 
 def automatic_plan(base, installed, api_get, playlist, credentials, fetch):
-    policy = json.loads(Path(__file__).with_name("pvr_hls_transition_policy.json").read_text(
+    policy = json.loads(TRANSITION_POLICY.read_text(
         encoding="utf-8"
     ))
     ts = fetch(base)
@@ -231,7 +232,7 @@ def automatic_plan(base, installed, api_get, playlist, credentials, fetch):
 def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, recheck,
                approval=APPROVAL, receipt=RECEIPT, config=boot.ACTIVE_CONFIG,
                playlist=pvr_playlist.PLAYLIST, credentials=pvr_playlist.CREDENTIALS,
-               fetch=pvr_playlist.download_template, now=time.time):
+               fetch=pvr_playlist.download_template, now=time.time, log=None):
     """Run under the existing Tvheadend lifecycle lock."""
     state = read_private(receipt)
     markers = pending_networks(config)
@@ -280,9 +281,39 @@ def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, rec
                 return {"status": "DEFERRED_NATIVE_PLAYLIST_REVIEW"}
             if pvr_playlist_convergence.check(api_get, playlist) != pvr_playlist_convergence.CONVERGED:
                 return {"status": "DEFERRED_NATIVE_PLAYLIST_CONVERGENCE"}
+            pending = state.get("metadata_pending", [])
+            if (not isinstance(pending, list) or len(pending) > pvr_playlist_convergence.MAX_ENTRIES
+                    or not all(isinstance(uuid, str) and UUID.fullmatch(uuid) for uuid in pending)):
+                return {"status": "DEFERRED_CHANNEL_METADATA_REVIEW"}
+
+            def remember(uuid):
+                if uuid not in pending:
+                    pending.append(uuid)
+                    write_receipt(receipt, dict(state, metadata_pending=pending))
+
+            def recheck_metadata():
+                recheck()
+                if pending_networks(config):
+                    raise ValueError("NATIVE_PLAYLIST_TRANSITION_PENDING")
+
+            status, counts = pvr_channel_metadata.repair(
+                api_get, post, idle, recheck_metadata, playlist, net, state["target"],
+                plan["hls_template_sha256"], remember=remember,
+            )
+            if status == "CHECK_KODI" and pending and not pvr_channel_metadata.persisted(config, pending):
+                status = "DEFERRED_CHANNEL_METADATA_PERSISTENCE"
+            if log is not None and status != "SKIPPED":
+                counters = " ".join(f"{key}={value}" for key, value in counts.items())
+                log(f"[PVR] channel_metadata {status} {counters}")
+            if status.startswith("DEFERRED_"):
+                return {"status": status}
+            if pending and status == "SKIPPED":
+                return {"status": "DEFERRED_CHANNEL_METADATA_REVIEW"}
             if not kodi_converged(rpc, plan["kodi"]):
                 return {"status": "DEFERRED_KODI_CONVERGENCE"}
             recheck()
+            if digest(pvr_playlist.read_limited(playlist, pvr_playlist.MAX_PLAYLIST)) != state["target"]:
+                return {"status": "DEFERRED_NATIVE_PLAYLIST_REVIEW"}
             if pending_networks(config):
                 return {"status": "DEFERRED_NATIVE_PLAYLIST_RECOVERY"}
             receipt.unlink()
