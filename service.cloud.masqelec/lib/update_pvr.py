@@ -168,7 +168,7 @@ def sync_compatible_playlist(branch, base):
                 restart=lambda: tvheadend_boot_install.systemctl(
                     "--no-block", "restart", boot.TVH_UNIT
                 ),
-                rpc=jsonrpc_utils.jsonrpc_try, recheck=recheck,
+                rpc=jsonrpc_utils.jsonrpc_try, recheck=recheck, log=log_utils.write_log,
             )
 
         if native_playlist.busy():
