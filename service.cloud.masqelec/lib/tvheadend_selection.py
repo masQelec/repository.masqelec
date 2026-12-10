@@ -1,5 +1,7 @@
 """Use the firmware selector for the updater and for runtime identity checks."""
 import os
+import hashlib
+import runpy
 import shutil
 import stat
 import subprocess
@@ -14,7 +16,7 @@ SELECTOR = Path("/usr/lib/coreelec/tvheadend-select.py")
 def selected(user, factory=FACTORY, selector=SELECTOR):
     # Keep the pre-R31 behavior on firmware without the selector.
     if not selector.is_file():
-        return user
+        return factory if not os.path.lexists(user) and factory.is_dir() else user
     try:
         result = subprocess.run(
             ["/usr/bin/python3", str(selector), "--path"], stdout=subprocess.PIPE,
@@ -78,3 +80,19 @@ def seed_factory(factory, active, transaction_root, expected):
         os.rename(seed, active)
         tx.sync_directory(active.parent)
         tx.sync_directory(transaction_root)
+
+
+SELECTOR_SHA256 = "64f8987b528c2a5b86d2a0214c656774dc63596810dfc3088bc4b179391cec12"
+
+
+def audited_selector():
+    try:
+        return hashlib.sha256(SELECTOR.read_bytes()).hexdigest() == SELECTOR_SHA256
+    except OSError:
+        return False
+
+
+def verify_candidate(candidate):
+    if not audited_selector():
+        raise tx.TransactionError("TVH_SELECTOR_NOT_AUDITED")
+    runpy.run_path(str(SELECTOR))["inspect"](candidate, FACTORY)

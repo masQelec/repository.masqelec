@@ -183,7 +183,7 @@
 
 <addon id="service.cloud.masqelec"
        name="Cloud masQelec"
-       version="2.3.32"
+       version="2.3.33"
        provider-name="Cloud masQelec">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
@@ -194,7 +194,7 @@
         <summary lang="en_GB">Cloud masQelec keeps you updated.</summary>
         <description lang="es_ES">Addon de servicio para Kodi que gestiona automáticamente el firmware, las bibliotecas y los canales de TV.</description>
         <description lang="en_GB">The service addon for Kodi automatically manages firmware, libraries and TV channels.</description>
-        <news>2.3.28: Registro por módulo y alertas de errores con adjunto.</news>
+        <news>2.3.33: Convergencia de firmware y PVR, reinicio condicionado e identidad persistente de los informes.</news>
         <platform>all</platform>
         <assets>
             <icon>icon.png</icon>

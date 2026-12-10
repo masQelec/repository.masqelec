@@ -513,14 +513,18 @@ class FirmwareResume:
 
         if (
             data["phase"] == tx.STAGED
-            and data["reason"] == install.USER_REBOOT_DEFERRED
+            and data["reason"] in (install.USER_REBOOT_DEFERRED, install.AUTO_REBOOT_WAITING)
         ):
             require(decision == "RECOVER_STAGED_PACKAGE", "INVALID_DEFERRED_STAGE")
             if self.shutdown_allows_recovery():
                 refreshed = self.installer.refresh_authorization(self.journal.publication(data))
                 if refreshed.status == "RELEASE_SUPERSEDED":
                     return ResumeResult(refreshed.status)
-            return ResumeResult(WAITING_REBOOT, install.USER_REBOOT_DEFERRED)
+                if data["reason"] == install.AUTO_REBOOT_WAITING and refreshed.status != "AUTHORIZED":
+                    return ResumeResult(WAITING_REBOOT, refreshed.status)
+            elif data["reason"] == install.AUTO_REBOOT_WAITING:
+                return ResumeResult(WAITING_REBOOT, "NATIVE_SHUTDOWN_UNCERTAIN")
+            return ResumeResult(WAITING_REBOOT, data["reason"])
 
         if data["phase"] in PRE_REQUEST_PHASES:
 

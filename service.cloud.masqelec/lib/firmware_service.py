@@ -42,6 +42,7 @@ class FirmwareService:
         self.logger = logger
 
         self.last_result = None
+        self.lock_busy_since = None
 
         self.worker = worker.FirmwareWorker(
             coordinator_factory=self.build,
@@ -71,8 +72,18 @@ class FirmwareService:
 
             return result
 
+        status = result.status
+        if status == "FIRMWARE_LOCK_BUSY":
+            now = self.worker.clock()
+            if self.lock_busy_since is None:
+                self.lock_busy_since = now
+            elif now - self.lock_busy_since >= 300:
+                status = "FIRMWARE_LOCK_PERSISTENT"
+        else:
+            self.lock_busy_since = None
+
         observation = (
-            result.status,
+            status,
             result.reason,
         )
 
@@ -83,19 +94,24 @@ class FirmwareService:
 
             level = (
                 "WARNING"
-                if result.status in (
+                if status in (
                     worker.INITIALIZATION_FAILED,
                     worker.CYCLE_FAILED,
                     "CYCLE_ERROR",
+                    "FIRMWARE_LOCK_PERSISTENT",
                 )
                 else "INFO"
             )
 
-            if result.status in ("FAILED", "ROLLBACK_FAILED", "RECOVERY_FAILED", "MANUAL_RECOVERY_REQUIRED"):
+            if (result.status in ("FAILED", "ROLLBACK_FAILED", "RECOVERY_FAILED", "MANUAL_RECOVERY_REQUIRED")
+                    or result.status == "TRANSACTION_ARCHIVED" and result.reason == "FAILED"):
                 level = "ERROR"
-            message = "Firmware. " + status_messages.describe(result.status)
+            message = "Firmware. " + status_messages.describe(status)
             if result.reason in status_messages.GENERAL and result.reason != result.status:
                 message += " " + status_messages.describe(result.reason)
+
+            elif result.reason and result.reason != result.status:
+                message += f" Código de diagnóstico: {result.reason}."
 
             self.logger(message, level)
 

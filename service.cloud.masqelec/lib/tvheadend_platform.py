@@ -8,6 +8,8 @@ No instala paquetes ni modifica archivos.
 import re
 from dataclasses import dataclass
 
+from lib import firmware_version
+
 
 MAX_OS_RELEASE_BYTES = 32768
 
@@ -44,7 +46,7 @@ class Platform:
     device: str
     architecture: str
     coreelec_version: str
-    coreelec_build: str
+    coreelec_build: str | None
     elf_bits: int
     elf_machine: int
 
@@ -105,41 +107,37 @@ def detect_from_text(text):
 
     values = parse_os_release(text)
 
-    if values.get("ID") != "coreelec":
+    distribution = values.get("ID")
+    ce_arch = values.get("COREELEC_ARCH")
+    le_arch = values.get("LIBREELEC_ARCH")
+    device = values.get("COREELEC_DEVICE")
+    if distribution != "coreelec" and not (distribution is None and (ce_arch or device)):
         raise PlatformError("UNSUPPORTED_OS")
-
-    version = values.get("VERSION_ID", "")
-
-    if not VERSION_PATTERN.fullmatch(version):
-        raise PlatformError("INVALID_COREELEC_VERSION")
-
-    target = values.get("COREELEC_ARCH")
-
-    if target not in SUPPORTED_ARCHITECTURES:
+    try:
+        version = firmware_version.identity_from_os_release(
+            values.get("VERSION_ID"), values.get("VERSION"),
+        ).version
+    except firmware_version.FirmwareVersionError as error:
+        raise PlatformError("INVALID_COREELEC_VERSION") from error
+    if any(arch is not None and arch not in SUPPORTED_ARCHITECTURES for arch in (ce_arch, le_arch)):
         raise PlatformError("UNSUPPORTED_COREELEC_ARCH")
-
-    device, architecture, bits, machine = (
-        SUPPORTED_ARCHITECTURES[target]
-    )
-
-    if (
-        "COREELEC_DEVICE" in values
-        and values["COREELEC_DEVICE"] != device
-    ):
-        raise PlatformError("COREELEC_DEVICE_MISMATCH")
-
-    if (
-        "LIBREELEC_ARCH" in values
-        and values["LIBREELEC_ARCH"] != target
-    ):
+    if ce_arch and le_arch and ce_arch != le_arch:
         raise PlatformError("COREELEC_ARCH_MISMATCH")
-
+    target = ce_arch or le_arch
+    if target is None:
+        candidates = [arch for arch, data in SUPPORTED_ARCHITECTURES.items() if data[0] == device]
+        if len(candidates) != 1:
+            raise PlatformError("COREELEC_PLATFORM_CONFLICT")
+        target = candidates[0]
+    generation, architecture, bits, machine = SUPPORTED_ARCHITECTURES[target]
+    if device is not None and device != generation:
+        raise PlatformError("COREELEC_DEVICE_MISMATCH")
     return Platform(
         target=target,
-        device=device,
+        device=generation,
         architecture=architecture,
         coreelec_version=version,
-        coreelec_build=values.get("VERSION", version),
+        coreelec_build=values.get("VERSION"),
         elf_bits=bits,
         elf_machine=machine,
     )
@@ -163,3 +161,7 @@ def detect(path="/etc/os-release"):
         ) from None
 
     return detect_from_text(text)
+
+
+def boot_identity(device):
+    return f"{device.target} {device.coreelec_version} {device.coreelec_build}"

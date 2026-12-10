@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Configuracion XMLTV mediante la interfaz nativa Kodi."""
 
+from urllib.parse import urlsplit
+
 ADDON_ID = "service.tvheadend43"
 
 EPG_URL = (
@@ -32,6 +34,21 @@ def inspect_settings(addon_factory=None):
     }
 
 
+def native_source_configured(addon, before):
+    source_type = before["XMLTV_TYPE"]
+    if source_type == "WEB":
+        try:
+            url = urlsplit(before["XMLTV_LOCATION_WEB"])
+            return url.scheme in ("http", "https") and bool(url.hostname)
+        except (ValueError, TypeError):
+            return False
+    if source_type in ("FILE", "SCRIPT"):
+        location = addon.getSetting("XMLTV_LOCATION_" + source_type)
+        # A local source may reside on a temporarily unavailable mount.
+        return isinstance(location, str) and location.startswith("/") and len(location) > 1
+    return False
+
+
 def ensure_settings(
     addon_factory=None,
     *,
@@ -55,6 +72,8 @@ def ensure_settings(
     addon = addon_factory(ADDON_ID)
 
     before = {key: addon.getSetting(key) for key, _ in DESIRED_SETTINGS}
+    if native_source_configured(addon, before):
+        return "UNCHANGED"
     updates = [(key, desired) for key, desired in DESIRED_SETTINGS if before[key] != desired]
     if not updates:
         return "UNCHANGED"

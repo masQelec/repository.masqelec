@@ -49,6 +49,7 @@ class FirmwareVersionError(ValueError):
 class FirmwareIdentity:
     version: str
     build: str | None = None
+    build_id: str | None = None
 
     def __post_init__(self):
         parse_version(self.version)
@@ -121,36 +122,15 @@ def identity_from_os_release(version_id, version):
     Una compilacion desconocida nunca se inventa.
     """
 
-    normalized = parse_version(version_id)
-
-    if type(version) is not str or not version:
-        raise FirmwareVersionError(
-            "INVALID_OS_RELEASE_VERSION"
-        )
-
-    if len(version) > 256:
-        raise FirmwareVersionError(
-            "INVALID_OS_RELEASE_VERSION"
-        )
-
-    match = DEVEL_PATTERN.fullmatch(version)
-
-    if match is None:
-        return FirmwareIdentity(version_id)
-
-    embedded_version = parse_version(
-        match.group("version")
-    )
-
-    if embedded_version != normalized:
-        raise FirmwareVersionError(
-            "OS_RELEASE_VERSION_MISMATCH"
-        )
-
-    return FirmwareIdentity(
-        version_id,
-        match.group("build"),
-    )
+    if version is not None and (type(version) is not str or not 0 < len(version) <= 256):
+        raise FirmwareVersionError("INVALID_OS_RELEASE_VERSION")
+    match = DEVEL_PATTERN.fullmatch(version or "")
+    text_version = match.group("version") if match else version
+    if text_version and VERSION_PATTERN.fullmatch(text_version):
+        if version_id is not None and parse_version(version_id) != parse_version(text_version):
+            raise FirmwareVersionError("OS_RELEASE_VERSION_MISMATCH")
+        version_id = version_id if version_id is not None else text_version
+    return FirmwareIdentity(version_id, match.group("build") if match else None)
 
 
 def decide_update(local, remote):
@@ -175,19 +155,16 @@ def decide_update(local, remote):
     installed = parse_version(local.version)
     candidate = parse_version(remote.version)
 
-    if candidate > installed:
+    if candidate != installed:
         return UPDATE_AVAILABLE
 
-    if candidate < installed:
-        return LOCAL_NEWER
+    if local.build_id and remote.build_id and local.build_id != remote.build_id:
+        return UPDATE_AVAILABLE
 
     if local.build is None:
         return LOCAL_BUILD_UNKNOWN
 
-    if remote.build > local.build:
+    if remote.build != local.build:
         return UPDATE_AVAILABLE
-
-    if remote.build < local.build:
-        return LOCAL_NEWER
 
     return UP_TO_DATE

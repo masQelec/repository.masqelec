@@ -92,7 +92,7 @@ class FirmwareManifest:
     def identity(self):
 
         return version.FirmwareIdentity(
-            self.version, self.build
+            self.version, self.build, self.build_id
         )
 
 

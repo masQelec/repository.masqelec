@@ -268,35 +268,10 @@ def evaluate_identity(
             "INSTALLED_IDENTITY_UNAVAILABLE",
         )
 
-    for value in (
-        installed.distribution,
-        installed.target,
-        installed.device,
-        installed.libreelec_arch,
-        installed.version_id,
-        installed.version_text,
-        installed.build_id,
+    if installed.build_id is not None and (
+        type(installed.build_id) is not str or not BUILD_ID_PATTERN.fullmatch(installed.build_id)
     ):
-
-        if (
-            type(value) is not str
-            or not value
-            or len(value) > 256
-        ):
-
-            return PostBootResult(
-                WAITING_VERIFICATION,
-                "INVALID_INSTALLED_IDENTITY",
-            )
-
-    if not BUILD_ID_PATTERN.fullmatch(
-        installed.build_id
-    ):
-
-        return PostBootResult(
-            WAITING_VERIFICATION,
-            "INVALID_INSTALLED_BUILD_ID",
-        )
+        return PostBootResult(WAITING_VERIFICATION, "INVALID_INSTALLED_BUILD_ID")
 
     try:
 
@@ -314,17 +289,14 @@ def evaluate_identity(
             "INVALID_INSTALLED_VERSION",
         )
 
-    if installed.distribution != "coreelec":
+    if installed.distribution not in (None, "coreelec"):
 
         return PostBootResult(
             BLOCKED,
             "UNEXPECTED_DISTRIBUTION",
         )
 
-    if not (
-        installed.target
-        == installed.libreelec_arch
-    ):
+    if installed.libreelec_arch not in (None, installed.target):
 
         return PostBootResult(
             BLOCKED,
@@ -333,7 +305,7 @@ def evaluate_identity(
 
     if (
         installed.target != publication.target
-        or installed.device != publication.device
+        or installed.device not in (None, publication.device)
     ):
 
         return PostBootResult(
@@ -351,21 +323,14 @@ def evaluate_identity(
             "INSTALLED_VERSION_MISMATCH",
         )
 
-    if observed.build is None:
-
-        return PostBootResult(
-            WAITING_VERIFICATION,
-            "INSTALLED_BUILD_UNKNOWN",
-        )
-
-    if observed.build != publication.build:
+    if observed.build not in (None, publication.build):
 
         return PostBootResult(
             FAILED,
             "INSTALLED_BUILD_MISMATCH",
         )
 
-    if installed.build_id != publication.build_id:
+    if installed.build_id not in (None, publication.build_id):
 
         return PostBootResult(
             FAILED,

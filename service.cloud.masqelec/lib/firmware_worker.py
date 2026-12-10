@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from lib import firmware_cycle as cycle
 from lib import firmware_policy as policy
+from lib import firmware_storage as storage
 
 
 DISABLED = "FIRMWARE_RUNTIME_DISABLED"
@@ -179,6 +180,10 @@ class FirmwareWorker:
                     "WORKER_COORDINATOR_MODE_MISMATCH",
                 )
 
+            except storage.FirmwareLockBusy:
+                self.schedule(30)
+                return WorkerResult("FIRMWARE_LOCK_BUSY", next_delay_seconds=30)
+
             except Exception as error:
 
                 self.schedule(
@@ -187,7 +192,7 @@ class FirmwareWorker:
 
                 return WorkerResult(
                     INITIALIZATION_FAILED,
-                    type(error).__name__,
+                    storage.diagnostic_code(error),
                     ERROR_RETRY_SECONDS,
                 )
 
@@ -229,7 +234,7 @@ class FirmwareWorker:
 
             return WorkerResult(
                 CYCLE_FAILED,
-                type(error).__name__,
+                storage.diagnostic_code(error),
                 ERROR_RETRY_SECONDS,
             )
 

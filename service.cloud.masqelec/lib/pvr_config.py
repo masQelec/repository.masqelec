@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Configuracion idempotente mediante la API nativa TVH."""
 
-import hashlib
 import json
+import os
 import re
 
 from pathlib import Path
@@ -16,7 +16,6 @@ from lib.pvr_http import (
 USER_AGENT = "samsung-agent/1.1"
 
 XMLTV_CLASS = "epggrab_mod_int_xmltv"
-NATIVE_GRABBER_SHA256 = "1d92cc8a180caa536b0aed23879240dda5af9b0decc588f990affa3d8f7e4a60"
 
 UUID_PATTERN = re.compile(r"[0-9a-f]{32}")
 
@@ -438,13 +437,17 @@ def ensure_config(api_get=_tvh_api_get_json, api_post=_tvh_api_post_form, *,
         from lib import tvheadend_boot as boot, tvheadend_selection as selection
         allowed_roots = (selection.FACTORY, boot.ACTIVE_ADDON)
     active_root = Path(active_root)
+    grabber = active_root / "bin/tv_grab_file"
+    try:
+        require(grabber.resolve(strict=True).is_relative_to(active_root.resolve(strict=True))
+                and active_root in allowed_roots and grabber.is_file()
+                and os.access(grabber, os.R_OK | os.X_OK)
+                and grabber.stat().st_size > 0,
+                "XMLTV_NATIVE_GRABBER_UNUSABLE")
+    except OSError as error:
+        raise ConfigError("XMLTV_NATIVE_GRABBER_MISSING") from error
     active, modules = native_modules(api_get, active_root, allowed_roots)
     saved = saved_donor_links(config_root, set(modules.values()), allowed_roots) if config_root is not None else {}
-    grabber = active_root / "bin/tv_grab_file"
-    # The validated R29/R31 NG and NE packages ship the same native script.
-    require(grabber.is_file() and grabber.stat().st_size <= 128 * 1024
-            and hashlib.sha256(grabber.read_bytes()).hexdigest() == NATIVE_GRABBER_SHA256,
-            "XMLTV_NATIVE_GRABBER_UNVERIFIED")
 
     def general():
         return single_node(api_get, "config/load")
@@ -458,8 +461,11 @@ def ensure_config(api_get=_tvh_api_get_json, api_post=_tvh_api_post_form, *,
     general_plan = ("config/save", None, general, {"http_user_agent": USER_AGENT})
     epg_plan = ("epggrab/config/save", None, epg, {"channel_rename": False})
     target_settings = {"enabled": True, "scrape_extra": True}
-    if properties(module(active)()).get("args", {}).get("value"):
-        # The native script fetches the guide only when invoked without args.
+    args = properties(module(active)()).get("args", {}).get("value")
+    if isinstance(args, str) and args.split() and set(args.split()) <= {
+        "-c", "--capabilities", "-d", "--description", "-v", "--version",
+    }:
+        # Metadata switches query the grabber instead of fetching the guide.
         target_settings["args"] = ""
     target_plan = ("idnode/save", active, module(active), target_settings)
     duplicates = {uuid: path for uuid, path in modules.items() if uuid != active}

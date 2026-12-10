@@ -343,8 +343,10 @@ def build_production_cycle(
 
     manager.initialize()
 
+    import xbmc
     import xbmcaddon
     import xbmcgui
+    import xbmcvfs
     from lib.firmware_ui import FirmwareUI
 
     provider = transport.GitHubTransport(
@@ -373,6 +375,9 @@ def build_production_cycle(
         initialize_registry=False,
         production_bootstrap=initial,
         production_reboot=True,
-        ui=FirmwareUI(xbmcgui, localize=xbmcaddon.Addon().getLocalizedString),
+        ui=FirmwareUI(
+            xbmcgui, localize=xbmcaddon.Addon().getLocalizedString, monitor=monitor, kodi=xbmc,
+            prompt_directory=xbmcvfs.translatePath("special://temp"),
+        ),
         explicit_activity_check=env.check_explicit_activity,
     )

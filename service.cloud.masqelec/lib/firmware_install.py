@@ -17,13 +17,16 @@ from lib import firmware_retirement as retirement
 from lib import firmware_state as state
 from lib import firmware_storage as storage
 from lib import firmware_transaction as tx
+from lib import firmware_ui as prompt_ui
 
 
 ACCEPTED = "ACCEPTED"
 REJECTED = "REJECTED"
 UNKNOWN = "UNKNOWN"
 
+AUTO_REBOOT_WAITING = "AUTO_REBOOT_WAITING"
 USER_REBOOT_DEFERRED = "USER_REBOOT_DEFERRED"
+OFFER_REBOOT = "OFFER_REBOOT"
 REBOOT_REQUEST_INTENT = "REBOOT_REQUEST_INTENT"
 REBOOT_REQUEST_ACCEPTED = "REBOOT_REQUEST_ACCEPTED"
 REBOOT_REQUEST_UNKNOWN = "REBOOT_REQUEST_UNKNOWN"
@@ -40,6 +43,7 @@ class InstallResult:
 
     status: str
     detail: str = ""
+    prompt: object = None
 
 
 def require(condition, code):
@@ -252,10 +256,10 @@ class FirmwareInstaller:
                 self.journal.key,
             )
 
-        except Exception:
+        except Exception as error:
 
             return InstallResult(
-                "DEFERRED_REMOTE_AUTHORIZATION"
+                "DEFERRED_REMOTE_AUTHORIZATION", storage.diagnostic_code(error),
             )
 
         if observed != release:
@@ -469,9 +473,6 @@ class FirmwareInstaller:
             )
 
         if self.ui is not None:
-            refreshed = self.refresh_authorization(release)
-            if refreshed.status != "AUTHORIZED":
-                return refreshed
             return self.stage_interactive(data, release)
 
         with activity.maintenance_exclusion(
@@ -515,28 +516,51 @@ class FirmwareInstaller:
             return readiness
         require(self.journal.read() == data, "INSTALL_CONTEXT_CHANGED")
         self.journal.advance(
-            tx.VERIFIED, tx.HANDOFF_INTENT, "USER_STAGE_AUTHORIZED",
+            tx.VERIFIED, tx.HANDOFF_INTENT, "AUTO_STAGE_AUTHORIZED",
             authorized=True,
         )
         try:
             self.manager.handoff(path, publication, authorized=True)
             data = self.io.adopt_staged_package(authorized=True)
-            require(data["reason"] == USER_REBOOT_DEFERRED, "USER_STAGE_NOT_PERSISTED")
+            require(data["reason"] == AUTO_REBOOT_WAITING, "USER_STAGE_NOT_PERSISTED")
         except Exception:
             return InstallResult("HANDOFF_RECOVERY_REQUIRED")
-        # Persist the safe default BEFORE opening a modal dialog.
-        try:
-            accepted = self.ui.offer_reboot(publication) is True
-        except Exception:
-            accepted = False
-        if not accepted:
-            return InstallResult(USER_REBOOT_DEFERRED)
-        result = self.request_interactive_reboot(release)
-        if result.status == "RELEASE_SUPERSEDED":
-            self.ui.notify("La actualización ha sido retirada.")
-        elif result.status not in (REBOOT_REQUEST_ACCEPTED, REBOOT_REQUEST_UNKNOWN):
-            self.ui.notify("No es seguro reiniciar ahora. Actualización preparada para el próximo reinicio.")
-        return result
+        return self.offer_prepared(data, release)
+
+    def offer_prepared(self, data, release):
+        self.manager.require_lock()
+        require(data["phase"] == tx.STAGED and data["reason"] == AUTO_REBOOT_WAITING,
+                "INVALID_AUTO_PROMPT_CONTEXT")
+        with activity.maintenance_exclusion(self.library_lock, self.pvr_lock) as exclusion:
+            if not exclusion.allowed:
+                return InstallResult(exclusion.status, AUTO_REBOOT_WAITING)
+            observed = activity_status(self.activity_check)
+            if observed != activity.IDLE:
+                return InstallResult(observed, AUTO_REBOOT_WAITING)
+            readiness = self.check_reboot_readiness()
+            if readiness.status != "REBOOT_READY":
+                return InstallResult(readiness.status, AUTO_REBOOT_WAITING)
+            # If Kodi stops during the dialog, the staged TAR remains for a
+            # normal boot. This transaction will never open a second dialog.
+            data = self.mark_user_deferred(data)
+        return InstallResult(OFFER_REBOOT, prompt=(data, release))
+
+    def request_prompt_reboot(self, prompt, context, abort_requested, response):
+        require(response in (prompt_ui.REBOOT_NOW, prompt_ui.TIMED_OUT), "INVALID_REBOOT_AUTHORIZATION")
+        expected, release = prompt
+        self.manager.require_lock()
+        if abort_requested():
+            return InstallResult("DEFERRED_ABORT")
+        if not self.journal.path.is_file() or self.journal.read() != expected:
+            return InstallResult("DEFERRED_REBOOT_CONTEXT_CHANGED")
+        if context is None:
+            return InstallResult("DEFERRED_LOCAL_IDENTITY")
+        decision = manifest.evaluate_release(release.publication, *context)
+        if decision != "UPDATE_AVAILABLE":
+            return InstallResult(decision)
+        return self.request_interactive_reboot(
+            release, abort_requested=abort_requested, automatic=response == prompt_ui.TIMED_OUT,
+        )
 
     def mark_user_deferred(self, data):
         require(
@@ -548,8 +572,9 @@ class FirmwareInstaller:
         state.atomic_write_state(self.journal.path, updated)
         return self.journal.read()
 
-    def request_interactive_reboot(self, release):
+    def request_interactive_reboot(self, release, *, abort_requested=lambda: False, automatic=False):
         publication = release.publication
+        check_activity = self.activity_check if automatic else self.explicit_activity_check
         with activity.maintenance_exclusion(self.library_lock, self.pvr_lock) as exclusion:
             if not exclusion.allowed:
                 return InstallResult(exclusion.status)
@@ -558,7 +583,7 @@ class FirmwareInstaller:
                 data["phase"] == tx.STAGED and data["reason"] == USER_REBOOT_DEFERRED,
                 "INVALID_USER_REBOOT_CONTEXT",
             )
-            observed = activity_status(self.explicit_activity_check)
+            observed = activity_status(check_activity)
             if observed != activity.IDLE:
                 return InstallResult(observed)
             readiness = self.check_reboot_readiness()
@@ -572,12 +597,14 @@ class FirmwareInstaller:
             if not space_allowed(self.flash_check, publication):
                 return InstallResult("DEFERRED_FLASH_SPACE")
             require(self.io.decision() == "RECOVER_STAGED_PACKAGE", "STAGED_PACKAGE_NOT_CONFIRMED")
-            observed = activity_status(self.explicit_activity_check)
+            observed = activity_status(check_activity)
             if observed != activity.IDLE:
                 return InstallResult(observed)
             readiness = self.check_reboot_readiness()
             if readiness.status != "REBOOT_READY":
                 return readiness
+            if abort_requested():
+                return InstallResult("DEFERRED_ABORT")
             data = self.journal.advance(
                 tx.STAGED, tx.REBOOT_PENDING, REBOOT_REQUEST_INTENT,
                 authorized=True,
@@ -585,7 +612,7 @@ class FirmwareInstaller:
             # Never repeat an ambiguous request. A definite rejection returns
             # to a durable waiting state without deleting the prepared TAR.
             try:
-                if activity_status(self.explicit_activity_check) != activity.IDLE:
+                if abort_requested() or activity_status(check_activity) != activity.IDLE:
                     outcome = REJECTED
                 elif self.check_reboot_readiness().status != "REBOOT_READY":
                     outcome = REJECTED

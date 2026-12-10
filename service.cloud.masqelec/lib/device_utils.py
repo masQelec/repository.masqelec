@@ -14,7 +14,7 @@ import traceback
 
 import xbmcvfs
 
-from lib import log_records, log_utils
+from lib import firmware_state, firmware_storage, log_records, log_utils
 from lib import system_utils
 
 #cache de rol (None = no calculado aún)
@@ -161,7 +161,7 @@ def get_net_info():
 
     return {"eth0": _read_mac("eth0"), "wlan0": _read_mac("wlan0")}
 
-def get_zerotier_ids(ZT_DIRS=None):
+def get_zerotier_ids(ZT_DIRS=None, *, require_unique=False):
     """
     Lee datos de ZeroTier desde ficheros locales (*.conf).
     Devuelve: {"n": node_name, "nwid": network_id, "id": device_id}
@@ -194,7 +194,9 @@ def get_zerotier_ids(ZT_DIRS=None):
             log_utils.write_log("No hay redes ZeroTier en la configuración local.", "DEBUG", module="NETWORK")
             return {}
 
-        best = max(confs, key=lambda p: os.path.getmtime(p))
+        if require_unique and len(confs) != 1:
+            return {}
+        best = max(confs, key=os.path.getmtime)
 
         node_name = None
         nwid = None
@@ -266,13 +268,60 @@ def _mac_label(value):
     return " · MAC " + ":".join(mac[i:i + 2] for i in range(0, 12, 2)) if mac else ""
 
 
-def log_network_inventory(net_info, zerotier_ids):
+def _device_name(value):
+    if (isinstance(value, str) and 0 < len(value) <= 64
+            and value.casefold() != "kodielec"
+            and re.fullmatch(r"[\w .-]+", value)
+            and any(char.isalnum() for char in value)
+            and log_records.sanitize(value, 64) == value):
+        return value
+    return ""
+
+
+def _report_name(directory, mac, node, configured, networks, observed):
+    path = Path(directory) / "zerotier-report-identity" / "identity.json"
+    previous = None
+    if os.path.lexists(path):
+        try:
+            candidate = firmware_state.decode_state(firmware_state.read_private_file(path))
+            if (isinstance(candidate, dict) and set(candidate) == {"mac", "node", "network", "name"}
+                    and candidate["mac"] == mac and mac
+                    and _network_fields(candidate["node"], r"[a-f0-9]{10}")
+                    and _network_fields(candidate["network"], r"[a-f0-9]{16}")
+                    and _device_name(candidate["name"])
+                    and node in ("", None, candidate["node"])):
+                previous = candidate
+        except (OSError, ValueError, RuntimeError):
+            log_utils.state("zt-identity-read", "Identidad ZeroTier guardada no disponible.",
+                            "WARNING", module="NETWORK")
+
+    network = (previous["network"] if previous else configured
+               or (next(iter(networks)) if len(networks) == 1 else ""))
+    name = observed.get(network)
+    if name and (node or previous) and mac:
+        identity = {"name": name, "mac": mac, "node": node or previous["node"], "network": network}
+        if identity != previous:
+            try:
+                path.parent.parent.mkdir(parents=True, exist_ok=True)
+                firmware_storage.create_private_directory(path.parent)
+                firmware_state.atomic_write_state(path, identity, create=not os.path.lexists(path))
+            except (OSError, ValueError, RuntimeError):
+                log_utils.state("zt-identity-write", "No se pudo guardar la identidad ZeroTier.",
+                                "WARNING", module="NETWORK")
+        return name, "observado"
+    if previous:
+        return previous["name"], "recuperado"
+    return "KodiELEC", "provisional"
+
+
+def log_network_inventory(net_info, zerotier_ids, *, profile=None, emit=True):
+    local_log = log_utils.write_local_network if emit else lambda _: None
     try:
         hostname = log_records.sanitize(socket.gethostname(), 64)
     except OSError:
         hostname = ""
     if hostname:
-        log_utils.write_local_network(f"Equipo {hostname}.")
+        local_log(f"Equipo {hostname}.")
 
     interface_pattern = r"[A-Za-z0-9_.-]{1,15}"
     route = _local_command("ip", "route", "show", "default")
@@ -291,7 +340,7 @@ def log_network_inventory(net_info, zerotier_ids):
             ip_rows[interface].append(address[1])
 
     if active:
-        log_utils.write_local_network(f"Interfaz de salida {active[1]}.")
+        local_log(f"Interfaz de salida {active[1]}.")
     physical_macs = {}
     for interface in sorted(set(ip_rows) | {"eth0", "wlan0"}):
         sysnet = Path("/sys/class/net") / interface
@@ -315,7 +364,7 @@ def log_network_inventory(net_info, zerotier_ids):
         ):
             physical_macs[interface] = normalized
         ips = _addresses(ip_rows.get(interface, []))
-        log_utils.write_local_network(
+        local_log(
             f"{kind} {interface}" + (f" · IP {ips}" if ips else "") + _mac_label(mac) + "."
         )
 
@@ -336,28 +385,43 @@ def log_network_inventory(net_info, zerotier_ids):
     node = _network_fields(info.get("address"), r"[0-9a-fA-F]{10}") or _network_fields(fallback_id, r"[0-9a-fA-F]{10}")
     online = info.get("online")
     status = "conectado" if online is True else "desconectado" if online is False else "estado no disponible"
-    log_utils.write_log(f"ZeroTier {status}.", module="NETWORK")
+    log_utils.state("zt-online", f"ZeroTier {status}.", module="NETWORK")
     if node:
-        log_utils.write_local_network(f"Nodo ZeroTier {node}.")
+        local_log(f"Nodo ZeroTier {node}.")
     usable_networks = {}
+    networks = {}
     for row in query("listnetworks", [])[:32]:
         if not isinstance(row, dict):
             continue
         network = _network_fields(row.get("nwid") or row.get("id"), r"[0-9a-fA-F]{16}")
         if not network:
             continue
-        name = log_records.sanitize(row.get("name") or "", 64)
+        network = network.lower()
+        name = _device_name(row.get("name"))
         state = _network_fields(row.get("status"), r"[A-Z_]{1,36}")
         interface = _network_fields(row.get("portDeviceName"), interface_pattern)
         addresses = row.get("assignedAddresses")
         ips = _addresses(addresses) if isinstance(addresses, list) else ""
         details = [value for value in (name, network, state, interface, f"IP {ips}" if ips else "") if value]
-        log_utils.write_local_network("Red ZeroTier " + " · ".join(details) + _mac_label(row.get("mac")) + ".")
+        local_log("Red ZeroTier " + " · ".join(details) + _mac_label(row.get("mac")) + ".")
+        networks[network] = state
         if online is True and state == "OK" and name:
             usable_networks[network] = name
 
     configured_network = zerotier_ids.get("nwid") if isinstance(zerotier_ids, dict) else None
-    selected_network = configured_network if configured_network in usable_networks else min(usable_networks, default="")
-    interface = min(physical_macs, key=lambda name: (name != "eth0", not name.startswith(("eth", "en")), name), default="")
-    return log_records.ReportIdentity(usable_networks.get(selected_network) or hostname or "Equipo",
-                                      physical_macs.get(interface, ""), interface)
+    configured_network = _network_fields(configured_network, r"[a-fA-F0-9]{16}")
+    for state in sorted(set(filter(None, networks.values()))):
+        log_utils.state("zt-membership-" + state, f"Estado de red ZeroTier: {state}.", module="NETWORK")
+    for state in ("OK", "ACCESS_DENIED"):
+        if state not in networks.values():
+            log_utils.clear_state("zt-membership-" + state)
+    interface = min((name for name in physical_macs if name.startswith(("eth", "en"))),
+                    key=lambda name: (name != "eth0", name), default="")
+    mac = physical_macs.get(interface, "")
+    name, source = _report_name(
+        profile if profile is not None else log_utils.PROFILE_PATH,
+        mac, (node or "").lower(), (configured_network or "").lower(), networks, usable_networks,
+    )
+    if emit or log_utils.report_identity().name != name:
+        log_utils.write_local_network(f"Identificación del dispositivo {name} · nombre {source}" + _mac_label(mac) + ".")
+    return log_records.ReportIdentity(name, mac, interface)

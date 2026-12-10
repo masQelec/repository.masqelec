@@ -14,6 +14,7 @@ from lib import tvheadend_platform as platform
 
 ADDON_ID = "service.tvheadend43"
 SCHEMA = 1
+PACKAGE_FOLDERS = {ADDON_ID: "tvheadend", "pvr.hts": "pvr.hts"}
 
 MAX_MANIFEST_BYTES = 65536
 MAX_PACKAGE_BYTES = 100 * 1024 * 1024
@@ -39,6 +40,7 @@ class Package:
     size: int
     sha256: str
     validated_builds: tuple
+    factory_sha256: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,7 @@ def _matches(pattern, value):
     )
 
 
-def _parse_package(raw):
+def _parse_package(raw, addon_id):
 
     _require(
         isinstance(raw, dict),
@@ -103,8 +105,7 @@ def _parse_package(raw):
     )
 
     expected_path = (
-        f"pvr/tvheadend/{target}/"
-        f"{ADDON_ID}-{version}.zip"
+        f"pvr/{PACKAGE_FOLDERS[addon_id]}/{target}/{addon_id}-{version}.zip"
     )
 
     _require(
@@ -134,12 +135,15 @@ def _parse_package(raw):
     )
 
     validated = []
+    factory_hashes = []
 
     for item in builds:
 
         _require(
             isinstance(item, dict)
-            and set(item) == {"version_id", "build"},
+            and (set(item) == {"version_id", "build"}
+                 or (addon_id == "pvr.hts"
+                     and set(item) == {"version_id", "build", "factory_sha256"})),
             "INVALID_COMPATIBILITY_ENTRY",
         )
 
@@ -171,6 +175,10 @@ def _parse_package(raw):
         )
 
         validated.append(identity)
+        if addon_id == "pvr.hts":
+            digest = item.get("factory_sha256")
+            _require(_matches(SHA256_PATTERN, digest), "MISSING_FACTORY_SHA256")
+            factory_hashes.append((identity, digest))
 
     return Package(
         target=target,
@@ -179,10 +187,11 @@ def _parse_package(raw):
         size=size,
         sha256=raw["sha256"],
         validated_builds=tuple(validated),
+        factory_sha256=tuple(factory_hashes),
     )
 
 
-def parse_manifest(raw, kodi_major):
+def parse_manifest(raw, kodi_major, *, addon_id=ADDON_ID):
 
     _require(
         type(raw) is bytes,
@@ -234,7 +243,7 @@ def parse_manifest(raw, kodi_major):
     )
 
     _require(
-        data["addon_id"] == ADDON_ID,
+        addon_id in PACKAGE_FOLDERS and data["addon_id"] == addon_id,
         "WRONG_ADDON_ID",
     )
 
@@ -255,7 +264,7 @@ def parse_manifest(raw, kodi_major):
     )
 
     packages = tuple(
-        _parse_package(item)
+        _parse_package(item, addon_id)
         for item in entries
     )
 
@@ -291,3 +300,12 @@ def select_package(manifest, device):
         return package
 
     raise ManifestError("NO_COMPATIBLE_TARGET")
+
+
+def select_audited_package(distribution, device):
+    """Match the firmware ABI declared for the target in the release metadata."""
+    for package in distribution.packages:
+        if (package.target == device.target
+                and (device.coreelec_version, device.coreelec_build) in package.validated_builds):
+            return package
+    return None

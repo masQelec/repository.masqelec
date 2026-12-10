@@ -51,6 +51,20 @@ class SpaceDecision:
         )
 
 
+class FirmwareLockBusy(FirmwareStorageError):
+    """Otro descriptor mantiene el bloqueo exclusivo."""
+
+def diagnostic_code(error):
+    # Expose only short internal reason codes, never paths or OS exception text.
+    if len(error.args) == 1 and isinstance(error.args[0], str):
+        code = error.args[0]
+        if 3 <= len(code) <= 72 and code.isascii() and all(
+            c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789" for c in code
+        ):
+            return code
+    return type(error).__name__
+
+
 def require(condition, code):
 
     if not condition:
@@ -401,7 +415,7 @@ class FirmwareWorkspace:
 
             except BlockingIOError:
 
-                raise FirmwareStorageError(
+                raise FirmwareLockBusy(
                     "FIRMWARE_LOCK_BUSY"
                 ) from None
 

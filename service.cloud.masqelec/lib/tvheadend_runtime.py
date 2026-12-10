@@ -319,6 +319,9 @@ def run(
     def verify_installed(digest):
         require(verify_health(digest).get("health") == "PASS", "INSTALLED_TVH_NOT_RUNNING")
 
+    def protected_boot():
+        return protection_ready() and install.dynamic_loader_ready() and selection.audited_selector()
+
     return service.run_cycle(
         worker,
         branch=branch,
@@ -326,7 +329,10 @@ def run(
         authorized=True,
         recover_only=recover_only,
         stage_package=stage,
-        verify_protection=protection_ready,
+        verify_protection=protected_boot,
+        fetch_manifest=lambda branch, base: package.fetch_manifest(branch, base, protected=True),
+        stage_at_boot=True,
+        verify_candidate=selection.verify_candidate,
         select_installation=lambda: selection.selected(boot.ACTIVE_ADDON),
         seed_factory=selection.seed_factory,
         verify_installed=verify_installed if selection.SELECTOR.is_file() else None,

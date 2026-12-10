@@ -16,6 +16,7 @@ import zipfile
 import zlib
 
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 
 from lib import cloud_version_routes as cloud
@@ -224,14 +225,17 @@ def _transfer(
     return total
 
 
-def fetch_manifest(branch, base, opener=None):
+def fetch_manifest(branch, base, opener=None, *, addon_id=manifest.ADDON_ID, protected=False):
 
     major = _check_route(branch, base)
 
     raw = bytearray()
 
     _transfer(
-        base + "/" + MANIFEST_PATH,
+        base + "/" + (
+            f"pvr/{manifest.PACKAGE_FOLDERS[addon_id]}/manifest-v2.json"
+            if protected else MANIFEST_PATH
+        ),
         raw.extend,
         manifest.MAX_MANIFEST_BYTES,
         opener=opener,
@@ -239,7 +243,7 @@ def fetch_manifest(branch, base, opener=None):
     )
 
     return manifest.parse_manifest(
-        bytes(raw), major
+        bytes(raw), major, addon_id=addon_id
     )
 
 
@@ -482,9 +486,11 @@ def validate_zip(path, package, device):
 
                 with archive.open(binary) as executable:
 
-                    _validate_elf(
-                        executable.read(64), device
-                    )
+                    header = executable.read(64)
+                    _validate_elf(header, device)
+                    binary_digest = hashlib.sha256(header)
+                    for block in iter(lambda: executable.read(256 * 1024), b""):
+                        binary_digest.update(block)
 
                 # Verificacion CRC de todos los miembros.
                 # No se escribe ningun archivo en disco.
@@ -497,6 +503,7 @@ def validate_zip(path, package, device):
                 return {
                     "members": len(infos),
                     "unpacked_bytes": unpacked,
+                    "binary_sha256": binary_digest.hexdigest(),
                 }
 
     except PackageError:
@@ -587,6 +594,6 @@ def stage_update(
                 opener=opener,
             )
 
-        validate_zip(path, package, device)
+        evidence = validate_zip(path, package, device)
 
-        yield decision, path
+        yield replace(decision, binary_sha256=evidence["binary_sha256"]), path

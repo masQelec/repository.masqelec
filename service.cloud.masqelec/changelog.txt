@@ -1,3 +1,14 @@
+2.3.33
+- Convergencia de KodiELEC, Tvheadend y pvr.hts hacia la publicación autorizada.
+- Reinicio de firmware condicionado a actividad, grabaciones y estado del sistema.
+- Diálogo de 60 segundos cancelable al cerrar Cloud, fuera de los bloqueos.
+- Identidad ZeroTier persistente para OneDrive y Telegram con MAC Ethernet estable.
+- Grabber XMLTV nativo compatible con versiones anteriores y diagnósticos de almacenamiento.
+
+2.3.32
+- Actualización protegida de Tvheadend y pvr.hts mediante manifiestos por generación y arquitectura.
+- Intercambio antes de iniciar Kodi, con verificación de compatibilidad y recuperación de diarios anteriores.
+
 2.3.31
 - Conserva la identidad de red y el contenido del registro en los informes privados.
 - Identifica los informes y adjuntos con el nombre de red ZeroTier y la MAC física.

@@ -5,7 +5,10 @@ No reinicia Kodi ni Tvheadend.
 No modifica unidades originales ni ficheros de rclone.
 """
 
+import hashlib
 import os
+import re
+import runpy
 import stat
 import subprocess
 
@@ -38,21 +41,15 @@ def is_coreelec_root():
     if os.geteuid() != 0:
         return False
 
+    from lib import tvheadend_platform
+
     try:
-
-        release = Path(
-            "/etc/os-release"
-        ).read_text()
-
-        return any(
-            line.strip() in (
-                "ID=coreelec",
-                'ID="coreelec"',
-            )
-            for line in release.splitlines()
-        )
-
-    except OSError:
+        text = Path("/etc/os-release").read_text()
+        fields = tvheadend_platform.parse_os_release(text)
+        if "ID" in fields:
+            return fields["ID"] == "coreelec"
+        return bool(tvheadend_platform.detect_from_text(text).target)
+    except (OSError, ValueError):
         return False
 
 
@@ -389,3 +386,38 @@ def ensure_installed(
     )
 
     return "READY"
+
+
+FIRMWARE_CLOUD_LOADER = Path("/usr/lib/coreelec/cloud-early-boot.py")
+FIRMWARE_LOADER_SHA256 = {
+    "fbb297a669c984bf843ae41ef14ee6271c24cf92d8ee4f8f4a5bc4d0f5b3b370",
+    "2cdee734879a2d348b9acf607b1418138f86cd722e13d3916c49163c0f34eab2",
+}
+
+
+def dynamic_loader_ready(ctl=systemctl):
+    """Prove that the current Cloud helper will run before either service."""
+    root = Path(__file__).resolve().parents[1]
+    helper = root / "tools/tvheadend_early_boot_run.py"
+    if not helper.is_file() or helper.resolve() != helper:
+        return False
+    try:
+        verify_dependencies(ctl)
+        if not recovery_ready(ctl):
+            return False
+        command = properties(ctl, boot.UNIT_NAME, "ExecStart")["ExecStart"]
+        match = re.fullmatch(r"\{[^{}]*\bargv\[\]=([^;]+);[^{}]*\}", command)
+        if not match:
+            return False
+        args = match[1].split()
+        direct = boot.ADDON_ROOT / "tools/tvheadend_early_boot_run.py"
+        if args == ["/usr/bin/python3", str(direct), "--recover"]:
+            return root == boot.ADDON_ROOT
+        if args != ["/usr/bin/python3", str(FIRMWARE_CLOUD_LOADER), "tvheadend"]:
+            return False
+        if hashlib.sha256(FIRMWARE_CLOUD_LOADER.read_bytes()).hexdigest() not in FIRMWARE_LOADER_SHA256:
+            return False
+        select = runpy.run_path(str(FIRMWARE_CLOUD_LOADER))["select_addon"]
+        return select(Path("/usr/share/kodi/addons/service.cloud.masqelec"), boot.ADDON_ROOT) == root
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        return False

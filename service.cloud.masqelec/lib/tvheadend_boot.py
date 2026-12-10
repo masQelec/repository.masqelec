@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 from lib import tvheadend_health as health
+from lib import tvheadend_platform as platform
 from lib import tvheadend_updater as updater
 
 
@@ -79,6 +80,7 @@ PROPERTIES = (
 
 SUCCESS_RESULTS = {
     "NO_PENDING",
+    "AWAITING_TVH_HEALTH",
     "FILES_RECOVERED",
     "COMMITTED",
     "ROLLED_BACK",
@@ -287,9 +289,13 @@ def _recover_locked(
         wait=forbidden,
     )
 
-    result = worker.recover_before_kodi(
-        assert_quiescent
-    )
+    build = None
+    if worker.boot_journal.is_file():
+        try:
+            build = platform.boot_identity(platform.detect())
+        except (OSError, ValueError):
+            pass
+    result = worker.recover_before_kodi(assert_quiescent, build=build)
 
     require(
         result in SUCCESS_RESULTS,

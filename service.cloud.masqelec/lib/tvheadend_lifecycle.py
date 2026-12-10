@@ -429,7 +429,9 @@ class Lifecycle:
             # Confirmar salud antes de retirar
             # el journal de la ruta activa.
 
-            worker._verify(expected)
+            if not (state == "CANCELLED" and worker.boot_build.is_file()
+                    and not os.path.lexists(worker.directory.journal)):
+                worker._verify(expected)
 
             if not os.path.lexists(self.history):
 
@@ -502,6 +504,8 @@ class Lifecycle:
                 "update.lock",
                 "transaction.lock",
                 "release.json",
+                "boot-build",
+                "factory-seed",
             }
 
             require(

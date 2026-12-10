@@ -12,6 +12,7 @@ Tareas periódicas:
 Parada limpia: xbmc.Monitor.waitForAbort()
 """
 import os
+import errno
 import sys
 import threading
 import traceback
@@ -85,6 +86,8 @@ _last_clean_ts    = 0.0
 _next_clean_check = 0.0
 _clean_pending    = False
 _clean_probe      = None
+_clean_probe_context = None
+_clean_storage_failures = 0
 _clean_sample_start = {"movies": 0, "episodes": 0}
 _last_pvrcheck_ts = None
 _last_pvr_attempt_ts = None
@@ -159,6 +162,20 @@ class StoppableWorker(threading.Thread):
         self._interval  = max(0, int(interval))
         self._run_once  = bool(run_once)
         self.first_tick_done = threading.Event()
+        self._stop_requested = threading.Event()
+
+    def stop(self):
+        self._stop_requested.set()
+
+    def _wait(self, seconds):
+        deadline = time.monotonic() + seconds
+        while not self._monitor.abortRequested():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            if self._stop_requested.wait(min(remaining, 0.25)):
+                break
+        return True
 
     def run(self):
         log(
@@ -168,7 +185,7 @@ class StoppableWorker(threading.Thread):
             module="CLOUD",
         )
         try:
-            while not self._monitor.abortRequested():
+            while not self._stop_requested.is_set() and not self._monitor.abortRequested():
                 try:
                     try:
                         self._target_fn()
@@ -176,13 +193,13 @@ class StoppableWorker(threading.Thread):
                         self.first_tick_done.set()
                 except Exception:
                     log_utils.exception(f"Falló el trabajador {self.name}.", module="CLOUD")
-                    if self._monitor.waitForAbort(RETRY_BACKOFF_SECS):
+                    if self._wait(RETRY_BACKOFF_SECS):
                         break
 
                 if self._run_once:
                     break
 
-                if self._interval > 0 and self._monitor.waitForAbort(self._interval):
+                if self._interval > 0 and self._wait(self._interval):
                     break
         finally:
             log(f"Hilo '{self.name}' finalizado", "DEBUG", module="CLOUD")
@@ -301,7 +318,9 @@ def _two_mounts_ready() -> bool:
         if len(entries) > 1024 * 1024:
             return False
         if not rclone_two_mount_health.check_two_fuse_four_bind(entries):
-            log_utils.state("rclone-mounts", "Montajes FUSE/bind incompletos.", "WARNING", module="RCLONE")
+            issue = rclone_two_mount_health.explain_two_mount_failure(entries)
+            log_utils.state("rclone-mounts", "Topología de almacenamiento incompleta. " + issue,
+                            "WARNING", module="RCLONE")
             return False
         log_utils.state("rclone-mounts", "Topología de montajes verificada: 2 FUSE y 4 bind.",
                         module="RCLONE")
@@ -370,7 +389,11 @@ def _mounts_ready() -> bool:
 
         missing = required_targets - mounted_targets
         if missing:
-            log_utils.state("rclone-mounts", f"Montajes pendientes: {len(missing)}.", "WARNING", module="RCLONE")
+            mount_names = ("series de la cuenta 1", "películas de la cuenta 1",
+                           "series de la cuenta 2", "películas de la cuenta 2")
+            labels = [label for label, (_, target) in zip(mount_names, REQUIRED_RCLONE_MOUNTS) if target in missing]
+            log_utils.state("rclone-mounts", "Montajes FUSE pendientes de " + ", ".join(labels) + ".",
+                            "WARNING", module="RCLONE")
             return False
 
         # Sin listados remotos (4 rutas por comprobación). El sistema
@@ -459,30 +482,40 @@ def _sample_master_library():
 
 def _check_clean_storage(sample, monitor):
     # A stalled FUSE request can outlive the wait. Keep at most one probe alive.
-    global _clean_probe
+    global _clean_probe, _clean_probe_context
     if _clean_probe is not None and _clean_probe.is_alive():
         return None
     roots = tuple(target for _, target in REQUIRED_RCLONE_MOUNTS)
+    context = ["", "", None]
+    _clean_probe_context = context
     result = []
+    cancelled = threading.Event()
 
     def probe():
         try:
-            for root in roots:
+            for index, root in enumerate(roots, 1):
+                if cancelled.is_set():
+                    return
+                context[:2] = index, "lectura del montaje"
                 with os.scandir(root) as items:
                     next(items, None)
             missing = False
             for path in sample:
+                if cancelled.is_set():
+                    return
                 path = os.path.normpath(path)
                 root = next((target for target in roots if path.startswith(target + "/")), None)
                 if root is None:
                     continue
+                context[:2] = roots.index(root) + 1, "comprobación de una entrada"
                 try:
                     os.stat(path)
                 except FileNotFoundError:
                     # Only a successful listing inside the mount proves absence.
                     child = path
-                    while child != root:
+                    while child != root and not cancelled.is_set():
                         parent = os.path.dirname(child)
+                        context[1] = "lectura de la carpeta contenedora"
                         try:
                             with os.scandir(parent) as items:
                                 missing |= not any(item.name == os.path.basename(child) for item in items)
@@ -492,20 +525,23 @@ def _check_clean_storage(sample, monitor):
                                 raise
                             child = parent
             result.append(missing)
-        except OSError:
-            pass
+        except OSError as error:
+            context[2] = error.errno
 
-    _clean_probe = threading.Thread(target=probe, daemon=True)
+    _clean_probe = threading.Thread(target=probe, daemon=True, name="library_mount_probe")
     _clean_probe.start()
-    deadline = time.monotonic() + LIST_TIMEOUT
-    while _clean_probe.is_alive() and time.monotonic() < deadline:
-        if monitor.waitForAbort(.1):
-            return None
-    return result[0] if result and not _clean_probe.is_alive() else None
+    try:
+        deadline = time.monotonic() + LIST_TIMEOUT
+        while _clean_probe.is_alive() and time.monotonic() < deadline:
+            if monitor.waitForAbort(.1):
+                return None
+        return result[0] if result and not _clean_probe.is_alive() else None
+    finally:
+        cancelled.set()
 
 
 def _run_library_clean(monitor, client, prefs):
-    global _last_clean_ts, _next_clean_check, _clean_pending
+    global _last_clean_ts, _next_clean_check, _clean_pending, _clean_storage_failures
     if monitor.abortRequested() or not _library_available():
         log_utils.state("clean", "Limpieza aplazada por reproducción u otra operación de biblioteca.",
                         module="LIBRARY")
@@ -516,9 +552,19 @@ def _run_library_clean(monitor, client, prefs):
     sample = [] if client or _clean_pending else _sample_master_library()
     missing = _check_clean_storage(sample, monitor)
     if missing is None:
-        log_utils.state("clean", "Limpieza aplazada: almacenamiento sin acceso confirmado.",
-                        "WARNING", module="LIBRARY")
+        if not monitor.abortRequested():
+            _clean_storage_failures += 1
+            index, operation, error = _clean_probe_context or (None, None, None)
+            mounts = ("series de la cuenta 1", "películas de la cuenta 1",
+                      "series de la cuenta 2", "películas de la cuenta 2")
+            mount = mounts[index - 1] if index else "montaje por identificar"
+            reason = errno.errorcode.get(error, "error de lectura") if error else "tiempo de espera agotado"
+            duration = "persiste" if _clean_storage_failures >= 3 else "temporal"
+            log_utils.state("clean", f"Limpieza aplazada por fallo de acceso {duration} en {mount}. "
+                            f"{operation or 'comprobación de acceso'} ({reason}).",
+                            "WARNING" if _clean_storage_failures >= 3 else "INFO", module="LIBRARY")
         return False
+    _clean_storage_failures = 0
     if client and not _clean_pending:
         try:
             delta = core_catalog.verify_catalog_db_vs_fs(strict=True)
@@ -1011,6 +1057,28 @@ def _periodic_clean_worker():
 
 
 # ------------- MAIN SERVICE -------------
+def _refresh_report_identity(emit=False):
+    identity = device_utils.log_network_inventory(
+        utils.get_net_info(), utils.get_zerotier_ids(require_unique=True), emit=emit,
+    )
+    log_utils.set_report_identity(identity)
+
+
+def _stop_workers(workers):
+    for worker in workers:
+        worker.stop()
+    deadline = time.monotonic() + 3
+    for worker in workers:
+        if worker.ident is not None:
+            worker.join(timeout=max(0, deadline - time.monotonic()))
+    pending = [worker.name for worker in workers if worker.is_alive()]
+    if pending:
+        log("Cierre pendiente de operaciones en curso: " + ", ".join(pending) + ".",
+            "WARNING", module="CLOUD")
+    else:
+        log("Trabajadores de Cloud finalizados.", module="CLOUD")
+
+
 def run_service():
     monitor = xbmc.Monitor()
 
@@ -1027,14 +1095,14 @@ def run_service():
         system = "plataforma o firmware no disponible"
     version = utils.addon.getAddonInfo("version")
     identity = f"{role_label} · {system} · Cloud {version}"
-    report_identity = device_utils.log_network_inventory(utils.get_net_info(), utils.get_zerotier_ids())
-    log_utils.set_report_identity(report_identity)
+    _refresh_report_identity(emit=True)
     alerts = telegram_utils.ErrorAlerts(identity)
     try:
         alerts.start()
         log_utils.set_alert_sink(alerts)
     except RuntimeError:
         log("No se pudo iniciar el trabajador de alertas.", "WARNING", module="TELEGRAM")
+    workers = []
     try:
         log(f"Cloud {version}. Inicio del servicio.", module="CLOUD")
         log(f"{role_label} · {system}", module="SYSTEM")
@@ -1044,16 +1112,17 @@ def run_service():
         except OSError:
             log("Espacio disponible: no comprobado.", "DEBUG", module="SYSTEM")
         log_utils.import_early_boot()
-        _run_service(monitor, role, alerts)
+        _run_service(monitor, role, alerts, workers)
     except Exception:
         log_utils.exception("El servicio terminó antes de completar la operación.", module="CLOUD")
         raise
     finally:
+        _stop_workers(workers)
         log_utils.set_alert_sink(None)
         alerts.close()
 
 
-def _run_service(monitor, role, alerts):
+def _run_service(monitor, role, alerts, workers):
     started = time.monotonic()
 
     name  = "0"
@@ -1075,6 +1144,7 @@ def _run_service(monitor, role, alerts):
         run_once=True,
     )
 
+    workers.append(pvr_startup)
     pvr_startup.start()
 
     pvr_periodic = StoppableWorker(
@@ -1085,6 +1155,7 @@ def _run_service(monitor, role, alerts):
     )
 
     if not monitor.abortRequested():
+        workers.append(pvr_periodic)
         pvr_periodic.start()
 
     _phase1_cloud_storage_blocking(monitor)
@@ -1108,6 +1179,7 @@ def _run_service(monitor, role, alerts):
             break
         try:
             t = StoppableWorker(name, fn, monitor, run_once=True)
+            workers.append(t)
             t.start()
             while t.is_alive() and not monitor.abortRequested():
                 monitor.waitForAbort(0.25)
@@ -1160,6 +1232,9 @@ def _run_service(monitor, role, alerts):
         StoppableWorker("periodic_rclone_v2_oauth", _rclone_v2_oauth_worker, monitor, interval=3600),
         StoppableWorker("periodic_rclone_token_tick", rclone_token_sync.tick, monitor, interval=CHECK_TICK_SECS),
     ]
+    workers_periodic.append(StoppableWorker(
+        "periodic_report_identity", _refresh_report_identity, monitor, interval=300,
+    ))
     firmware_thread = None
     try:
         firmware_thread = (
@@ -1179,6 +1254,7 @@ def _run_service(monitor, role, alerts):
         log_utils.exception("No se pudo preparar el trabajador de firmware.", module="FIRMWARE")
 
 
+    workers.extend(workers_periodic)
     for w in workers_periodic:
         try:
             w.start()
@@ -1220,12 +1296,6 @@ def _run_service(monitor, role, alerts):
             break
 
     log("Cerrando el servicio Cloud.", module="CLOUD")
-    for w in [pvr_startup, pvr_periodic] + workers_periodic:
-        try:
-            w.join(timeout=10)
-        except Exception as e:
-            log_utils.write_log(f"Excepción ignorada en service.py: {e}", "DEBUG", module="CLOUD")
-    log("Secuencia de parada finalizada.", module="CLOUD")
 
 if __name__ == "__main__":
     run_service()

@@ -109,3 +109,27 @@ def check_two_fuse_four_bind(mountinfo):
     bind_map = [(index, folder, target)
                 for _, index, folder, target in plan.BIND_MAP]
     return check_layout_at(mountinfo, plan.FUSE_ROOTS, bind_map)
+
+
+def explain_two_mount_failure(mountinfo):
+    entries = mount_entries(mountinfo)
+    missing = []
+    for index, path in enumerate(plan.FUSE_ROOTS, 1):
+        parent = entries.get(path)
+        if parent is None:
+            missing.append(f"FUSE de la cuenta {index} ausente")
+        elif parent["fstype"] != "fuse.rclone":
+            missing.append(f"FUSE de la cuenta {index} con tipo inesperado")
+    for _, index, folder, path in plan.BIND_MAP:
+        parent = entries.get(plan.FUSE_ROOTS[index])
+        entry = entries.get(path)
+        media = "películas" if folder == "movies" else "series"
+        label = f"bind de {media} de la cuenta {index + 1}"
+        if entry is None:
+            missing.append(label + " ausente")
+        elif parent is not None and (
+            entry["fsroot"] != parent["fsroot"].rstrip("/") + "/" + folder
+            or any(entry[field] != parent[field] for field in ("device", "fstype", "source"))
+        ):
+            missing.append(label + " con un origen distinto al esperado")
+    return " · ".join(missing) or "entradas de montaje apiladas o inconsistentes"

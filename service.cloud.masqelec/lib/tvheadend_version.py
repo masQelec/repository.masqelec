@@ -41,6 +41,7 @@ class UpdateDecision:
     installed_version: str
     available_version: str
     package: manifest.Package
+    binary_sha256: str | None = None
 
 
 def parse_version(value):
@@ -151,23 +152,11 @@ def decide_update(
 ):
     """Selecciona exclusivamente paquetes autorizados."""
 
-    local = parse_version(installed_version)
+    if installed_version is not None:
+        parse_version(installed_version)
 
-    package = manifest.select_package(
-        distribution,
-        device,
-    )
-
-    remote = parse_version(package.version)
-
-    if remote > local:
-        status = UPDATE_AVAILABLE
-
-    elif remote == local:
-        status = UP_TO_DATE
-
-    else:
-        status = LOCAL_NEWER
+    package = manifest.select_package(distribution, device)
+    status = UP_TO_DATE if installed_version == package.version else UPDATE_AVAILABLE
 
     return UpdateDecision(
         status=status,

@@ -150,64 +150,28 @@ def parse_installed_identity(text):
         "INVALID_OS_RELEASE_MAPPING",
     )
 
-    fields = (
-        "ID",
-        "COREELEC_ARCH",
-        "COREELEC_DEVICE",
-        "LIBREELEC_ARCH",
-        "VERSION_ID",
-        "VERSION",
-        "BUILD_ID",
+    distribution = values.get("ID")
+    ce_arch = values.get("COREELEC_ARCH")
+    le_arch = values.get("LIBREELEC_ARCH")
+    device = values.get("COREELEC_DEVICE")
+    require(distribution == "coreelec" or (distribution is None and (ce_arch or device)),
+            "UNSUPPORTED_DISTRIBUTION")
+    if ce_arch is not None:
+        policy.route_for_target(ce_arch)
+    if le_arch is not None:
+        policy.route_for_target(le_arch)
+    routes = [policy.route_for_target(target) for target in policy.SUPPORTED_TARGETS]
+    matching = [route for route in routes
+                if ce_arch in (None, route.target) and le_arch in (None, route.target)
+                and device in (None, route.device)]
+    require(len(matching) == 1, "INSTALLED_PLATFORM_CONFLICT")
+    build_id = values.get("BUILD_ID")
+    require(build_id is None or post.BUILD_ID_PATTERN.fullmatch(build_id) is not None,
+            "INVALID_INSTALLED_BUILD_ID")
+    observed = version.identity_from_os_release(values.get("VERSION_ID"), values.get("VERSION"))
+    return post.InstalledIdentity(
+        distribution, matching[0].target, device, le_arch, observed.version, values.get("VERSION"), build_id,
     )
-
-    for field in fields:
-
-        value = values.get(field)
-
-        require(
-            type(value) is str
-            and 0 < len(value) <= 256,
-            "MISSING_OS_RELEASE_" + field,
-        )
-
-    identity = post.InstalledIdentity(
-        distribution=values["ID"],
-        target=values["COREELEC_ARCH"],
-        device=values["COREELEC_DEVICE"],
-        libreelec_arch=values["LIBREELEC_ARCH"],
-        version_id=values["VERSION_ID"],
-        version_text=values["VERSION"],
-        build_id=values["BUILD_ID"],
-    )
-
-    require(
-        identity.distribution == "coreelec",
-        "UNSUPPORTED_DISTRIBUTION",
-    )
-
-    route = policy.route_for_target(
-        identity.target
-    )
-
-    require(
-        identity.device == route.device
-        and identity.libreelec_arch == route.target,
-        "INSTALLED_PLATFORM_CONFLICT",
-    )
-
-    require(
-        post.BUILD_ID_PATTERN.fullmatch(
-            identity.build_id
-        ) is not None,
-        "INVALID_INSTALLED_BUILD_ID",
-    )
-
-    version.identity_from_os_release(
-        identity.version_id,
-        identity.version_text,
-    )
-
-    return identity
 
 
 def read_installed_identity(path=OS_RELEASE):
@@ -238,10 +202,8 @@ def local_firmware_identity(installed):
         "INVALID_INSTALLED_IDENTITY",
     )
 
-    return version.identity_from_os_release(
-        installed.version_id,
-        installed.version_text,
-    )
+    observed = version.identity_from_os_release(installed.version_id, installed.version_text)
+    return version.FirmwareIdentity(observed.version, observed.build, installed.build_id)
 
 
 def component_size(path):
@@ -502,10 +464,9 @@ class FirmwareEnvironment:
         )
 
         require(
-            installed.distribution == "coreelec"
-            and installed.device == route.device
-            and installed.libreelec_arch
-            == route.target,
+            installed.distribution in (None, "coreelec")
+            and installed.device in (None, route.device)
+            and installed.libreelec_arch in (None, route.target),
             "ENVIRONMENT_PLATFORM_CONFLICT",
         )
 

@@ -13,7 +13,7 @@ LOCAL_NETWORK_PREFIX = "Identidad de red local · "
 NETWORK_SUMMARY = "Identidad de red disponible en el registro local."
 STATUS_TEXT = {
     "LOCAL_NEWER": "versión local superior",
-    "UP_TO_DATE": "actualizado",
+    "UP_TO_DATE": "sin cambios",
     "CONVERGED": "convergencia correcta",
     "ACTIVE_NO_RECOVERY": "sin recuperación necesaria",
     "DEFERRED_XMLTV_DISCOVERY": "pendiente de descubrimiento XMLTV",
@@ -39,7 +39,7 @@ _TELEGRAM = re.compile(r"(?i)\b(?:bot)?\d{5,16}:[A-Za-z0-9_-]{18,}\b")
 _MAC = re.compile(r"(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b")
 _IP = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b|(?i:(?<![\w:])(?:[0-9a-f]{0,4}:){2,}[0-9a-f]{0,4}(?![\w:]))")
 _CLOCK = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]")
-_VERSION_LABEL = re.compile(r"(?:versi[oó]n|version)\s*[:=]?\s*$", re.I)
+_VERSION_LABEL = re.compile(r"(?:versi[oó]n\s*[:=]?|(?:pvr\.hts|service\.tvheadend43|service\.cloud\.masqelec)\s*[:=])\s*$", re.I)
 
 
 def redact_address(match):

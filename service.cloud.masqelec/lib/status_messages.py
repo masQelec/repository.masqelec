@@ -1,7 +1,11 @@
 """Presentation for closed worker results. Keep control codes in their producers."""
 
-# The normal log never includes the raw contents of an unrecognized result.
-_UNKNOWN = "Resultado de la comprobación no reconocido."
+import re
+
+
+_UNKNOWN = "No se pudo interpretar el resultado de la comprobación."
+_CODE = re.compile(r"[A-Z][A-Z_0-9]{2,79}", re.ASCII)
+
 
 GENERAL = {
     "NO_PENDING": "No hay operaciones pendientes de recuperación.",
@@ -11,7 +15,7 @@ GENERAL = {
     "PASS": "Funcionamiento verificado correctamente.",
     "OK": "Operación completada.",
     "UPDATED": "Actualización verificada.",
-    "UP_TO_DATE": "Versión instalada actualizada.",
+    "UP_TO_DATE": "La instalación coincide con la publicación autorizada. Sin cambios.",
     "LOCAL_NEWER": "La versión instalada es superior.",
     "CONVERGED": "Convergencia correcta.",
     "ACTIVE_NO_RECOVERY": "Sin recuperación necesaria.",
@@ -29,6 +33,9 @@ GENERAL = {
     "UNSUPPORTED": "La operación no está disponible en este equipo.",
     "INCOMPATIBLE": "La actualización disponible es incompatible.",
     "MANAGED_BUILD_CHANGED": "Ha cambiado la compilación del firmware.",
+    "STAGED_FOR_BOOT": "Actualización preparada para el próximo arranque.",
+    "AWAITING_TVH_HEALTH": "A la espera de verificar el funcionamiento de Tvheadend.",
+    "NO_COMPATIBLE_TARGET": "No hay un paquete compatible con este firmware.",
     "AWAITING_PVR_HEALTH": "A la espera de verificar el funcionamiento del cliente PVR.",
     "PREPARED": "Actualización preparada para el arranque.",
     "SWAPPED": "Cambio aplicado; queda pendiente la verificación.",
@@ -60,11 +67,95 @@ GENERAL = {
     "ROLLBACK_FAILED": "Falló la restauración de la versión anterior.",
     "UPDATED_AND_REFRESHED": "Configuración actualizada y recargada.",
     "RESTART_REQUIRED": "El cambio se aplicará en el próximo reinicio.",
+    "AUTO_REBOOT_WAITING": "Firmware preparado. Pendiente de condiciones seguras para ofrecer el reinicio.",
+    "REBOOT_NOW": "El usuario seleccionó Reiniciar ahora.",
+    "TIMED_OUT": "Venció el plazo de 60 segundos del diálogo.",
+    "REBOOT_LATER": "El usuario seleccionó Más tarde.",
+    "REBOOT_BACK": "El usuario cerró el diálogo con Retroceso.",
+    "REBOOT_CANCELLED": "Se canceló el diálogo sin autorizar el reinicio.",
+    "CLOUD_STOPPED": "Cloud se detuvo y canceló el temporizador.",
+    "FIRMWARE_LOCK_BUSY": "Comprobación aplazada porque otro proceso está usando firmware.lock.",
+    "FIRMWARE_LOCK_PERSISTENT": "El bloqueo exclusivo de firmware.lock sigue ocupado tras cinco minutos de comprobaciones.",
+    "DEFERRED_LOCAL_IDENTITY": "No se pudo verificar la identidad del firmware instalado.",
+    "DEFERRED_REMOTE": "Consulta de la publicación de firmware aplazada.",
+    "DEFERRED_REMOTE_AUTHORIZATION": "No se pudo confirmar la autorización vigente de la publicación.",
+    "DEFERRED_REBOOT_CONTEXT_CHANGED": "La transacción cambió mientras el diálogo estaba abierto. Reinicio aplazado.",
+    "DEFERRED_SHUTDOWN_PENDING": "Ya hay un apagado o reinicio en curso.",
+    "DEFERRED_REBOOT_NOT_PERMITTED": "El sistema no autoriza el reinicio.",
+    "DEFERRED_REBOOT_INHIBITED": "Hay un inhibidor de reinicio activo.",
+    "DEFERRED_SYSTEM_BUSY": "El sistema está ocupado.",
+    "DEFERRED_REBOOT_STATE_UNAVAILABLE": "No se pudo verificar si el sistema puede reiniciar.",
+    "DEFERRED_STORAGE_SPACE": "No hay espacio confirmado para preparar el firmware.",
+    "DEFERRED_FLASH_SPACE": "No hay espacio confirmado en la partición de arranque.",
+    "DEFERRED_CANDIDATE_CAPACITY": "El almacenamiento privado de candidatos ha alcanzado su límite.",
+    "DEFERRED_KODI_DIALOG": "Reinicio aplazado mientras hay un diálogo activo en Kodi.",
+    "DEFERRED_LIBRARY_ACTIVITY": "Operación aplazada por actividad de la biblioteca.",
+    "DEFERRED_MAINTENANCE": "Operación aplazada mientras se ejecuta otro mantenimiento.",
+    "DEFERRED_KODI_PLAYBACK": "Operación aplazada por reproducción en Kodi.",
+    "DEFERRED_RECORDING": "Operación aplazada por una grabación.",
+    "DEFERRED_TVH_SUBSCRIPTIONS": "Operación aplazada por conexiones activas a Tvheadend.",
+    "DEFERRED_UPCOMING_RECORDING": "Operación aplazada por una grabación próxima.",
+    "DEFERRED_BACKGROUND_ACTIVITY": "Operación aplazada por actividad de Kodi en segundo plano.",
+    "USER_REBOOT_DEFERRED": "Firmware preparado. Se instalará en el próximo reinicio normal.",
+    "REBOOT_REQUEST_UNKNOWN": "El sistema no ha confirmado el resultado de la solicitud de reinicio.",
+    "REBOOT_REQUEST_INTENT": "La solicitud de reinicio quedó registrada.",
+    "LOCAL_CANCELLATION_COMPLETE": "Se canceló la entrega al arranque y se conservó el candidato verificado.",
+    "NATIVE_SHUTDOWN_UNCERTAIN": "El estado del apagado quedó pendiente de verificación.",
+    "RELEASE_SUPERSEDED": "La publicación fue sustituida o retirada.",
+    "RELEASE_DISABLED": "La publicación de firmware está desactivada.",
+    "UPDATE_AVAILABLE": "Hay una publicación autorizada diferente de la instalación actual.",
+    "DIRECTOR_UPDATE_REQUIRED": "La publicación requiere una versión más reciente de Cloud.",
+    "UNSUPPORTED_SOURCE_GENERATION": "La publicación corresponde a otra generación de Kodi.",
+    "UNSUPPORTED_SOURCE_VERSION": "El manifiesto de firmware anterior restringe las versiones de origen.",
+    "LOCAL_BUILD_UNKNOWN": "La compilación instalada no se pudo identificar.",
+    "PACKAGE_BLOCKED": "El paquete de firmware está bloqueado por un fallo registrado.",
+    "FAILED_PACKAGE_BLOCKED": "El paquete está bloqueado porque ya falló una instalación.",
+    "PREPARED_REUSED": "Se recuperó un paquete de firmware descargado y verificado.",
+    "CANDIDATE_RECOVERED": "Candidato de firmware recuperado.",
+    "VERIFIED_CANDIDATE": "Candidato verificado, pendiente de preparación para el arranque.",
+    "CANDIDATE_REQUIRES_REVALIDATION": "Pendiente de volver a verificar el paquete antes de prepararlo.",
+    "HANDOFF_RECOVERY_REQUIRED": "La preparación se interrumpió. Se comprobará la recuperación.",
+    "WAITING_SUPERSEDING_RELEASE": "En espera de una publicación de sustitución autenticada.",
+    "WAITING_VERIFICATION": "La instalación tras el reinicio está pendiente de verificación.",
+    "WAITING_SERVICE_HEALTH": "La instalación se comprobó. Falta confirmar los servicios esenciales.",
+    "BLOCKED": "Operación bloqueada por una comprobación de seguridad.",
+    "NO_TRANSACTION": "No existe una transacción de firmware pendiente.",
+    "VERIFIED": "Paquete descargado y verificado.",
+    "PROVISIONED": "Credenciales iniciales guardadas y verificadas.",
+    "DEFERRED_UPDATE_POLICY": "Actualización aplazada hasta verificar la política de Kodi.",
+    "DEFERRED_TVH_VERSION_UNVERIFIED": "No se pudo comprobar la versión efectiva de Tvheadend.",
+    "DEFERRED_PLAYLIST_CONVERGENCE": "La convergencia de la playlist está pendiente.",
+    "DEFERRED_PLAYLIST_CONVERGENCE_UNKNOWN": "No se pudo confirmar la convergencia de la playlist.",
+    "DEFERRED_XMLTV_CHANNEL_DISABLED": "Migración XMLTV aplazada por un canal desactivado.",
+    "DEFERRED_XMLTV_CHANNEL_UPDATE_POLICY": "La política de canales impide migrar las asociaciones XMLTV.",
+    "DEFERRED_XMLTV_PERSISTENCE": "Migración XMLTV pendiente de verificar en el disco.",
+    "XMLTV_NATIVE_GRABBER_MISSING": "No se encontró el grabber nativo en el addon efectivo.",
+    "XMLTV_NATIVE_GRABBER_UNUSABLE": "El grabber nativo del addon efectivo no es utilizable.",
+    "XMLTV_EFFECTIVE_ADDON_UNVERIFIED": "No se pudo probar qué instalación de Tvheadend usa el servicio.",
+    "XMLTV_EFFECTIVE_MODULE_MISSING": "Tvheadend no ha registrado el módulo XMLTV del addon efectivo.",
+    "XMLTV_MODULE_NOT_UNIQUE": "Tvheadend expone más de un módulo XMLTV para el mismo grabber.",
+    "COMMITTED": "Actualización aplicada y verificada.",
+    "CANCELLED": "Se canceló la operación antes de aplicarla.",
+    "NOT_AUTHORIZED": "La operación carece de autorización.",
+    "DEFERRED_FACTORY_ABI_UNVERIFIED": "No se pudo verificar la ABI PVR de fábrica para este firmware.",
+    "DEFERRED_PVR_FACTORY_DISCOVERY": "El paquete coincide con el de fábrica. Kodi aún no detecta el cliente PVR.",
+    "PVR_HTS_DISABLED": "El cliente PVR está desactivado.",
 }
 
 
 def describe(status):
-    return GENERAL.get(status, _UNKNOWN) if isinstance(status, str) else _UNKNOWN
+    if isinstance(status, str) and status in GENERAL:
+        return GENERAL[status]
+    if isinstance(status, str) and _CODE.fullmatch(status):
+        return f"Comprobación pendiente de diagnóstico ({status})."
+    return _UNKNOWN
+
+
+def exception_code(error):
+    code = error.args[0] if len(error.args) == 1 else None
+    if isinstance(code, str) and _CODE.fullmatch(code):
+        return code
+    return type(error).__name__
 
 
 MASTER = {
@@ -167,7 +258,7 @@ def mount_status(status):
     text = MOUNTS.get(code) or describe(code)
     if code in _MOUNTS_ERROR:
         return "ERROR", text
-    if code in _MOUNTS_INFO or (text != _UNKNOWN and not code.startswith("BLOCKED")):
+    if code in _MOUNTS_INFO or ((code in MOUNTS or code in GENERAL) and not code.startswith("BLOCKED")):
         return "INFO", text
     return "WARNING", text
 

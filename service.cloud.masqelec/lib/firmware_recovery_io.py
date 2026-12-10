@@ -541,7 +541,9 @@ class RecoveryIO:
         return self.journal.advance(
             tx.HANDOFF_INTENT,
             tx.STAGED,
-            ("USER_REBOOT_DEFERRED" if data["reason"] == "USER_STAGE_AUTHORIZED"
-             else "STAGED_PACKAGE_RECOVERED"),
+            {
+                "USER_STAGE_AUTHORIZED": "USER_REBOOT_DEFERRED",
+                "AUTO_STAGE_AUTHORIZED": "AUTO_REBOOT_WAITING",
+            }.get(data["reason"], "STAGED_PACKAGE_RECOVERED"),
             authorized=True,
         )

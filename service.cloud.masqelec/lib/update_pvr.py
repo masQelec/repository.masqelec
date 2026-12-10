@@ -35,6 +35,7 @@ from lib.pvr_http import (
 
 
 UPDATE_SUCCESS = {
+    "NO_COMPATIBLE_TARGET",
     "UPDATED",
     "UP_TO_DATE",
     "NO_RELEASE",
@@ -195,8 +196,6 @@ def sync_compatible_playlist(branch, base):
 
 
 def update_installed_tvheadend(branch, base):
-    if branch != "21":
-        return "DEFERRED_UNSUPPORTED_TVH_UPDATE_BRANCH"
     try:
         version.read_installed_version(tvh_selection.selected(boot.ACTIVE_ADDON) / "addon.xml")
     except (OSError, ValueError, RuntimeError):
@@ -269,9 +268,6 @@ def update_pvr():
             else "OK"
         )
 
-        summary = {"FAILED": "con fallos", "DEFERRED": "aplazado", "OK": "completado"}
-        log_utils.state("pvr-mantenimiento", f"Mantenimiento {summary[status]}.", module="PVR")
-
         labels = {
             "credentials": "Credenciales",
             "playlist": "Playlist",
@@ -285,6 +281,15 @@ def update_pvr():
             "pending_transaction": "Transacción pendiente",
             "recovered_transaction": "Transacción recuperada",
         }
+
+        if failures:
+            affected = ", ".join(labels[name] for name in failures)
+            log_utils.state("pvr-mantenimiento", f"Mantenimiento PVR incompleto en {affected}.", module="PVR")
+        elif deferred:
+            affected = ", ".join(labels[name] for name in deferred)
+            log_utils.state("pvr-mantenimiento", f"Mantenimiento PVR pendiente en {affected}.", module="PVR")
+        else:
+            log_utils.state("pvr-mantenimiento", "Comprobaciones del mantenimiento PVR completadas.", module="PVR")
 
         common = ("credentials", "playlist", "xmltv_settings")
 
@@ -309,8 +314,6 @@ def update_pvr():
 
             if level == "ERROR":
                 description = status_messages.describe(result)
-                if isinstance(result, str) and result.startswith(("XMLTV_", "PVR_")) and re.fullmatch(r"[A-Z_0-9]{1,81}", result):
-                    description = f"Comprobación fallida ({result})."
                 log_utils.write_log(f"{labels.get(name, 'Operación PVR')}. {description}",
                                     level, module="PVR", incident=name)
             else:
@@ -359,10 +362,8 @@ def update_pvr():
             if isinstance(error, (pvr_config.ConfigError, pvr_epg_settings.EpgSettingsError)) and isinstance(code, str):
                 code = code.partition(":")[0]
             steps[name] = (
-                code if isinstance(error, (pvr_config.ConfigError, pvr_epg_settings.EpgSettingsError,
-                                           pvr_playlist.PlaylistError))
-                and isinstance(code, str) and re.fullmatch(r"[A-Z][A-Z_0-9]{0,80}", code)
-                else type(error).__name__
+                code if isinstance(code, str) and re.fullmatch(r"[A-Z][A-Z_0-9]{0,79}", code)
+                else status_messages.exception_code(error)
             )
             failures.append(name)
 
@@ -381,6 +382,10 @@ def update_pvr():
                 recover_only=True,
             ),
         )
+
+        if ok and outcome in ("STAGED_FOR_BOOT", "AWAITING_TVH_HEALTH"):
+            deferred.append("recovery")
+            return finish()
 
         if (
             not ok
@@ -441,8 +446,10 @@ def update_pvr():
             if outcome in UPDATE_SUCCESS:
                 pass
 
-            elif str(outcome).startswith("DEFERRED_"):
+            elif str(outcome).startswith("DEFERRED_") or outcome == "STAGED_FOR_BOOT":
                 deferred.append("tvheadend_update")
+                if outcome == "STAGED_FOR_BOOT":
+                    return finish()
 
             else:
                 failures.append("tvheadend_update")
@@ -488,19 +495,20 @@ def update_pvr():
         check_stack,
     )
 
-    if branch == "21":
-        from lib import pvr_hts_update
+    from lib import pvr_hts_update
 
-        if pvr_hts_update.ACTIVE.is_dir() or pvr_hts_update.FACTORY.is_dir():
-            def update_pvr_hts():
-                import xbmc
+    if branch == "21" and (pvr_hts_update.ACTIVE.is_dir() or pvr_hts_update.FACTORY.is_dir()):
+        def update_pvr_hts():
+            import xbmc
 
-                return pvr_hts_update.run(
-                    branch, base, xbmc.executeJSONRPC, _tvh_api_get_json
-                )
+            return pvr_hts_update.run(
+                branch, base, xbmc.executeJSONRPC, _tvh_api_get_json
+            )
 
-            ok, outcome = run_step("pvr_hts_update", update_pvr_hts)
-            if ok and str(outcome).startswith("DEFERRED_"):
-                deferred.append("pvr_hts_update")
+        ok, outcome = run_step("pvr_hts_update", update_pvr_hts)
+        if ok and (str(outcome).startswith("DEFERRED_") or outcome in (
+            "STAGED_FOR_BOOT", "AWAITING_PVR_HEALTH", "NO_COMPATIBLE_TARGET",
+        )):
+            deferred.append("pvr_hts_update")
 
     return finish()

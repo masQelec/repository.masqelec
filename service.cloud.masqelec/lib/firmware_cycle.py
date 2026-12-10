@@ -14,7 +14,9 @@ from lib import firmware_install as install
 from lib import firmware_policy as policy
 from lib import firmware_prepare as prepare
 from lib import firmware_resume as resume
+from lib import firmware_storage as storage
 from lib import firmware_transaction as tx
+from lib import firmware_ui as prompt_ui
 from lib import firmware_version as version
 
 
@@ -40,6 +42,7 @@ class CycleResult:
     next_delay_seconds: int = (
         policy.INSTALL_CHECK_SECONDS
     )
+    prompt: object = None
 
 
 def require(condition, code):
@@ -237,6 +240,13 @@ class FirmwareCycle:
 
             return self.install_pending()
 
+        if recovered.status == resume.WAITING_REBOOT and recovered.reason == install.AUTO_REBOOT_WAITING:
+            if self.aborted() or self.installer.ui is None:
+                return CycleResult(recovered.status, recovered.reason)
+            data = self.journal.read()
+            result = self.installer.offer_prepared(data, self.journal.publication(data))
+            return CycleResult(result.status, result.detail, prompt=result.prompt)
+
         if not recovered.allow_discovery:
 
             return CycleResult(
@@ -292,6 +302,7 @@ class FirmwareCycle:
             result.status,
             result.detail,
             300 if result.status in (install.USER_REBOOT_DEFERRED, "DEFERRED_DOWNLOAD_CONSENT") else policy.INSTALL_CHECK_SECONDS,
+            result.prompt,
         )
 
     def discover(self):
@@ -341,9 +352,11 @@ class FirmwareCycle:
                 self.journal.key,
             )
 
-        except Exception:
+        except Exception as error:
 
-            return CycleResult(DEFERRED_REMOTE)
+            if self.aborted():
+                return CycleResult(DEFERRED_ABORT)
+            return CycleResult(DEFERRED_REMOTE, storage.diagnostic_code(error))
 
         if self.aborted():
 
@@ -405,14 +418,47 @@ class FirmwareCycle:
 
             with self.manager.locked():
 
-                return self.run_locked()
+                result = self.run_locked()
+            if result.prompt is None:
+                return result
+
+            # STAGED already records the safe default. The modal owns no locks.
+            _, release = result.prompt
+            try:
+                answer = (prompt_ui.CLOUD_STOPPED if self.aborted()
+                          else self.installer.ui.offer_reboot(release.publication))
+            except Exception:
+                answer = prompt_ui.REBOOT_CANCELLED
+            if self.aborted() or answer == prompt_ui.CLOUD_STOPPED:
+                return CycleResult(DEFERRED_ABORT, prompt_ui.CLOUD_STOPPED)
+            if answer not in (prompt_ui.REBOOT_NOW, prompt_ui.TIMED_OUT):
+                reason = answer if answer in prompt_ui.PROMPT_RESULTS else prompt_ui.REBOOT_CANCELLED
+                return CycleResult(install.USER_REBOOT_DEFERRED, reason, next_delay_seconds=300)
+
+            with self.manager.locked():
+                decided = self.installer.request_prompt_reboot(
+                    result.prompt, self.local_context(), self.aborted, answer,
+                )
+            if decided.status == "RELEASE_SUPERSEDED":
+                self.installer.ui.notify("La actualización ha sido retirada.")
+            elif decided.status not in (
+                install.REBOOT_REQUEST_ACCEPTED, install.REBOOT_REQUEST_UNKNOWN, DEFERRED_ABORT,
+            ):
+                self.installer.ui.notify("Reinicio aplazado. La actualización sigue preparada.")
+            return CycleResult(decided.status, answer)
+
+        except storage.FirmwareLockBusy:
+            return CycleResult("FIRMWARE_LOCK_BUSY", next_delay_seconds=30)
 
         except Exception as error:
+
+            if self.aborted():
+                return CycleResult(DEFERRED_ABORT)
 
             # No borrar el diario ni reiniciar el
             # estado como respuesta a una excepcion.
 
             return CycleResult(
                 CYCLE_ERROR,
-                type(error).__name__,
+                storage.diagnostic_code(error),
             )
