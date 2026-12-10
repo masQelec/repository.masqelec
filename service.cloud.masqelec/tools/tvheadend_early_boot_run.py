@@ -12,6 +12,7 @@ sys.path.insert(
 )
 
 from lib import tvheadend_boot as boot
+from lib import early_log, status_messages
 
 
 def main():
@@ -47,6 +48,7 @@ def main():
             return 1
 
         result = boot.recover_pending()
+        early_log.emit(f"Recuperación de Tvheadend. {status_messages.describe(result)}")
 
         print(
             f"TVH_EARLY_BOOT={result}"
@@ -61,10 +63,12 @@ def main():
             result = tvheadend_boot_policy.activate_at_boot()
 
             print(f"TVH_UPDATE_POLICY={result}")
+            early_log.emit(f"Protección de Tvheadend. {status_messages.describe(result)}", module="PVR")
 
         except Exception as policy_error:
 
             print("TVH_UPDATE_POLICY=BLOCKED")
+            early_log.emit("No se pudo aplicar la protección de Tvheadend.", "ERROR", module="PVR")
             print(
                 "POLICY_ERROR_TYPE="
                 + type(policy_error).__name__
@@ -72,9 +76,14 @@ def main():
 
         try:
             from lib import pvr_hts_update
-            print(f"PVR_HTS_EARLY_BOOT={pvr_hts_update.boot_recover()}")
+            result = pvr_hts_update.boot_recover()
+            print(f"PVR_HTS_EARLY_BOOT={result}")
+            failed = result.startswith(("BLOCKED", "FAILED", "MANUAL_RECOVERY"))
+            early_log.emit(f"Actualización protegida del cliente PVR. {status_messages.describe(result)}",
+                           "ERROR" if failed else "INFO", module="PVR")
         except Exception as error:
             print("PVR_HTS_EARLY_BOOT=BLOCKED_" + type(error).__name__)
+            early_log.emit("No se pudo recuperar pvr.hts durante el arranque.", "ERROR", module="PVR")
 
         return 0
 
@@ -92,6 +101,7 @@ def main():
             error, boot.BootRecoveryError
         ):
             print(f"ERROR_CODE={error}")
+        early_log.emit("Falló la recuperación de Tvheadend durante el arranque.", "ERROR")
 
         return 1
 

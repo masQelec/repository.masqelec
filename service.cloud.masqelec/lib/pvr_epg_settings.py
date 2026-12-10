@@ -36,6 +36,7 @@ def ensure_settings(
     addon_factory=None,
     *,
     authorized=False,
+    activity_allowed=lambda: False,
 ):
     """Aplica solamente diferencias y verifica cada escritura.
 
@@ -53,33 +54,39 @@ def ensure_settings(
 
     addon = addon_factory(ADDON_ID)
 
-    changed = False
+    before = {key: addon.getSetting(key) for key, _ in DESIRED_SETTINGS}
+    updates = [(key, desired) for key, desired in DESIRED_SETTINGS if before[key] != desired]
+    if not updates:
+        return "UNCHANGED"
+    if activity_allowed() is not True:
+        return "DEFERRED_ACTIVITY"
 
-    for key, desired in DESIRED_SETTINGS:
-
-        if addon.getSetting(key) == desired:
-            continue
-
-        addon.setSetting(key, desired)
-
-        fresh = addon_factory(ADDON_ID)
-
-        if fresh.getSetting(key) != desired:
-
-            raise EpgSettingsError(
-                "XMLTV_SETTING_NOT_CONFIRMED:" + key
-            )
-
-        addon = fresh
-
-        changed = True
-
-    observed = inspect_settings(addon_factory)
-
-    if observed != dict(DESIRED_SETTINGS):
-
-        raise EpgSettingsError(
-            "XMLTV_SETTINGS_MISMATCH"
-        )
-
-    return "UPDATED" if changed else "UNCHANGED"
+    attempted = []
+    try:
+        for key, desired in updates:
+            if activity_allowed() is not True:
+                raise EpgSettingsError("XMLTV_ACTIVITY_CHANGED")
+            attempted.append((key, desired))
+            addon.setSetting(key, desired)
+            addon = addon_factory(ADDON_ID)
+            if addon.getSetting(key) != desired:
+                raise EpgSettingsError("XMLTV_SETTING_NOT_CONFIRMED:" + key)
+        if inspect_settings(addon_factory) != dict(DESIRED_SETTINGS):
+            raise EpgSettingsError("XMLTV_SETTINGS_MISMATCH")
+    except Exception as error:
+        restored = True
+        for key, desired in reversed(attempted):
+            try:
+                addon = addon_factory(ADDON_ID)
+                current = addon.getSetting(key)
+                if current == desired:
+                    addon.setSetting(key, before[key])
+                restored &= addon_factory(ADDON_ID).getSetting(key) == before[key]
+            except Exception:
+                restored = False
+        if not restored:
+            raise EpgSettingsError("XMLTV_SETTINGS_ROLLBACK_NOT_CONFIRMED")
+        if isinstance(error, EpgSettingsError) and str(error) == "XMLTV_ACTIVITY_CHANGED":
+            return "DEFERRED_ACTIVITY"
+        raise
+    return "UPDATED"

@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import stat
@@ -25,8 +26,8 @@ from lib import tvheadend_transaction as transaction
 from lib import tvheadend_update_policy as policy
 
 ADDON_ID = "pvr.hts"
-TARGET_VERSION = "21.3.0"
-UPGRADE_FROM = {"21.2.6.1", "21.2.6.2.1"}
+TARGET_VERSION = "21.3.1"
+UPGRADE_FROM = {"21.2.6.1", "21.2.6.2.1", "21.3.0"}
 ACTIVE = Path("/storage/.kodi/addons") / ADDON_ID
 PREVIOUS_ROOT = Path("/storage/.kodi/userdata/addon_data/service.cloud.masqelec/pvr-hts-update")
 ROOT = PREVIOUS_ROOT.with_name("pvr-hts-update-" + TARGET_VERSION)
@@ -107,7 +108,7 @@ def validate_zip(path, device):
 
 
 def compatible(device):
-    return device.coreelec_build.startswith("21.3.3-Omega_")
+    return device.coreelec_build.startswith(("21.3.3-Omega_", "21.3.4-Omega_"))
 
 
 def load_release(raw, device):
@@ -130,16 +131,27 @@ def protected():
     return policy.inspect_policy(addon_id=ADDON_ID)
 
 
+def previous_roots():
+    return (PREVIOUS_ROOT.with_name(PREVIOUS_ROOT.name + "-21.3.0"), PREVIOUS_ROOT)
+
+
+def pending_previous(root):
+    tx = manager(ACTIVE, root)
+    return (tx.journal.exists() and not (root / "confirmed").is_file()
+            and tx.journal_state() != "ROLLED_BACK")
+
+
 def recover_previous():
-    previous = manager(ACTIVE, PREVIOUS_ROOT)
-    if not (PREVIOUS_ROOT / "journal.json").exists() or (PREVIOUS_ROOT / "confirmed").is_file():
-        return False
-    with lifecycle.Lifecycle(PREVIOUS_ROOT).locked():
-        require(boot_policy.boot_context(), "PVR_HTS_NOT_QUIESCENT")
-        if previous.inspect()["state"] == "ROLLED_BACK":
-            return False
-        previous.rollback(boot_policy.boot_context)
-        return True
+    recovered = False
+    for root in previous_roots():
+        if not (root / "journal.json").exists() or (root / "confirmed").is_file():
+            continue
+        with lifecycle.Lifecycle(root).locked():
+            if pending_previous(root):
+                require(boot_policy.boot_context(), "PVR_HTS_NOT_QUIESCENT")
+                manager(ACTIVE, root).rollback(boot_policy.boot_context)
+                recovered = True
+    return recovered
 
 
 def boot_recover():
@@ -175,8 +187,71 @@ def runtime_addon(rpc):
     )["addon"]
 
 
+FACTORY = Path("/usr/share/kodi/addons") / ADDON_ID
+FACTORY_SHA256 = {
+    "Amlogic-ng.arm": "58700ab74663b7987a0fae71e73d882c6cc94cc0b57df3ca215bb35e0219d32b",
+    "Amlogic-ne.aarch64": "e9a5adc3e4af2132168b374e081fca51ad4b9f561726ae343d38c655d641affb",
+}
+AUDITED_BUILDS = {
+    "21.3.4-Omega_devel_20261209195402",
+    "21.3.4-Omega_devel_20261209213100",
+}
+
+
+def mapped_library(pids, proc=Path("/proc")):
+    found = set()
+    for pid in pids:
+        for line in (proc / str(pid) / "maps").read_text().splitlines():
+            fields = line.split(maxsplit=5)
+            if len(fields) != 6:
+                continue
+            path = fields[-1]
+            name = Path(path.removesuffix(" (deleted)")).name
+            if not re.fullmatch(r"pvr\.hts\.so(?:\.[0-9]+)*", name):
+                continue
+            major, minor = (int(value, 16) for value in fields[3].split(":"))
+            found.add((pid, path, os.makedev(major, minor), int(fields[4])))
+    require(len(found) == 1, "PVR_HTS_MAPPING_UNVERIFIED")
+    return found.pop()
+
+
+def effective_installation(rpc, device):
+    details = runtime_addon(rpc)
+    require(details.get("enabled") is True, "PVR_HTS_DISABLED")
+    pids = boot_policy.kodi_processes()
+    mapping = mapped_library(pids)
+    _, path, dev, ino = mapping
+    root = Path(path).parent
+    library = root / LIBRARY
+    require(root in (FACTORY, ACTIVE) and path == str(library)
+            and library.resolve() == library, "PVR_HTS_MAPPING_PATH_UNVERIFIED")
+
+    addon = addon_metadata((root / "addon.xml").read_bytes())
+    extension = addon.find("./extension[@point='kodi.pvrclient']")
+    require(extension is not None and extension.get("library_linux") == LIBRARY,
+            "WRONG_PVR_HTS_LIBRARY")
+    current = addon.get("version")
+    require(version(details.get("version")) == version(current), "PVR_HTS_VERSION_CONTRADICTORY")
+    with library.open("rb") as stream:
+        info = os.fstat(stream.fileno())
+        require((info.st_dev, info.st_ino) == (dev, ino), "PVR_HTS_MAPPING_INODE_MISMATCH")
+        transfer._validate_elf(stream.read(64), device)
+        stream.seek(0)
+        digest = hashlib.sha256()
+        for block in iter(lambda: stream.read(256 * 1024), b""):
+            digest.update(block)
+    identity = digest.hexdigest()
+    if root == FACTORY and device.coreelec_build in AUDITED_BUILDS:
+        require(current == TARGET_VERSION and identity == FACTORY_SHA256.get(device.target),
+                "PVR_HTS_FACTORY_HASH_MISMATCH")
+    require((library.stat().st_dev, library.stat().st_ino) == (dev, ino)
+            and boot_policy.kodi_processes() == pids and mapped_library(pids) == mapping
+            and runtime_addon(rpc) == details, "PVR_HTS_MAPPING_CHANGED")
+    return root, current, identity
+
+
 def run(branch, base, rpc, api_get):
-    if branch != "21" or not ACTIVE.is_dir():
+    if branch != "21" or not (ACTIVE.is_dir() or FACTORY.is_dir()):
         return "UNSUPPORTED"
     try:
         device = platform.detect()
@@ -184,42 +259,44 @@ def run(branch, base, rpc, api_get):
         return "UNSUPPORTED"
     if not compatible(device):
         return "UNSUPPORTED"
-    previous = manager(ACTIVE, PREVIOUS_ROOT)
-    if previous.journal.exists() and not (PREVIOUS_ROOT / "confirmed").is_file():
-        state = previous.inspect()
-        if state != {"state": "ROLLED_BACK", "orientation": "OLD_ACTIVE"}:
-            return "DEFERRED_PREVIOUS_PVR_HTS_TRANSACTION"
+    if any(pending_previous(root) for root in previous_roots()):
+        return "DEFERRED_PREVIOUS_PVR_HTS_TRANSACTION"
     tx = manager()
     with lifecycle.Lifecycle(ROOT).locked():
         if tx.journal.exists():
             if (ROOT / "confirmed").is_file():
+                try:
+                    _, current, _ = effective_installation(rpc, device)
+                except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+                    return "DEFERRED_INSTALLED_STATE_UNVERIFIED"
+                if compare(current, TARGET_VERSION) < 0:
+                    return "DEFERRED_INSTALLED_STATE_UNVERIFIED"
                 return "UP_TO_DATE" if protected() else "DEFERRED_BOOT_PROTECTION"
             current = tx.inspect()["state"]
             if current == "SWAPPED":
                 try:
-                    details = runtime_addon(rpc)
+                    mapped_root, mapped_version, _ = effective_installation(rpc, device)
                     controller = kodi.KodiController(rpc, None)
                     pvr = controller._rpc("PVR.GetProperties", {"properties": ["available"]})
                     channels = controller._rpc("PVR.GetChannels", {
                         "channelgroupid": "alltv", "limits": {"start": 0, "end": 1},
                     })
-                    mapped = any(str(ACTIVE / LIBRARY) in Path(f"/proc/{pid}/maps").read_text()
-                                 for pid in boot_policy.kodi_processes())
-                except (kodi.KodiAddonError, FileNotFoundError):
+                except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
                     return "AWAITING_PVR_HEALTH"
-                if (details["enabled"] and details["version"] == TARGET_VERSION and mapped
-                        and pvr["available"] is True and channels.get("channels") and protected()):
+                if (mapped_root == ACTIVE and mapped_version == TARGET_VERSION
+                        and pvr.get("available") is True and channels.get("channels") and protected()):
                     atomic.install_exclusive(str(ROOT / "confirmed"), b"confirmed\n", 0o600)
                     return "UPDATED"
             return current
-        current = addon_metadata((ACTIVE / "addon.xml").read_bytes()).get("version")
+        try:
+            effective = effective_installation(rpc, device)
+        except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+            return "DEFERRED_INSTALLED_STATE_UNVERIFIED"
+        root, current, _ = effective
         if compare(current, TARGET_VERSION) >= 0:
             return "UP_TO_DATE"
-        if current not in UPGRADE_FROM or not boot_policy.policy_ready():
+        if root != ACTIVE or current not in UPGRADE_FROM or not boot_policy.policy_ready():
             return "DEFERRED_BOOT_PROTECTION"
-        installed = runtime_addon(rpc)
-        if installed["enabled"] is not True or installed["version"] != current:
-            return "DEFERRED_INSTALLED_STATE_UNVERIFIED"
         if not activity.check_activity(rpc, api_get).allowed:
             return "DEFERRED_ACTIVITY"
         transfer._check_route(branch, base)
@@ -247,7 +324,7 @@ def run(branch, base, rpc, api_get):
             prepared.chmod(0o700)
             staging.extract_validated_zip(package, candidate, addon_id=ADDON_ID)
             require(activity.check_activity(rpc, api_get).allowed
-                    and addon_metadata((ACTIVE / "addon.xml").read_bytes()).get("version") == current,
+                    and effective_installation(rpc, device) == effective,
                     "PVR_HTS_STATE_CHANGED")
             atomic.install_exclusive(str(prepared / "build"), device.coreelec_build.encode(), 0o600)
             manager(ACTIVE, prepared).prepare()

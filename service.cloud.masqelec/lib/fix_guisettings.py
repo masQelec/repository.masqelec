@@ -88,8 +88,9 @@ def ensure_guisettings_bulk(
             current = jsonrpc_utils.get_setting(sid)
         except Exception as e:
             log_utils.write_log(
-                f"[guisettings] No se pudo leer '{sid}' (get_setting): {e}",
+                f"No se pudo leer '{sid}': {e}",
                 level="WARNING",
+                module="SYSTEM",
             )
             current = None
 
@@ -106,8 +107,9 @@ def ensure_guisettings_bulk(
         except Exception as e:
             failed.append(sid)
             log_utils.write_log(
-                f"[guisettings] Error aplicando '{sid}' (set_setting): {e}\n{traceback.format_exc()}",
+                f"Error aplicando '{sid}': {e}\n{traceback.format_exc()}",
                 level="WARNING",
+                module="SYSTEM",
             )
 
     # ----- Paso 2: Refuerzo XML (solo si hace falta y detectando cambios reales) -----
@@ -133,8 +135,9 @@ def ensure_guisettings_bulk(
                     root = tree.getroot()
             except Exception:
                 log_utils.write_log(
-                    "[guisettings] guisettings.xml corrupto, re-creando archivo.",
+                    "guisettings.xml corrupto, re-creando archivo.",
                     level="WARNING",
+                    module="SYSTEM",
                 )
 
             if root is None:
@@ -196,39 +199,44 @@ def ensure_guisettings_bulk(
 
     except Exception as e:
         log_utils.write_log(
-            f"[guisettings] Error parcheando guisettings.xml: {e}\n{traceback.format_exc()}",
+            f"Error parcheando guisettings.xml: {e}\n{traceback.format_exc()}",
             level="WARNING",
+            module="SYSTEM",
         )
 
     # ----- Resumen de logs (solo lo que pides) -----
     if log_summary:
         if changed:
             log_utils.write_log(
-                "[guisettings] Cambios aplicados: " + ", ".join(changed),
+                "Cambios aplicados: " + ", ".join(changed),
                 level="INFO",
+                module="SYSTEM",
             )
         else:
-            # Si todo está correcto pero no hubo cambios, también INFO
             log_utils.write_log(
-                "[guisettings] Sin cambios: los ajustes ya estaban aplicados.",
-                level="INFO",
+                "Ajustes de interfaz sin cambios.",
+                level="DEBUG",
+                module="SYSTEM",
             )
 
         if xml_modified:
             log_utils.write_log(
-                "[guisettings] XML modificado: " + ", ".join(xml_modified),
+                "XML modificado: " + ", ".join(xml_modified),
                 level="INFO",
+                module="SYSTEM",
             )
         elif xml_touched:
             log_utils.write_log(
-                "[guisettings] XML verificado: sin cambios necesarios.",
-                level="INFO",
+                "Archivo de ajustes sin cambios.",
+                level="DEBUG",
+                module="SYSTEM",
             )
 
         if failed:
             log_utils.write_log(
-                "[guisettings] No se pudieron aplicar: " + ", ".join(failed),
+                "No se pudieron aplicar: " + ", ".join(failed),
                 level="WARNING",
+                module="SYSTEM",
             )
 
     # Notificación opcional

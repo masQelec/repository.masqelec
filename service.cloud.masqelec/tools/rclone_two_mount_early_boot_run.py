@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from lib import constants
+from lib import constants, early_log, status_messages
 from lib import rclone_two_mount_client_role as client_role
 from lib import rclone_two_mount_early_boot_recovery as early
 
@@ -63,6 +63,12 @@ def main(argv=None):
     if result not in _ALLOWED:
         result = "MANUAL_RECOVERY_REQUIRED"
     print("MASQELEC_EARLY_BOOT=" + result)
+    if result in ("MANUAL_RECOVERY_REQUIRED", "BLOCKED_INCONSISTENT_STATE"):
+        level = "ERROR"
+    else:
+        level = "WARNING" if result.startswith("BLOCKED") else "INFO"
+    _, display = status_messages.mount_status(result)
+    early_log.emit(f"Recuperación de montajes. {display}", level)
     return 0  # Media failure must not prevent independent Kodi services.
 
 

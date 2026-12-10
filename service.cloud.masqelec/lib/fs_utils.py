@@ -48,7 +48,7 @@ def _safe_rmtree(path):
         if path and os.path.exists(path):
             shutil.rmtree(path, ignore_errors=True)
     except Exception as e:
-        log_utils.write_log("safe_rmtree falló para {}: {}".format(path, e), "DEBUG")
+        log_utils.write_log("safe_rmtree falló para {}: {}".format(path, e), "DEBUG", module="SYSTEM")
 
 
 def atomic_write_bytes(path, data, mode=0o600):
@@ -84,7 +84,7 @@ def atomic_write_bytes(path, data, mode=0o600):
                 os.remove(tmp)
         except Exception:
             pass
-        log_utils.write_log("[ERROR] atomic_write_bytes: {} ({})".format(path, e))
+        log_utils.write_log(f"Escritura atómica fallida: {type(e).__name__}.", "ERROR", module="SYSTEM")
         return False
 
 

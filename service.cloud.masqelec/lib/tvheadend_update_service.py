@@ -56,6 +56,9 @@ def run_cycle(
     release_control=None,
     recover_only=False,
     verify_playlist=None,
+    select_installation=None,
+    seed_factory=None,
+    verify_installed=None,
 ):
     """Ejecuta una iteracion completa bajo bloqueo persistente.
 
@@ -137,7 +140,8 @@ def run_cycle(
         if verify_policy() is not True:
             return "DEFERRED_UPDATE_POLICY"
 
-        installed = tx.identity(worker.active)
+        active = select_installation() if select_installation is not None else worker.active
+        installed = tx.identity(active)
 
         state = worker.kodi.state()
 
@@ -146,6 +150,9 @@ def run_cycle(
             and state.version == installed["version"],
             "INITIAL_KODI_STATE_MISMATCH",
         )
+
+        if verify_installed is not None:
+            verify_installed(installed["binary_sha256"])
 
         device = detect_device()
 
@@ -254,7 +261,8 @@ def run_cycle(
                     )
 
             require(
-                tx.identity(worker.active) == installed,
+                (select_installation is None or select_installation() == active)
+                and tx.identity(active) == installed,
                 "INSTALLED_VERSION_CHANGED",
             )
 
@@ -278,7 +286,8 @@ def run_cycle(
             )
 
             require(
-                tx.identity(worker.active) == installed,
+                (select_installation is None or select_installation() == active)
+                and tx.identity(active) == installed,
                 "INSTALLED_VERSION_CHANGED",
             )
 
@@ -296,6 +305,12 @@ def run_cycle(
                     decision.package,
                     root / "candidate",
                 )
+
+            if active != worker.active:
+                if worker.activity_allowed() is not True:
+                    manager.archive_unstarted(worker)
+                    return "DEFERRED_ACTIVITY"
+                seed_factory(active, worker.active, root, installed)
 
             outcome = worker.run()
 

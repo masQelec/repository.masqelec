@@ -6,15 +6,17 @@ No se modifica TVxx.db ni se reconstruyen canales.
 """
 
 import os
+import re
 
 from lib import constants
-from lib import log_utils
+from lib import status_messages, log_utils
 from lib import pvr_config
 from lib import pvr_credentials
 from lib import pvr_epg_settings
 from lib import pvr_playlist
 from lib import pvr_native_playlist as native_playlist
 from lib import pvr_playlist_convergence as convergence
+from lib import tvheadend_selection as tvh_selection
 from lib import tvheadend_lifecycle as lifecycle
 from lib import tvheadend_version as version
 
@@ -56,16 +58,19 @@ def pending_transaction():
     )
 
 
+def running_tvheadend():
+    active = tvh_selection.selected(boot.ACTIVE_ADDON)
+    installed = transaction.identity(active)
+    if active == boot.ACTIVE_ADDON:
+        observed = health.verify_running(installed["binary_sha256"], _tvh_api_get_json)
+    else:
+        observed = health.verify_running(installed["binary_sha256"], _tvh_api_get_json,
+                                         binary=active / "bin/tvheadend")
+    return installed, observed
+
+
 def check_stack():
-
-    identity = transaction.identity(
-        boot.ACTIVE_ADDON
-    )
-
-    observed = health.verify_running(
-        identity["binary_sha256"],
-        _tvh_api_get_json,
-    )
+    _, observed = running_tvheadend()
 
     if observed.get("health") != "PASS":
         raise RuntimeError(
@@ -120,8 +125,7 @@ def check_stack():
 
 
 def verify_playlist_identity(branch):
-    installed = transaction.identity(boot.ACTIVE_ADDON)
-    observed = health.verify_running(installed["binary_sha256"], _tvh_api_get_json)
+    installed, observed = running_tvheadend()
     if observed.get("health") != "PASS":
         raise version.VersionError("TVH_SERVICE_UNVERIFIED")
     variant = version.playlist_variant(
@@ -144,7 +148,7 @@ def sync_compatible_playlist(branch, base):
         except (OSError, ValueError, RuntimeError) as error:
             reason = error.args[0] if isinstance(error, (version.VersionError,
                          health.HealthError)) and error.args else type(error).__name__
-            log_utils.write_log("[PVR] Versión efectiva de Tvheadend: " + reason, "WARNING")
+            log_utils.write_log("Versión efectiva de Tvheadend: " + reason, "WARNING", module="PVR")
             if native_playlist.busy() or os.path.lexists(pvr_playlist.PLAYLIST):
                 return {"status": "DEFERRED_TVH_VERSION_UNVERIFIED"}
             # Both confirmed HLS-capable and older builds accept traditional.
@@ -168,7 +172,7 @@ def sync_compatible_playlist(branch, base):
                 restart=lambda: tvheadend_boot_install.systemctl(
                     "--no-block", "restart", boot.TVH_UNIT
                 ),
-                rpc=jsonrpc_utils.jsonrpc_try, recheck=recheck, log=log_utils.write_log,
+                rpc=jsonrpc_utils.jsonrpc_try, recheck=recheck, log=log_utils.logger("PVR"),
             )
 
         if native_playlist.busy():
@@ -194,8 +198,8 @@ def update_installed_tvheadend(branch, base):
     if branch != "21":
         return "DEFERRED_UNSUPPORTED_TVH_UPDATE_BRANCH"
     try:
-        version.read_installed_version(boot.ACTIVE_ADDON / "addon.xml")
-    except (OSError, ValueError):
+        version.read_installed_version(tvh_selection.selected(boot.ACTIVE_ADDON) / "addon.xml")
+    except (OSError, ValueError, RuntimeError):
         return "DEFERRED_TVH_VERSION_UNVERIFIED"
     return runtime.run(
         branch=branch, base=base, authorized=True, install_protection=True
@@ -215,7 +219,8 @@ def update_playlist():
             "[pvr][playlist] {} channels={}".format(
                 result["status"],
                 result.get("channels", 0),
-            )
+            ),
+            module="PVR",
         )
 
         return True, result["status"] == "UPDATED"
@@ -225,9 +230,25 @@ def update_playlist():
         log_utils.write_log(
             "[pvr][playlist] FAIL " + type(error).__name__,
             "WARNING",
+            module="PVR",
         )
 
         return False, False
+
+
+def xmltv_activity_allowed():
+    import xbmc
+
+    from lib import tvheadend_activity
+
+    return tvheadend_activity.check_activity(xbmc.executeJSONRPC, _tvh_api_get_json).allowed
+
+
+def reconcile_xmltv_config():
+    with lifecycle.Lifecycle(boot.TRANSACTION_ROOT).locked():
+        if pending_transaction():
+            return {"status": "DEFERRED_PENDING_TVH_TRANSACTION"}
+        return pvr_config.ensure_config(authorized=True, activity_allowed=xmltv_activity_allowed)
 
 
 def update_pvr():
@@ -248,18 +269,17 @@ def update_pvr():
             else "OK"
         )
 
-        log_utils.write_log(
-            "[PVR] Mantenimiento: " + status,
-            "INFO" if status == "OK" else "WARNING",
-        )
+        summary = {"FAILED": "con fallos", "DEFERRED": "aplazado", "OK": "completado"}
+        log_utils.state("pvr-mantenimiento", f"Mantenimiento {summary[status]}.", module="PVR")
 
         labels = {
             "credentials": "Credenciales",
             "playlist": "Playlist",
             "xmltv_settings": "XMLTV",
             "tvheadend_update": "Tvheadend",
-            "tvheadend_config": "Configuración",
-            "health": "Salud",
+            "tvheadend_config": "Configuración XMLTV",
+            "health": "Comprobación de PVR",
+            "pvr_hts_update": "Actualización protegida del cliente PVR",
             "convergence": "Convergencia IPTV",
             "recovery": "Recuperación",
             "pending_transaction": "Transacción pendiente",
@@ -276,10 +296,7 @@ def update_pvr():
         )
 
         if grouped:
-            log_utils.write_log(
-                "[PVR] Credenciales, playlist y XMLTV: UNCHANGED",
-                "INFO",
-            )
+            log_utils.state("pvr-sin-cambios", "Credenciales, playlist y XMLTV sin cambios.", module="PVR")
 
         for name, result in steps.items():
             if grouped and name in common:
@@ -287,30 +304,33 @@ def update_pvr():
 
             level = (
                 "ERROR" if name in failures
-                else "WARNING" if name in deferred
                 else "INFO"
             )
 
-            log_utils.write_log(
-                "[PVR] {}: {}".format(
-                    labels.get(name, name), result
-                ),
-                level,
-            )
+            if level == "ERROR":
+                description = status_messages.describe(result)
+                if isinstance(result, str) and result.startswith(("XMLTV_", "PVR_")) and re.fullmatch(r"[A-Z_0-9]{1,81}", result):
+                    description = f"Comprobación fallida ({result})."
+                log_utils.write_log(f"{labels.get(name, 'Operación PVR')}. {description}",
+                                    level, module="PVR", incident=name)
+            else:
+                display = status_messages.describe(result)
+                if name == "tvheadend_config" and result == "UPDATED":
+                    display = "Configuración XMLTV actualizada."
+                elif name == "pvr_hts_update" and result == "UP_TO_DATE":
+                    display = "No hay actualizaciones pendientes del cliente PVR."
+                log_utils.state("pvr-" + name, f"{labels.get(name, 'Operación PVR')}. {display}", level, module="PVR")
+                if name not in deferred:
+                    log_utils.resolved("PVR", name)
 
         for name in failures:
             if name not in steps:
-                log_utils.write_log(
-                    "[PVR] Fallo: " + labels.get(name, name),
-                    "ERROR",
-                )
+                log_utils.write_log("Falló " + labels.get(name, name) + ".", "ERROR",
+                                    module="PVR", incident=name)
 
         for name in deferred:
             if name not in steps:
-                log_utils.write_log(
-                    "[PVR] Aplazado: " + labels.get(name, name),
-                    "WARNING",
-                )
+                log_utils.state("pvr-" + name, labels.get(name, name) + ": aplazado.", module="PVR")
 
         return {
             "status": status,
@@ -336,10 +356,13 @@ def update_pvr():
         except Exception as error:
 
             code = error.args[0] if error.args else None
+            if isinstance(error, (pvr_config.ConfigError, pvr_epg_settings.EpgSettingsError)) and isinstance(code, str):
+                code = code.partition(":")[0]
             steps[name] = (
-                code if isinstance(error, pvr_playlist.PlaylistError)
-                and isinstance(code, str) and code.isascii()
-                and code.replace("_", "").isupper() else type(error).__name__
+                code if isinstance(error, (pvr_config.ConfigError, pvr_epg_settings.EpgSettingsError,
+                                           pvr_playlist.PlaylistError))
+                and isinstance(code, str) and re.fullmatch(r"[A-Z][A-Z_0-9]{0,80}", code)
+                else type(error).__name__
             )
             failures.append(name)
 
@@ -394,7 +417,7 @@ def update_pvr():
     settings_ok, settings = run_step(
         "xmltv_settings",
         lambda: pvr_epg_settings.ensure_settings(
-            authorized=True
+            authorized=True, activity_allowed=xmltv_activity_allowed,
         ),
     )
 
@@ -403,7 +426,7 @@ def update_pvr():
     ):
 
         settings_ok = False
-        failures.append("xmltv_settings")
+        (deferred if str(settings).startswith("DEFERRED_") else failures).append("xmltv_settings")
 
     # The updater retains its gate for convergence of the current local list.
     if not recovered and credentials_ok and settings_ok and not native_playlist.busy():
@@ -439,7 +462,7 @@ def update_pvr():
         if playlist_ok:
             status = steps["playlist"]
             if result.get("fallback"):
-                log_utils.write_log("[PVR] HLS no disponible; instalada playlist tradicional", "WARNING")
+                log_utils.write_log("HLS no disponible; instalada playlist tradicional", "WARNING", module="PVR")
             if str(status).startswith("DEFERRED_"):
                 deferred.append("playlist")
             elif status not in ("UPDATED", "UNCHANGED"):
@@ -453,12 +476,10 @@ def update_pvr():
 
     # 5. Configuracion mediante la API nativa.
 
-    run_step(
-        "tvheadend_config",
-        lambda: pvr_config.ensure_config(
-            authorized=True
-        ),
-    )
+    if settings_ok:
+        ok, configured = run_step("tvheadend_config", reconcile_xmltv_config)
+        if ok and str(configured.get("status", "")).startswith("DEFERRED_"):
+            deferred.append("tvheadend_config")
 
     # 6. Diagnostico final, sin resets.
 
@@ -470,7 +491,7 @@ def update_pvr():
     if branch == "21":
         from lib import pvr_hts_update
 
-        if pvr_hts_update.ACTIVE.is_dir():
+        if pvr_hts_update.ACTIVE.is_dir() or pvr_hts_update.FACTORY.is_dir():
             def update_pvr_hts():
                 import xbmc
 
@@ -478,6 +499,8 @@ def update_pvr():
                     branch, base, xbmc.executeJSONRPC, _tvh_api_get_json
                 )
 
-            run_step("pvr_hts_update", update_pvr_hts)
+            ok, outcome = run_step("pvr_hts_update", update_pvr_hts)
+            if ok and str(outcome).startswith("DEFERRED_"):
+                deferred.append("pvr_hts_update")
 
     return finish()

@@ -127,19 +127,22 @@ def fix_skin_home_menu_visibility_and_reload(
     if log_summary:
         if changed:
             log_utils.write_log(
-                f"[fix_settings] Skin={skin_id} | Forzados a false (Skin.Reset): " + ", ".join(fixed),
+                f"Skin={skin_id} | Ajustes de menú restablecidos: " + ", ".join(fixed),
                 level="INFO",
+                module="SYSTEM",
             )
         else:
             log_utils.write_log(
-                f"[fix_settings] Skin={skin_id} | Sin cambios: ya estaban en false (o no estaban activos).",
-                level="INFO",
+                "Ajustes del menú sin cambios.",
+                level="DEBUG",
+                module="SYSTEM",
             )
 
         if failed:
             log_utils.write_log(
-                f"[fix_settings] Skin={skin_id} | Fallo aplicando: " + ", ".join(failed),
+                f"Skin={skin_id} | Fallo aplicando: " + ", ".join(failed),
                 level="WARNING",
+                module="SYSTEM",
             )
 
     # 3) ReloadSkin solo si hubo cambios y es seguro
@@ -151,21 +154,23 @@ def fix_skin_home_menu_visibility_and_reload(
                 reloaded = True
                 if log_summary:
                     log_utils.write_log(
-                        f"[fix_settings] Skin={skin_id} | ReloadSkin ejecutado.",
+                        "Se solicitó recargar la apariencia de Kodi.",
                         level="INFO",
+                        module="SYSTEM",
                     )
             except Exception as e:
                 if log_summary:
                     log_utils.write_log(
-                        f"[fix_settings] Skin={skin_id} | Error en ReloadSkin: {e}",
+                        f"No se pudo solicitar la recarga de la apariencia: {e}",
                         level="WARNING",
+                        module="SYSTEM",
                     )
         else:
             if log_summary:
                 log_utils.write_log(
-                    f"[fix_settings] Skin={skin_id} | Cambios aplicados pero NO recargo ahora "
-                    f"(idle<{min_idle_secs}s o reproduciendo).",
+                    "Cambios aplicados. Recarga de la apariencia aplazada por actividad.",
                     level="INFO",
+                    module="SYSTEM",
                 )
 
     return skin_id, changed, reloaded, fixed, failed

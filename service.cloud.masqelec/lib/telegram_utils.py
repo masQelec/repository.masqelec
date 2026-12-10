@@ -1,28 +1,24 @@
 # -*- coding: utf-8 -*-
-"""
-telegram_utils.py — envío de logs a Telegram (igual que ZIP original)
-
-Comportamiento:
-- SOLO envía si el log contiene [WARNING] o [ERROR]
-- Envía:
-  1) Mensaje resumen (red + métricas + cooldown + líneas problema)
-  2) Adjunta el log como documento (multipart/form-data)
-- Token cifrado TG_TOKEN_B64 (MQC2) → clave derivada de authorized_keys
-"""
+"""Telegram transport and bounded delivery of Cloud error records."""
 
 import os
 import time
-import json
 import uuid
 import mimetypes
-import traceback
+import collections
+import threading
+import tempfile
+import fcntl
+import hashlib
+import json
+from dataclasses import dataclass
 import urllib.request
 import urllib.parse
 
 from lib import log_utils
 from lib import device_utils
 from lib import crypto_utils
-from lib import reliability_utils
+from lib import log_records
 
 
 # ------------------------------
@@ -102,6 +98,23 @@ def _multipart_formdata(fields, files):
 # ------------------------------
 # Telegram API: sendMessage + sendDocument
 # ------------------------------
+def _accepted(response, document=False):
+    if not 200 <= response.status < 300:
+        return False
+    body = response.read(65537)
+    if len(body) > 65536:
+        return False
+    payload = json.loads(body)
+    if not isinstance(payload, dict) or payload.get("ok") is not True:
+        return False
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        return False
+    message_id = result.get("message_id")
+    return (type(message_id) is int and message_id > 0
+            and (not document or isinstance(result.get("document"), dict)))
+
+
 def telegram_send_message_encrypted(text, timeout=10.0):
     """
     Envía un mensaje usando token cifrado (ZIP original style).
@@ -120,8 +133,7 @@ def telegram_send_message_encrypted(text, timeout=10.0):
 
         req = urllib.request.Request(url, data=data, method="POST")
         with urllib.request.urlopen(req, timeout=float(timeout)) as r:
-            status = getattr(r, "status", 0) or 0
-            return 200 <= int(status) < 300
+            return _accepted(r)
 
     except Exception:
         return False
@@ -163,143 +175,386 @@ def telegram_send_document_encrypted(file_path, filename, caption="", timeout=20
 
         req = urllib.request.Request(url, data=body, headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=float(timeout)) as r:
-            status = getattr(r, "status", 0) or 0
-            return 200 <= int(status) < 300
+            return _accepted(r, document=True)
 
     except Exception:
         return False
 
 
-# ------------------------------
-# Log parsing (problemas)
-# ------------------------------
-def _extract_warn_error_lines(log_path, max_lines=30):
-    try:
-        if not os.path.exists(log_path):
-            return []
-        with open(log_path, "r", encoding="utf-8", errors="replace") as f:
-            lines = f.readlines()
+_REPEAT_SECONDS = 3600
+_PENDING_SECONDS = 900
+_RETRY_DELAYS = (5, 20)
+_GROUP_SECONDS = 2
+_MAX_PENDING = 32
+_MAX_CAUSES = 128
+_MAX_BATCH = 8
+_MAX_STATE_BYTES = 96 * 1024
+_CAPTION = "Registro de Cloud adjunto"
 
-        picked = []
-        for line in reversed(lines):
-            if "[ERROR]" in line or "[WARNING]" in line:
-                picked.append(line.strip())
-                if len(picked) >= int(max_lines):
+
+def _summary(records, context):
+    lines = ["Cloud masQelec · ERROR", *log_utils.report_identity().header(),
+             log_records.sanitize(context, 180)]
+    for event in records:
+        lines.append(f"{event.timestamp} · {event.module} · ERROR: {event.message}")
+    return "\n".join(line for line in lines if line)
+
+
+def _send_records(records, snapshot, context):
+    return (telegram_send_message_encrypted(_summary(records, context))
+            and telegram_send_document_encrypted(snapshot, log_utils.report_filename() or "service.log", caption=_CAPTION))
+
+
+def _digest(*parts):
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+@dataclass
+class _Ticket:
+    event: log_records.Record
+    group: str
+    key: str
+    expires: float
+    resolved: bool = False
+
+    def state(self):
+        return [self.event.line(), self.group, self.key, self.expires, self.resolved]
+
+    @classmethod
+    def restore(cls, entry, now):
+        line, group, key, expires, resolved = entry
+        event = log_records.parse(line)
+        if (event is None or event.level != "ERROR" or event.module == "TELEGRAM"
+                or not _is_digest(group) or key != _digest(group, event.message)
+                or type(resolved) is not bool):
+            raise ValueError("invalid alert")
+        if now < expires <= now + _PENDING_SECONDS:
+            return cls(event, group, key, expires, resolved)
+        return None
+
+
+def _is_digest(value):
+    return (isinstance(value, str) and len(value) == 64
+            and all(c in "0123456789abcdef" for c in value))
+
+
+@dataclass
+class _Delivery:
+    tickets: list
+    due: float
+    failures: int = 0
+    message_sent: bool = False
+
+
+class ErrorAlerts:
+    """One bounded sender. Only its worker touches the checkpoint or network."""
+
+    def __init__(self, context):
+        self.context = context
+        self._path = os.path.join(log_utils.PROFILE_PATH, "telegram-alerts.json")
+        self._waiting = collections.deque()
+        self._active = None
+        self._confirmed = collections.OrderedDict()
+        self._resolved_during_restore = collections.OrderedDict()
+        self._condition = threading.Condition()
+        self._stop = False
+        self._dirty = False
+        self._group_at = 0
+        self._state_error = False
+        self._thread = threading.Thread(target=self._run, name="cloud-telegram", daemon=True)
+        self.dropped = 0
+
+    def start(self):
+        self._thread.start()
+
+    def close(self):
+        with self._condition:
+            self._stop = True
+            self._condition.notify()
+        if self._thread.ident is not None:
+            self._thread.join(.25)
+
+    def offer(self, event, incident=None):
+        if event.level != "ERROR" or event.module == "TELEGRAM":
+            return
+        group = _digest(event.module, incident)
+        key = _digest(group, event.message)
+        with self._condition:
+            if self._stop:
+                return
+            now = time.time()
+            active = self._active.tickets if self._active else []
+            if 0 < self._confirmed.get(key, ("", 0))[1] - now <= _REPEAT_SECONDS:
+                return
+            if any(ticket.key == key and not ticket.resolved and ticket.expires > now
+                   for tickets in (self._waiting, active) for ticket in tickets):
+                return
+            if len(self._waiting) + len(active) >= _MAX_PENDING:
+                self.dropped += 1
+                return
+            if not self._waiting:
+                self._group_at = time.monotonic() + _GROUP_SECONDS
+            self._waiting.append(_Ticket(event, group, key, now + _PENDING_SECONDS))
+            self._changed()
+
+    def resolve(self, module, incident):
+        group = _digest(module, incident)
+        with self._condition:
+            if self._resolved_during_restore is not None:
+                self._resolved_during_restore[group] = None
+                self._resolved_during_restore.move_to_end(group)
+                if len(self._resolved_during_restore) > _MAX_CAUSES:
+                    self._resolved_during_restore.popitem(last=False)
+            for tickets in (self._waiting, self._active.tickets if self._active else ()):
+                for ticket in tickets:
+                    if ticket.group == group and not ticket.resolved:
+                        ticket.resolved = True
+                        self._changed()
+            for key, (confirmed_group, _) in list(self._confirmed.items()):
+                if confirmed_group == group:
+                    del self._confirmed[key]
+                    self._changed()
+
+    def _changed(self):
+        self._dirty = True
+        self._condition.notify()
+
+    def _restore(self):
+        now = time.time()
+        try:
+            fd = os.open(self._path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as source:
+                data = source.read(_MAX_STATE_BYTES + 1)
+            if len(data) > _MAX_STATE_BYTES:
+                raise ValueError("oversized checkpoint")
+            state = json.loads(data)
+            if state["version"] != 1:
+                raise ValueError("unknown checkpoint")
+            confirmed = collections.OrderedDict(
+                (key, (group, until))
+                for key, group, until in state["confirmed"][:_MAX_CAUSES]
+                if _is_digest(key) and _is_digest(group) and now < until <= now + _REPEAT_SECONDS
+            )
+            waiting = [_Ticket.restore(row, now) for row in state["waiting"][:_MAX_PENDING]]
+            active = None
+            if state["active"] is not None:
+                saved = state["active"]
+                tickets = [_Ticket.restore(row, now) for row in saved["tickets"][:_MAX_BATCH]]
+                tickets = [ticket for ticket in tickets if ticket is not None]
+                failures, sent = saved["failures"], saved["message_sent"]
+                if type(failures) is not int or not 0 <= failures <= len(_RETRY_DELAYS):
+                    raise ValueError("invalid failure count")
+                if type(sent) is not bool:
+                    raise ValueError("invalid delivery stage")
+                if tickets:
+                    wait = max(0, min(_RETRY_DELAYS[-1], saved["due"] - now))
+                    active = _Delivery(tickets, time.monotonic() + wait, failures, sent)
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+            log_utils.write_log("No se pudo recuperar el estado de alertas.", "WARNING", module="TELEGRAM")
+            return
+
+        with self._condition:
+            resolved = self._resolved_during_restore
+            self._confirmed = collections.OrderedDict(
+                (key, (group, until)) for key, (group, until) in confirmed.items() if group not in resolved
+            )
+            self._active = active
+            active_tickets = active.tickets if active else []
+            for ticket in waiting + active_tickets:
+                if ticket is not None and ticket.group in resolved:
+                    ticket.resolved = True
+            pending_keys = {ticket.key for ticket in active_tickets if not ticket.resolved}
+            arrivals = list(self._waiting)
+            self._waiting.clear()
+            for ticket in waiting + arrivals:
+                if ticket is None or ticket.key in pending_keys or ticket.key in self._confirmed:
+                    continue
+                if len(self._waiting) + len(active_tickets) >= _MAX_PENDING:
+                    self.dropped += 1
+                    continue
+                self._waiting.append(ticket)
+                if not ticket.resolved:
+                    pending_keys.add(ticket.key)
+            self._changed()
+
+    def _save(self):
+        with self._condition:
+            if not self._dirty:
+                return
+            self._dirty = False
+            active = self._active
+            state = {
+                "version": 1,
+                "waiting": [ticket.state() for ticket in self._waiting],
+                "confirmed": [[key, group, until] for key, (group, until) in self._confirmed.items()],
+                "active": None if active is None else {
+                    "tickets": [ticket.state() for ticket in active.tickets],
+                    "due": time.time() + max(0, active.due - time.monotonic()),
+                    "message_sent": active.message_sent,
+                    "failures": active.failures,
+                },
+            }
+
+        try:
+            data = json.dumps(state, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            if len(data) > _MAX_STATE_BYTES:
+                raise ValueError("oversized checkpoint")
+            temporary = self._path + ".tmp"
+            fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "wb") as target:
+                target.write(data)
+                target.flush()
+                os.fsync(target.fileno())
+            os.replace(temporary, self._path)
+            self._state_error = False
+        except (OSError, ValueError):
+            if not self._state_error:
+                self._state_error = True
+                log_utils.write_log("No se pudo guardar el estado de alertas.", "WARNING", module="TELEGRAM")
+
+    def _run(self):
+        try:
+            os.makedirs(os.path.dirname(self._path), exist_ok=True)
+            fd = os.open(self._path + ".lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        except OSError:
+            self._without_checkpoint()
+            return
+        # A previous service instance can still be completing a network request.
+        with os.fdopen(fd, "rb"):
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     break
-        picked.reverse()
-        return picked
-    except Exception:
-        return []
+                except BlockingIOError:
+                    with self._condition:
+                        if self._stop:
+                            return
+                        self._condition.wait(.25)
+                except OSError:
+                    self._without_checkpoint()
+                    return
+            self._restore()
+            self._run_sender(persistent=True)
 
+    def _without_checkpoint(self):
+        log_utils.write_log("Estado de alertas no disponible. Envío activo en memoria.",
+                            "WARNING", module="TELEGRAM")
+        self._run_sender(persistent=False)
 
-# ------------------------------
-# Public: igual que ZIP original
-# ------------------------------
-def telegram_send_log_with_summary_if_problem(
-    log_path,
-    filename,
-    network_info_text,
-    max_problem_lines=30,
-):
-    """
-    Si el log contiene WARNING/ERROR, envía:
-      1) Mensaje con resumen (red + métricas + cooldown + líneas problema)
-      2) Log adjunto como documento
-    """
-    try:
-        if not os.path.exists(log_path):
-            return False
+    def _run_sender(self, persistent):
+        with self._condition:
+            self._resolved_during_restore = None
+        while True:
+            if persistent:
+                self._save()
+            with self._condition:
+                if self._dirty and persistent:
+                    continue
+                if self._stop:
+                    return
+                now = time.monotonic()
+                if self._active is None and self._waiting and now >= self._group_at:
+                    tickets = []
+                    while self._waiting and len(tickets) < _MAX_BATCH:
+                        ticket = self._waiting.popleft()
+                        if ticket.expires > time.time():
+                            tickets.append(ticket)
+                    if tickets:
+                        self._active = _Delivery(tickets, now)
+                    self._changed()
+                    continue
+                due = self._active.due if self._active else self._group_at if self._waiting else None
+                if due is None or due > now:
+                    self._condition.wait(None if due is None else due - now)
+                    continue
+                delivery = self._active
+            self._attempt(delivery, persistent)
 
-        problem_lines = _extract_warn_error_lines(log_path, max_lines=max_problem_lines)
-        if not problem_lines:
-            return False
-
-        # ---- resumen de métricas/cooldown desde reliability state ----
-        summary = ""
+    def _attempt(self, delivery, persistent):
+        snapshot = None
+        sent = False
+        records = [ticket.event for ticket in delivery.tickets]
         try:
-            st = reliability_utils.load_state() or {}
-            tasks = st.get("tasks", {}) if isinstance(st.get("tasks"), dict) else {}
-            cb = st.get("cb", {}) if isinstance(st.get("cb"), dict) else {}
-
-            metrics_parts = []
-            cb_parts = []
-
-            # métricas básicas por tarea (si existen en tu state.json)
-            for t, v in sorted(tasks.items()):
-                if not isinstance(v, dict):
-                    continue
-                ok = int(v.get("ok", 0) or 0)
-                fail = int(v.get("fail", 0) or 0)
-                last_ok = int(v.get("last_ok", 0) or 0)
-                if ok or fail or last_ok:
-                    ago = int(time.time() - last_ok) if last_ok else -1
-                    if ago >= 0:
-                        metrics_parts.append("{}: ok={} fail={} last_ok={}s".format(t, ok, fail, ago))
-                    else:
-                        metrics_parts.append("{}: ok={} fail={} last_ok=?".format(t, ok, fail))
-
-            # cooldown (circuit breaker)
-            now = int(time.time())
-            for t, v in sorted(cb.items()):
-                if not isinstance(v, dict):
-                    continue
-                fails = int(v.get("fails", 0) or 0)
-                thr = int(v.get("threshold", 3) or 3)
-                cooldown = int(v.get("cooldown_sec", 3600) or 3600)
-                last_fail = int(v.get("last_fail", 0) or 0)
-                if fails >= thr and last_fail:
-                    next_ts = last_fail + cooldown
-                    if next_ts > now:
-                        mins = int((next_ts - now) / 60)
-                        cb_parts.append("{}:cooldown {}m (fails={})".format(t, mins, fails))
-
-            lines = []
-            if metrics_parts:
-                lines.append("Tareas: " + " | ".join(metrics_parts))
-            if cb_parts:
-                lines.append("Cooldown: " + " | ".join(cb_parts))
-            if lines:
-                summary = "\n".join(lines).strip() + "\n\n"
+            snapshot = log_utils.create_log_snapshot(alert_records=records)
+            if snapshot is not None:
+                if not delivery.message_sent and telegram_send_message_encrypted(
+                        _summary(records, self.context)):
+                    with self._condition:
+                        delivery.message_sent = True
+                        self._changed()
+                    if persistent:
+                        self._save()
+                    with self._condition:
+                        if self._stop:
+                            return
+                if delivery.message_sent:
+                    sent = telegram_send_document_encrypted(snapshot, log_utils.report_filename() or "service.log", caption=_CAPTION)
         except Exception:
-            summary = ""
+            log_utils.exception("No se pudo preparar la alerta.", level="DEBUG", module="TELEGRAM")
+        finally:
+            if snapshot is not None:
+                try:
+                    os.unlink(snapshot)
+                except OSError:
+                    pass
 
-        # ---- construir mensaje (ZIP original style) ----
-        header = "KodiELEC: log con WARNING/ERROR\n\n"
-        net = (network_info_text or "").strip()
-        if net:
-            net = net + "\n\n"
-
-        body = summary + "\n".join(problem_lines).strip()
-        if not body:
-            body = "(sin líneas problema)"
-
-        prefix = header + net
-        msg = prefix + body
-
-        # limitar tamaño (Telegram ~4096)
-        max_len = 3800
-        if len(msg) > max_len:
-            allowed = max_len - len(prefix)
-            if allowed < 200:
-                prefix2 = header + net
-                allowed = max_len - len(prefix2)
-                body2 = body[-max(0, allowed):]
-                msg = prefix2 + body2
+        with self._condition:
+            now = time.time()
+            exhausted = delivery.failures >= len(_RETRY_DELAYS)
+            if sent:
+                for key, (_, until) in list(self._confirmed.items()):
+                    if until <= now:
+                        del self._confirmed[key]
+                for ticket in delivery.tickets:
+                    if not ticket.resolved:
+                        self._confirmed[ticket.key] = (ticket.group, now + _REPEAT_SECONDS)
+                        self._confirmed.move_to_end(ticket.key)
+                while len(self._confirmed) > _MAX_CAUSES:
+                    self._confirmed.popitem(last=False)
+            if sent or exhausted:
+                self._active = None
             else:
-                body2 = body[-max(0, allowed):]
-                msg = prefix + body2
+                delivery.due = time.monotonic() + _RETRY_DELAYS[delivery.failures]
+                delivery.failures += 1
+            dropped, self.dropped = self.dropped, 0
+            self._changed()
+        if sent:
+            log_utils.write_log("Alerta con registro enviado.", module="TELEGRAM")
+        elif exhausted:
+            log_utils.write_log("Envío de alerta agotado tras tres intentos.", "WARNING", module="TELEGRAM")
+        if dropped:
+            log_utils.write_log(f"Cola llena: {dropped} errores conservados solo en el registro.",
+                                "WARNING", module="TELEGRAM")
 
-        ok_msg = telegram_send_message_encrypted(msg)
-        caption = "Log adjunto (WARNING/ERROR)"
-        ok_doc = telegram_send_document_encrypted(log_path, filename, caption=caption)
 
-        return bool(ok_msg and ok_doc)
-
-    except Exception:
-        # IMPORTANTE: esto no debe romper el servicio
-        try:
-            log_utils.write_log("[telegram] upload_log fallido:\n{}".format(traceback.format_exc()), "WARNING")
-        except Exception:
-            pass
+def telegram_send_log_with_summary_if_problem(
+    log_path, filename, network_info_text, max_problem_lines=30,
+):
+    """Compatibility entry point for callers with pre-2.3.28 logs."""
+    if max_problem_lines < 1:
         return False
-
+    snapshot = None
+    try:
+        # Limits and sanitization apply even to input from an older release.
+        lines = log_utils._log_lines(log_path)
+        records = [log_records.parse(line) for line in lines]
+        errors = [event for event in records if event is not None and event.level == "ERROR"]
+        if not errors:
+            return False
+        if os.path.abspath(log_path) == os.path.abspath(log_utils.LOG_FILE):
+            snapshot = log_utils.create_log_snapshot(alert_records=errors[-_MAX_BATCH:])
+        else:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".log", delete=False) as target:
+                snapshot = target.name
+                target.write("\n".join(lines) + "\n")
+        return bool(snapshot) and _send_records(errors[-min(max_problem_lines, _MAX_BATCH):], snapshot, "")
+    except (OSError, ValueError):
+        return False
+    finally:
+        if snapshot is not None:
+            try:
+                os.unlink(snapshot)
+            except OSError:
+                pass

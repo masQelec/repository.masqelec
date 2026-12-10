@@ -3,7 +3,6 @@
 
 import os
 import time
-import traceback
 import json
 
 import xbmcvfs
@@ -83,10 +82,9 @@ def cb_note_failure(name, threshold=3, cooldown_sec=3600, max_fails=None, fail_t
         save_state(st)
 
     except Exception:
-        log_utils.log(
-            "[cb] fallo en cb_note_failure({}):\n{}".format(name, traceback.format_exc()),
-            level="WARNING",
-        )
+        log_utils.exception("No se pudo registrar el fallo en el control de reintentos.",
+                            level="WARNING", module="SYSTEM")
+
 
 def cb_should_log_cooldown(task, every_sec=600):
     """Evita spam: si está en cooldown, loguea como mucho cada X segundos."""

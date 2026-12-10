@@ -70,7 +70,7 @@ def _gh_get_plain_token():
 
         return tok or ""
     except Exception:
-        log_utils.write_log("[catalog] Error descifrando token GH:\n{}".format(traceback.format_exc()), "ERROR")
+        log_utils.exception("No se pudo descifrar la credencial de catálogo.", level="DEBUG", module="CATALOG")
         return ""
 
 # ------------------------------
@@ -142,30 +142,30 @@ def _get_remote_sha(token, path):
 # ------------------------------
 def _upload_file(token, src_path, dst_path):
     if not os.path.exists(src_path):
-        log_utils.write_log("No existe {}".format(src_path), "ERROR")
+        log_utils.write_log("No existe {}".format(src_path), "ERROR", module="CATALOG")
         return False
 
     size = os.path.getsize(src_path)
     if size <= 0:
-        log_utils.write_log("Archivo vacío: {}".format(src_path), "ERROR")
+        log_utils.write_log("Archivo vacío: {}".format(src_path), "ERROR", module="CATALOG")
         return False
 
     if size > 75 * 1024 * 1024:
-        log_utils.write_log("Archivo demasiado grande: {}".format(src_path), "ERROR")
+        log_utils.write_log("Archivo demasiado grande: {}".format(src_path), "ERROR", module="CATALOG")
         return False
 
     raw = open(src_path, "rb").read()
     b64 = base64.b64encode(raw).decode("ascii")
 
     if len(b64) > 100 * 1024 * 1024:
-        log_utils.write_log("Payload base64 excesivo: {}".format(dst_path), "ERROR")
+        log_utils.write_log("Payload base64 excesivo: {}".format(dst_path), "ERROR", module="CATALOG")
         return False
 
     sha_local = hashlib.sha256(raw).hexdigest()[:12]
     msg = "Update {} ({})".format(dst_path, sha_local)
 
     if not API_BASE:
-        log_utils.write_log("API_BASE no configurado; no se puede subir {}".format(dst_path), "ERROR")
+        log_utils.write_log("API_BASE no configurado; no se puede subir {}".format(dst_path), "ERROR", module="CATALOG")
         return False
 
     path_enc = urllib.parse.quote(dst_path, safe="/")
@@ -183,24 +183,21 @@ def _upload_file(token, src_path, dst_path):
 
     status, body = _req("PUT", url, token, payload)
     if status is None:
-        log_utils.write_log("PUT sin respuesta (red) {}".format(dst_path), "ERROR")
+        log_utils.write_log("PUT sin respuesta (red) {}".format(dst_path), "ERROR", module="CATALOG")
         return False
 
     if status in (200, 201):
         return True
 
     if status in (409, 422):
-        log_utils.write_log("Conflicto SHA en {}, reintentando".format(dst_path), "WARNING")
+        log_utils.write_log("Conflicto SHA en {}, reintentando".format(dst_path), "WARNING", module="CATALOG")
         payload["sha"] = _get_remote_sha(token, dst_path)
         status, body = _req("PUT", url, token, payload)
         if status in (200, 201):
             return True
 
     # recortar body para no spamear
-    body_short = (body or "").strip()
-    if len(body_short) > 400:
-        body_short = body_short[:400] + "..."
-    log_utils.write_log("PUT falló {} ({}): {}".format(dst_path, status, body_short), "ERROR")
+    log_utils.write_log(f"El servidor rechazó la subida (HTTP {status}).", "DEBUG", module="CATALOG")
     return False
 
 
@@ -219,12 +216,12 @@ def load_catalog_github():
 
     # Regla: si NO hay ZIP => no hay cambios (generate_catalog lo omitió)
     if not have_zip:
-        log_utils.write_log("[catalog_uploader] Sin cambios: no existe catalog.zip -> NO se sube.", "INFO")
+        log_utils.write_log("[catalog_uploader] Sin cambios: no existe catalog.zip -> NO se sube.", "INFO", module="CATALOG")
         return True
 
     # Si hay ZIP pero no version => eso sí es inconsistente
     if not have_ver:
-        log_utils.write_log("[catalog_uploader] Estado inconsistente: zip=True version=False. Abortando subida.", "ERROR")
+        log_utils.write_log("[catalog_uploader] Estado inconsistente: zip=True version=False. Abortando subida.", "ERROR", module="CATALOG")
         return False
 
     # Nunca publicar ZIP/version incongruentes, ni reintentar archivos
@@ -234,19 +231,21 @@ def load_catalog_github():
             version_text = f.read()
         checked_count = catalog_safety.verify_zip_manifest(zip_path, version_text)
         log_utils.write_log(
-            "[catalog_uploader] ZIP y manifest verificados: {} STRM".format(checked_count), "INFO"
+            "[catalog_uploader] ZIP y manifest verificados: {} STRM".format(checked_count), "INFO",
+                                                                                            module="CATALOG",
         )
     except Exception as exc:
         log_utils.write_log(
             "[catalog_uploader] ZIP/version inválidos; subida bloqueada: {}".format(exc),
             "ERROR",
+            module="CATALOG",
         )
         return False
 
     # Ya sabemos que hay algo real que subir -> ahora sí exigimos token
     token = _gh_get_plain_token()
     if not token:
-        log_utils.write_log("Token GitHub no disponible, abortando subida", "ERROR")
+        log_utils.write_log("Token GitHub no disponible, abortando subida", "ERROR", module="CATALOG")
         return False
 
     # Orden fijo: ZIP primero, VERSION después. En fallo del ZIP,
@@ -256,14 +255,14 @@ def load_catalog_github():
 
         # Aquí debería existir sí o sí; si no, error real
         if not os.path.isfile(src):
-            log_utils.write_log("[catalog_uploader] Falta fichero requerido: {}".format(src), "ERROR")
+            log_utils.write_log("[catalog_uploader] Falta fichero requerido: {}".format(src), "ERROR", module="CATALOG")
             return False
 
-        log_utils.write_log("Subiendo {} -> {}".format(src, dst), "INFO")
+        log_utils.write_log("Subiendo {} -> {}".format(src, dst), "INFO", module="CATALOG")
         if not _upload_file(token, src, dst):
-            log_utils.write_log("Fallo subiendo {}; no se publicarán más archivos".format(dst), "ERROR")
+            log_utils.write_log("Fallo subiendo {}; no se publicarán más archivos".format(dst), "ERROR", module="CATALOG")
             return False
-        log_utils.write_log("{} subido correctamente".format(dst), "INFO")
+        log_utils.write_log("{} subido correctamente".format(dst), "INFO", module="CATALOG")
 
     # La ausencia de ZIP representa 'sin publicación pendiente'.
     # En caso de error en GitHub, el ZIP se conserva para reintentar.
@@ -273,6 +272,7 @@ def load_catalog_github():
         log_utils.write_log(
             "[catalog_uploader] Publicado, pero no se pudo retirar ZIP local: {}".format(exc),
             "WARNING",
+            module="CATALOG",
         )
     return True
 

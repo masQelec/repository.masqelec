@@ -5,6 +5,7 @@ Un unico trabajador por instancia del servicio.
 Sin dependencia del ajuste historico auto_update.
 """
 
+from lib import status_messages
 from lib import firmware_coordinator as coordinator
 from lib import firmware_policy as policy
 from lib import firmware_worker as worker
@@ -90,13 +91,11 @@ class FirmwareService:
                 else "INFO"
             )
 
-            message = (
-                "Firmware: " + result.status
-            )
-
-            if result.reason:
-
-                message += " (" + result.reason + ")"
+            if result.status in ("FAILED", "ROLLBACK_FAILED", "RECOVERY_FAILED", "MANUAL_RECOVERY_REQUIRED"):
+                level = "ERROR"
+            message = "Firmware. " + status_messages.describe(result.status)
+            if result.reason in status_messages.GENERAL and result.reason != result.status:
+                message += " " + status_messages.describe(result.reason)
 
             self.logger(message, level)
 

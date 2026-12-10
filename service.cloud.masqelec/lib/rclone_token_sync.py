@@ -417,6 +417,7 @@ def _master_recover(mode, original=None, broken_names=()):
                 "[rclone_sync] MASTER: bibliotecas verificadas; "
                 "Google Drive limitado por cuota, comprobar más tarde",
                 "WARNING",
+                module="RCLONE",
             )
         return "master_recovered_restart_pending"
     finally:
@@ -592,21 +593,6 @@ def _master_cycle(now):
     return status
 
 
-_SAFE_V2_MASTER_RESULTS = {
-    "created_verified", "updated_verified", "unchanged",
-    "blocked_not_authorized", "blocked_master_not_ready",
-    "blocked_missing_credentials", "blocked_missing_dependency",
-    "blocked_repository_unverified", "blocked_remote_unavailable",
-    "blocked_remote_invalid", "blocked_remote_static_change",
-    "blocked_remote_identity", "blocked_local_health",
-    "blocked_local_changed", "blocked_repository_changed",
-    "conflict_no_retry", "put_failed", "put_unconfirmed",
-    "blocked_readback_branch_drift", "blocked_readback_remote_invalid",
-    "blocked_readback_mismatch", "published_local_changed_requires_recheck",
-    "blocked_sync_failure", "blocked_master_runtime",
-}
-
-
 def _v2_master_tick():
     """Ruta MASTER v2, aislada del recuperador legacy y cerrada por flags.
 
@@ -630,17 +616,12 @@ def _v2_master_tick():
         _last_tick = now
         try:
             from lib import rclone_two_mount_master_runtime as v2_runtime
-            status = v2_runtime.run_once(release_authorized=True)
-        except Exception as exc:
-            log_utils.write_log(
-                "[rclone_sync_v2] Excepción (" + type(exc).__name__ + ")",
-                "WARNING")
+            details = []
+            status = v2_runtime.run_once(release_authorized=True, report=details.append)
+        except Exception:
+            log_utils.mount_status("rclone-oauth", "Credenciales de almacenamiento", "BLOCKED_WORKER_ERROR")
             return
-        safe = status if status in _SAFE_V2_MASTER_RESULTS else "blocked_unknown_status"
-        if safe in ("created_verified", "updated_verified"):
-            log_utils.write_log("[rclone_sync_v2] " + safe, "INFO")
-        elif safe != "unchanged":
-            log_utils.write_log("[rclone_sync_v2] " + safe, "WARNING")
+        log_utils.mqc2_status(status, details[0] if details else None)
     finally:
         _lock.release()
 
@@ -669,28 +650,9 @@ def tick():
                 from lib import rclone_two_mount_client_worker as client_v2
                 status = client_v2.tick(xbmc.executeJSONRPC,
                                         authorized=True)
-                allowed = frozenset({
-                    "BLOCKED_NOT_AUTHORIZED", "BLOCKED_RELEASE_GATES",
-                    "BLOCKED_NOT_CLIENT", "BLOCKED_NOT_ACTIVE_OR_RECOVERY",
-                    "DEFERRED_PLAYBACK", "DEFERRED_INTERVAL",
-                    "BLOCKED_SOURCES", "BLOCKED_MEDIA",
-                    "BLOCKED_GITHUB_AUTH", "HEALTHY_OR_UNAVAILABLE",
-                    "BLOCKED_WORKER_ERROR", "BLOCKED_CANDIDATE",
-                    "BLOCKED_PLAYBACK_OR_MEDIA", "BLOCKED_UNFINISHED_RECOVERY",
-                    "BLOCKED_NOT_ROOT", "BLOCKED_OPERATIONS",
-                    "BLOCKED_SNAPSHOT", "MANUAL_RECOVERY_REQUIRED",
-                    "RECOVERED_VERIFIED", "ROLLED_BACK_VERIFIED",
-                })
-                if status not in allowed:
-                    status = "BLOCKED_WORKER_ERROR"
-                if status not in ("HEALTHY_OR_UNAVAILABLE",
-                                  "DEFERRED_INTERVAL"):
-                    log_utils.write_log("[rclone_sync_v2_client] " + status,
-                                        "WARNING")
+                log_utils.mount_status("rclone-oauth-cliente", "Credenciales del cliente", status)
             except Exception:
-                log_utils.write_log(
-                    "[rclone_sync_v2_client] BLOCKED_WORKER_ERROR",
-                    "WARNING")
+                log_utils.mount_status("rclone-oauth-cliente", "Credenciales del cliente", "BLOCKED_WORKER_ERROR")
         return
     if not _legacy_sync_permitted():
         return
@@ -709,8 +671,9 @@ def tick():
             status = _master_cycle(now) if role == "MASTER" else _recover_client()
         except Exception as exc:
             log_utils.write_log(
-                "[rclone_sync] Falló la comprobación ({})".format(type(exc).__name__),
+                "Falló la comprobación de las credenciales de almacenamiento.",
                 "WARNING",
+                module="RCLONE",
             )
             return
         if status == "master_recovered_restart_pending":
@@ -720,19 +683,21 @@ def tick():
             _last_master_onedrive_health_at = None
             _last_master_drive_health_at = None
             log_utils.write_log(
-                "[rclone_sync] MASTER: config recuperada desde reserva MQC2; "
+                "Configuración del servidor recuperada desde la copia de reserva; "
                 "montajes activos pueden requerir reinicio controlado",
                 "WARNING",
+                module="RCLONE",
             )
         elif status == "recovered_restart_pending":
             log_utils.write_log(
-                "[rclone_sync] CLIENTE: token recuperado en disco; montajes "
+                "Credenciales del cliente recuperadas en disco; los montajes "
                 "activos pueden requerir reinicio controlado", "WARNING",
+                                                               module="RCLONE",
             )
         elif status == "published":
-            log_utils.write_log("[rclone_sync] published", "INFO")
+            log_utils.state("rclone-oauth-legacy", "Credenciales remotas publicadas.", module="RCLONE")
         elif status not in ("healthy", "unchanged", "local_settling",
                             "master_corrupt_pending", "master_recovery_cooldown"):
-            log_utils.write_log("[rclone_sync] {}".format(status), "WARNING")
+            log_utils.mount_status("rclone-oauth-legacy", "Credenciales de almacenamiento", status)
     finally:
         _lock.release()

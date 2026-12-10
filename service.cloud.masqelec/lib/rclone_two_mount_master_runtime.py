@@ -95,7 +95,7 @@ def _local_sources():
     return split.full_view(result[0], accounts), accounts
 
 
-def _probe_candidate(candidate, names):
+def _probe_candidate(candidate, names, *, report=None):
     """Sondeo explícito, solo con flag de release y en archivo temporal 0600.
 
     Una copia de rclone.conf puede rotar los tokens dentro del temporal;
@@ -125,10 +125,18 @@ def _probe_candidate(candidate, names):
                 or not conf.same_non_token_settings(candidate, checked)
                 or set(initial) != set(rotated)):
             return {name: "unavailable" for name in names}
-        for name in names:
-            if (initial[name]["refresh_token"] !=
-                    rotated[name]["refresh_token"]):
-                states[name] = "unavailable"
+        rotated_names = [name for name in names if (
+            initial[name]["refresh_token"] != rotated[name]["refresh_token"]
+        )]
+        if report is not None:
+            if "auth" in states.values():
+                report("probe_auth_failed")
+            elif rotated_names and all(state == "ok" for state in states.values()):
+                report("refresh_rotated")
+            elif "unavailable" in states.values():
+                report("probe_unavailable")
+        for name in rotated_names:
+            states[name] = "unavailable"
         return states
 
 
@@ -149,7 +157,7 @@ def _get_gh_token():
 
 
 def run_once(*, release_authorized=False, request=None,
-             sources=None, probe=None, key=None, token=None):
+             sources=None, probe=None, key=None, token=None, report=None):
     """Una iteración MASTER; SIN autorización explícita no lee ni conecta.
 
     No forma parte de la release actual. El montaje v2 debe estar ACTIVO
@@ -173,10 +181,15 @@ def run_once(*, release_authorized=False, request=None,
         if not secret_key or not gh_token:
             return "blocked_missing_credentials"
         gh = GitHubV2Transport(gh_token, request=request)
+        if probe is None:
+            probe = _probe_candidate
+            if report is not None:
+                def probe(candidate, names):
+                    return _probe_candidate(candidate, names, report=report)
         return master.sync_once(
             sources if sources is not None else _local_sources,
             gh.head, gh.get, gh.put,
-            probe if probe is not None else _probe_candidate,
+            probe,
             secret_key, gh_token, release_authorized=True,
             master_attested=True, branch=gh.branch)
     except (OSError, ValueError, KeyError, TypeError, RuntimeError):

@@ -26,5 +26,5 @@ def run_cmd(cmd, timeout=10):
     except subprocess.TimeoutExpired:
         return 124, "", "Timeout expirado ({}s)".format(timeout)
     except OSError as e:
-        log_utils.write_log("[ERROR] run_cmd OSError: {} ({})".format(" ".join(cmd) if isinstance(cmd, (list, tuple)) else str(cmd), e))
+        log_utils.write_log(f"No se pudo ejecutar el comando: {type(e).__name__}.", "DEBUG", module="SYSTEM")
         return 1, "", str(e)

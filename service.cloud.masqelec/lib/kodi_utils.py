@@ -41,7 +41,7 @@ def kodi_is_idle(min_idle_secs=0):
 
     except Exception as e:
         try:
-            log_utils.write_log("[idle] Error comprobando estado: {}".format(e), level="WARNING")
+            log_utils.write_log("[idle] Error comprobando estado: {}".format(e), level="WARNING", module="SYSTEM")
         except Exception:
             pass
         return True
@@ -69,7 +69,7 @@ def restart_kodi_with_popup(delay_ms=5000):
         )
     except Exception:
         try:
-            log_utils.notify(message, xbmcgui.NOTIFICATION_INFO)
+            log_utils.notify(message, xbmcgui.NOTIFICATION_INFO, module="SYSTEM")
         except Exception:
             pass
 
@@ -79,7 +79,7 @@ def restart_kodi_with_popup(delay_ms=5000):
         xbmc.sleep(5000)
 
     try:
-        log_utils.write_log("[kodi] Reiniciando Kodi: systemctl restart kodi", "INFO")
+        log_utils.write_log("[kodi] Reiniciando Kodi: systemctl restart kodi", "INFO", module="SYSTEM")
         subprocess.run(["systemctl", "restart", "kodi"], check=False)
     except Exception as e:
-        log_utils.write_log("[kodi] No se pudo reiniciar Kodi: {}".format(e), "ERROR")
+        log_utils.write_log("[kodi] No se pudo reiniciar Kodi: {}".format(e), "ERROR", module="SYSTEM")

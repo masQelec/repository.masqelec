@@ -487,6 +487,10 @@ class DirectoryTransaction:
 
             return record
 
+    def journal_state(self):
+        with self._locked():
+            return self._read()["state"]
+
     def inspect(self):
 
         with self._locked():

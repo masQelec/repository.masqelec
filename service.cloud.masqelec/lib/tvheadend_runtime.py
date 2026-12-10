@@ -17,6 +17,7 @@ from lib import tvheadend_health as health
 from lib import tvheadend_kodi as kodi
 from lib import tvheadend_lifecycle as lifecycle
 from lib import tvheadend_package as package
+from lib import tvheadend_selection as selection
 from lib import tvheadend_release_control as releases
 from lib import tvheadend_updater as updater
 from lib import tvheadend_update_service as service
@@ -188,10 +189,8 @@ def make_notifier(xbmc, xbmcgui):
 
         except Exception:
 
-            xbmc.log(
-                "[masQelec] TVH notification failed",
-                xbmc.LOGWARNING,
-            )
+            from lib import log_utils
+            log_utils.write_log("Notificación de Tvheadend no disponible.", "WARNING", module="PVR")
 
     return notify
 
@@ -256,10 +255,10 @@ def run(
 
     def verify_health(digest):
 
-        return health.verify_running(
-            digest,
-            _tvh_api_get_json,
-        )
+        active = selection.selected(boot.ACTIVE_ADDON)
+        if active == boot.ACTIVE_ADDON:
+            return health.verify_running(digest, _tvh_api_get_json)
+        return health.verify_running(digest, _tvh_api_get_json, binary=active / "bin/tvheadend")
 
     def repair(identity):
 
@@ -317,6 +316,9 @@ def run(
         stop_native=lifecycle.stop_for_update,
     )
 
+    def verify_installed(digest):
+        require(verify_health(digest).get("health") == "PASS", "INSTALLED_TVH_NOT_RUNNING")
+
     return service.run_cycle(
         worker,
         branch=branch,
@@ -325,6 +327,9 @@ def run(
         recover_only=recover_only,
         stage_package=stage,
         verify_protection=protection_ready,
+        select_installation=lambda: selection.selected(boot.ACTIVE_ADDON),
+        seed_factory=selection.seed_factory,
+        verify_installed=verify_installed if selection.SELECTOR.is_file() else None,
         verify_playlist=lambda: playlist_convergence.check(
             _tvh_api_get_json
         ),

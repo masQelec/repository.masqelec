@@ -66,7 +66,7 @@ def _exec(payload, retries=2, sleep_s=0.3):
                 time.sleep(sleep_s * (attempt + 1))
 
     msg = "Fallo JSON-RPC tras reintentos: {}\n{}".format(last_err, traceback.format_exc())
-    log_utils.write_log(msg, level="ERROR")
+    log_utils.write_log("JSON-RPC agotó sus reintentos.", level="DEBUG", module="SYSTEM")
     raise RuntimeError(msg)
 
 
@@ -189,7 +189,7 @@ def jsonrpc_try(
                     msg = "[JSON-RPC] {} devolvió JSON inválido: {}".format(method, e)
                     if include_raw_in_log:
                         msg += " RAW={!r}".format(raw)
-                    log_utils.write_log(msg, level=log_level)
+                    log_utils.write_log(msg, level=log_level, module="SYSTEM")
                 return False, None, err
 
             # error JSON-RPC
@@ -204,7 +204,7 @@ def jsonrpc_try(
                     msg = "[JSON-RPC] {} error: {}".format(method, err)
                     if include_raw_in_log:
                         msg += " RAW={!r}".format(raw)
-                    log_utils.write_log(msg, level=log_level)
+                    log_utils.write_log(msg, level=log_level, module="SYSTEM")
                 return False, None, err
 
             if not isinstance(data, dict):
@@ -213,6 +213,7 @@ def jsonrpc_try(
                     log_utils.write_log(
                         "[JSON-RPC] {} respuesta inesperada (no dict): {!r}".format(method, data),
                         level=log_level,
+                        module="SYSTEM",
                     )
                 return False, None, err
 
@@ -237,7 +238,7 @@ def jsonrpc_try(
                 # evita traceback salvo que quieras; si lo quieres, cámbialo a DEBUG con traceback.format_exc()
                 if include_raw_in_log and last_raw is not None:
                     msg += " RAW={!r}".format(last_raw)
-                log_utils.write_log(msg, level=log_level)
+                log_utils.write_log(msg, level=log_level, module="SYSTEM")
 
             return False, None, {"code": code, "message": str(e), "data": None}
 
@@ -279,7 +280,7 @@ def get_setting(setting_id):
         res = jsonrpc_call("Settings.GetSettingValue", {"setting": setting_id})
         return res.get("value") if isinstance(res, dict) else None
     except Exception as e:
-        log_utils.write_log("[JSON-RPC] GetSettingValue({}) falló: {}".format(setting_id, e), level="ERROR")
+        log_utils.write_log("[JSON-RPC] GetSettingValue({}) falló: {}".format(setting_id, e), level="ERROR", module="SYSTEM")
         return None
 
 
@@ -291,7 +292,7 @@ def set_setting(setting_id, value):
         _ = jsonrpc_call("Settings.SetSettingValue", {"setting": setting_id, "value": value})
         return True
     except Exception as e:
-        log_utils.write_log("[JSON-RPC] SetSettingValue({}) falló: {}".format(setting_id, e), level="ERROR")
+        log_utils.write_log("[JSON-RPC] SetSettingValue({}) falló: {}".format(setting_id, e), level="ERROR", module="SYSTEM")
         return False
 
 
@@ -303,7 +304,7 @@ def set_addon_enabled(addon_id, enabled):
         _ = jsonrpc_call("Addons.SetAddonEnabled", {"addonid": addon_id, "enabled": enabled})
         return True
     except Exception as e:
-        log_utils.write_log("[JSON-RPC] SetAddonEnabled({}, {}) falló: {}".format(addon_id, enabled, e), level="ERROR")
+        log_utils.write_log("[JSON-RPC] SetAddonEnabled({}, {}) falló: {}".format(addon_id, enabled, e), level="ERROR", module="SYSTEM")
         return False
 
 
@@ -326,7 +327,7 @@ def get_kodi_version():
     try:
         res = jsonrpc_call("Application.GetProperties", {"properties": ["version", "name"]})
         if not res or "version" not in res:
-            log_utils.write_log("[JSON-RPC] No se pudo obtener la versión de Kodi", level="ERROR")
+            log_utils.write_log("[JSON-RPC] No se pudo obtener la versión de Kodi", level="ERROR", module="SYSTEM")
             return None
 
         version_info = res["version"]
@@ -344,7 +345,7 @@ def get_kodi_version():
             "tag": tag,
         }
     except Exception as e:
-        log_utils.write_log("[JSON-RPC] get_kodi_version falló: {}".format(e), level="ERROR")
+        log_utils.write_log("[JSON-RPC] get_kodi_version falló: {}".format(e), level="ERROR", module="SYSTEM")
         return None
 
 
@@ -386,7 +387,7 @@ def get_library_stats():
         stats["total_episodes"] = len(episodes or [])
 
     except Exception as e:
-        log_utils.write_log("get_library_stats error: {}".format(e), level="ERROR")
+        log_utils.write_log("Estadísticas de biblioteca no disponibles.", level="WARNING", module="LIBRARY")
 
     return stats
 
@@ -408,11 +409,11 @@ def get_installed_addons():
             },
         )
     except Exception as e:
-        log_utils.write_log("get_installed_addons: JSON-RPC falló: {}".format(e), level="ERROR")
+        log_utils.write_log("Inventario de addons no disponible.", level="WARNING", module="ADDONS")
         return []
 
     if not isinstance(res, dict):
-        log_utils.write_log("get_installed_addons: respuesta inesperada: {}".format(res), level="ERROR")
+        log_utils.write_log("Inventario de addons con formato inesperado.", level="WARNING", module="ADDONS")
         return []
 
     addons_raw = res.get("addons", []) or []
@@ -425,7 +426,7 @@ def get_installed_addons():
             "enabled": item.get("enabled"),
         })
 
-    log_utils.write_log("get_installed_addons: encontrados {} addons".format(len(addons)), level="INFO")
+    log_utils.write_log("get_installed_addons: encontrados {} addons".format(len(addons)), level="DEBUG", module="ADDONS")
     return addons
 
 
@@ -480,7 +481,7 @@ def log_selected_addons(allow_ids, include_missing=False, level="INFO", prefix="
         addons = get_installed_addons_filtered(allow_ids, include_missing=include_missing)
         for line in format_addons_for_log(addons):
             msg = "{}{}".format(prefix, line) if prefix else line
-            log_utils.write_log(msg, level=level)
+            log_utils.write_log(msg, level=level, module="SYSTEM")
     except Exception as e:
-        log_utils.write_log("log_selected_addons error: {}".format(e), level="ERROR")
+        log_utils.write_log("log_selected_addons error: {}".format(e), level="ERROR", module="SYSTEM")
 

@@ -14,5 +14,6 @@ def decrypt(encrypted_text, key):
         log_utils.write_log(
             "MQC2: descifrado/autenticación fallida ({})".format(type(exc).__name__),
             "ERROR",
+            module="RECOVERY",
         )
         return None

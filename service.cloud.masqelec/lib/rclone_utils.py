@@ -8,7 +8,7 @@ Optimizado para Google Drive:
 - Cancelación fiable (SIGTERM → SIGKILL, kill a grupo).
 - Progreso estable por “pesos” de ficheros (delegado al caller) + avance por bytes local.
 - Evita depender de --stats; usa lsjson opcionalmente y sondea tamaño local del archivo.
-- Logs: por defecto SOLO rutas (src -> dst). Comando completo solo si DEBUG_RCLONE_CMD=True.
+- Los comandos se registran en DEBUG sin argumentos ni destinos.
 
 Notas:
 - Si `lsjson` falla (cuotas/ratelimit), intentamos igualmente la descarga.
@@ -51,62 +51,15 @@ RCLONE_ARGS_COPY_EXTRA: List[str] = [
 ]
 
 # ---------- Logging helpers ----------
-DEBUG_RCLONE_CMD = False  # True = comando completo (debug)
+def _upload_reason(error):
+    if error in ("quota exceeded", "daily limit exceeded"):
+        return "cuota del proveedor agotada"
+    if error.startswith("timeout"):
+        return "tiempo de espera agotado"
+    if error.startswith("verificación remota"):
+        return "verificación remota fallida"
+    return "transferencia rechazada"
 
-def _shorten(s: str, maxlen: int = 220) -> str:
-    s = (s or "").replace("\n", " ").strip()
-    if len(s) <= maxlen:
-        return s
-    return s[: maxlen - 3] + "..."
-
-def _extract_rclone_op_and_paths(cmd: List[str]) -> Tuple[str, str, str]:
-    """
-    Devuelve (op, src, dst) en formato mínimo.
-    Soporta wrappers tipo ionice/nice.
-    """
-    if not cmd:
-        return ("", "", "")
-
-    rclone_i = None
-    for idx, tok in enumerate(cmd):
-        if tok == "rclone" or tok.endswith("/rclone"):
-            rclone_i = idx
-            break
-    if rclone_i is None:
-        rclone_i = 0
-
-    rest = cmd[rclone_i:]  # rclone <op> ...
-    if len(rest) < 2:
-        return ("", "", "")
-
-    op = rest[1]
-    src = rest[2] if len(rest) > 2 else ""
-    dst = rest[3] if len(rest) > 3 else ""
-    return (op, src, dst)
-
-def _fmt_cmd_paths_only(cmd: List[str]) -> str:
-    op, src, dst = _extract_rclone_op_and_paths(cmd)
-    if not op:
-        return _shorten(" ".join(cmd), 160)
-
-    if op in ("copy", "sync", "copyto"):
-        if src and dst:
-            return _shorten(f"{src} -> {dst}", 220)
-        return _shorten(src or dst or "", 220)
-
-    # otros ops (lsjson, etc.)
-    if src and dst:
-        return _shorten(f"{src} {dst}", 220)
-    return _shorten(src or dst or "", 220)
-
-def _log_rclone_cmd(prefix: str, cmd: List[str], level: str = "INFO"):
-    if DEBUG_RCLONE_CMD:
-        log_utils.write_log(f"{prefix} {' '.join(cmd)}", level)
-    else:
-        log_utils.write_log(f"{prefix} {_fmt_cmd_paths_only(cmd)}", level)
-
-def _log_paths(prefix: str, src: str, dst: str, level: str = "INFO"):
-    log_utils.write_log(f"{prefix} {_shorten(src, 220)} -> {_shorten(dst, 220)}", level)
 
 # ---------- Helpers ----------
 def _which(cmd: str) -> str:
@@ -157,7 +110,7 @@ def _copy_atomic(src: str, dst_dir: str) -> bool:
         shutil.copy2(src, dst)
         return True
     except Exception as e:
-        log_utils.write_log(f"[rclone_utils] error copiando {src} -> {dst_dir}: {e}", "ERROR")
+        log_utils.write_log(f"Preparación de copia: {type(e).__name__}.", "DEBUG", module="RCLONE")
         return False
 
 def safe_rmtree(path: str):
@@ -165,7 +118,7 @@ def safe_rmtree(path: str):
         if path and os.path.exists(path):
             shutil.rmtree(path, ignore_errors=True)
     except Exception as e:
-        log_utils.write_log(f"[rmtree] {path}: {e}", "ERROR")
+        log_utils.write_log(f"[rmtree] {path}: {e}", "ERROR", module="RCLONE")
 
 def _terminate_proc_tree(proc: subprocess.Popen, name: str = "rclone"):
     """Termina el proceso con SIGTERM y, si no sale, SIGKILL (grupo si existe)."""
@@ -193,7 +146,7 @@ def _terminate_proc_tree(proc: subprocess.Popen, name: str = "rclone"):
             except Exception:
                 pass
     except Exception as e:
-        log_utils.write_log(f"[terminate] error terminando {name}: {e}", "WARNING")
+        log_utils.write_log(f"[terminate] error terminando {name}: {e}", "WARNING", module="RCLONE")
 
 
 # ---------- API: inspección remota ----------
@@ -229,7 +182,7 @@ def stat_remote(remote: str, remote_path: str) -> dict:
                 return {"exists": None, "size": 0, "error": "daily"}
             return {"exists": None, "size": 0, "error": stderr.strip()}
     except Exception as e:
-        log_utils.write_log(f"[rclone stat] fallo: {e}", "ERROR")
+        log_utils.write_log(f"Consulta remota fallida: {type(e).__name__}.", "DEBUG", module="RCLONE")
         return {"exists": None, "size": 0, "error": "err"}
 
 
@@ -258,7 +211,7 @@ def copy_selected_remote_files_with_progress(
     try:
         rclone = which_rclone()
     except FileNotFoundError as e:
-        log_utils.write_log(str(e), "ERROR")
+        log_utils.write_log(str(e), "ERROR", module="RCLONE")
         return False
 
     os.makedirs(staging_dir, exist_ok=True)
@@ -294,7 +247,7 @@ def copy_selected_remote_files_with_progress(
 
         # Si pre-stat dice ausente y es opcional → omitir
         if target_size == 0 and not required and sizes.get(rp, 0) == 0:
-            log_utils.write_log(f"[rclone copy list] Omitiendo opcional (stat ausente): {rp}")
+            log_utils.write_log(f"[rclone copy list] Omitiendo opcional (stat ausente): {rp}", module="RCLONE")
             continue
 
         backoff = RCLONE_BACKOFF_BASE
@@ -302,7 +255,7 @@ def copy_selected_remote_files_with_progress(
 
         for attempt in range(1, RCLONE_RETRIES + 1):
             if is_canceled():
-                log_utils.write_log("[rclone copy list] cancelado por usuario.", "INFO")
+                log_utils.write_log("[rclone copy list] cancelado por usuario.", "INFO", module="RCLONE")
                 return False
 
             # limpiar parcial anterior
@@ -314,7 +267,7 @@ def copy_selected_remote_files_with_progress(
 
             cmd = [rclone, "copyto", remote_spec, local_path] + RCLONE_ARGS_BASE + ["--no-traverse"]
             cmd = _maybe_wrap_ionice_nice(cmd)
-            _log_rclone_cmd(f"[rclone copy list] intento {attempt}/{RCLONE_RETRIES}:", cmd)
+            log_utils.write_log(f"Descarga por lista: intento {attempt}/{RCLONE_RETRIES}.", "DEBUG", module="RCLONE")
 
             try:
                 proc = subprocess.Popen(
@@ -324,7 +277,7 @@ def copy_selected_remote_files_with_progress(
                     start_new_session=True
                 )
             except Exception as e:
-                log_utils.write_log(f"[rclone copy list] error lanzando rclone: {e}", "ERROR")
+                log_utils.write_log(f"[rclone copy list] error lanzando rclone: {e}", "ERROR", module="RCLONE")
                 break
 
             last_local = 0
@@ -332,7 +285,7 @@ def copy_selected_remote_files_with_progress(
             while True:
                 if is_canceled():
                     _terminate_proc_tree(proc, name="rclone(copyto)")
-                    log_utils.write_log("[rclone copy list] cancelado durante copyto.", "INFO")
+                    log_utils.write_log("[rclone copy list] cancelado durante copyto.", "INFO", module="RCLONE")
                     return False
 
                 rc = proc.poll()
@@ -360,7 +313,7 @@ def copy_selected_remote_files_with_progress(
                         success = True
                     else:
                         level = "WARNING" if not required else "ERROR"
-                        log_utils.write_log(f"[rclone copy list] rc={rc} al copiar {rp}", level)
+                        log_utils.write_log(f"[rclone copy list] rc={rc} al copiar {rp}", level, module="RCLONE")
                     break
 
                 time.sleep(0.35)
@@ -373,7 +326,7 @@ def copy_selected_remote_files_with_progress(
 
         if not success:
             if required:
-                log_utils.write_log(f"[rclone copy list] FALLO definitivo en obligatorio: {rp}", "ERROR")
+                log_utils.write_log(f"[rclone copy list] FALLO definitivo en obligatorio: {rp}", "ERROR", module="RCLONE")
                 return False
             else:
                 try:
@@ -381,7 +334,7 @@ def copy_selected_remote_files_with_progress(
                         os.remove(local_path)
                 except Exception:
                     pass
-                log_utils.write_log(f"[rclone copy list] omitido (opcional, fallo persistente): {rp}", "WARNING")
+                log_utils.write_log(f"[rclone copy list] omitido (opcional, fallo persistente): {rp}", "WARNING", module="RCLONE")
 
     return True
 
@@ -400,13 +353,13 @@ def sync_remote_dir(remote: str,
     try:
         rclone = which_rclone()
     except FileNotFoundError as e:
-        log_utils.write_log(str(e), "ERROR")
+        log_utils.write_log(str(e), "ERROR", module="RCLONE")
         return False
 
     try:
         os.makedirs(local_dir, exist_ok=True)
     except Exception as e:
-        log_utils.write_log(f"[rclone sync] no se pudo crear destino {local_dir}: {e}", "ERROR")
+        log_utils.write_log(f"[rclone sync] no se pudo crear destino {local_dir}: {e}", "ERROR", module="RCLONE")
         return False
 
     src_spec = f"{remote}:{remote_dir.rstrip('/')}"
@@ -440,14 +393,14 @@ def sync_remote_dir(remote: str,
         if attempt > 1:
             time.sleep(RCLONE_BACKOFF_BASE * (2 ** (attempt - 2)))
         try:
-            _log_rclone_cmd(f"[rclone sync] intento {attempt}/{RCLONE_RETRIES}:", cmd)
+            log_utils.write_log(f"Sincronización: intento {attempt}/{RCLONE_RETRIES}.", "DEBUG", module="RCLONE")
             proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RCLONE_TIMEOUT)
             rc = proc.returncode
             out = proc.stdout.decode("utf-8", "ignore")
             err = proc.stderr.decode("utf-8", "ignore")
 
             if rc == 0:
-                log_utils.write_log("[rclone sync] OK")
+                log_utils.write_log("Sincronización completada.", module="RCLONE")
                 return True
 
             if _is_drive_quota_error(err):
@@ -456,16 +409,16 @@ def sync_remote_dir(remote: str,
                 last_err = "daily limit exceeded"
             else:
                 last_err = err.strip() or out.strip()
-            log_utils.write_log(f"[rclone sync] rc={rc} err={last_err}", "ERROR")
+            log_utils.write_log(f"Sincronización: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module="RCLONE")
 
         except subprocess.TimeoutExpired:
             last_err = f"timeout {RCLONE_TIMEOUT}s"
-            log_utils.write_log(f"[rclone sync] timeout en intento {attempt}", "ERROR")
+            log_utils.write_log(f"Sincronización: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module="RCLONE")
         except Exception as e:
             last_err = f"excepción: {e}"
-            log_utils.write_log(f"[rclone sync] excepción: {e}", "ERROR")
+            log_utils.write_log(f"Sincronización: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module="RCLONE")
 
-    log_utils.write_log(f"[rclone sync] falló tras reintentos: {last_err}", "ERROR")
+    log_utils.write_log(f"Sincronización fallida tras {RCLONE_RETRIES} intentos: {_upload_reason(last_err)}.", "ERROR", module="RCLONE")
     return False
 
 
@@ -483,7 +436,7 @@ def copy_remote_to_tmp_then_move(remote: str, remote_path: str, final_dir: str) 
     try:
         rclone = which_rclone()
     except FileNotFoundError as e:
-        log_utils.write_log(str(e), "ERROR")
+        log_utils.write_log(str(e), "ERROR", module="RCLONE")
         return False
 
     tmp_file = os.path.join(tmp_dir, os.path.basename(remote_path))
@@ -501,13 +454,13 @@ def copy_remote_to_tmp_then_move(remote: str, remote_path: str, final_dir: str) 
                 cmd = _maybe_wrap_ionice_nice(base)
 
                 # Paso 1 (remoto -> tmp_dir)
-                _log_rclone_cmd(f"[rclone copy] intento {attempt}/{RCLONE_RETRIES}:", cmd)
+                log_utils.write_log(f"Descarga: intento {attempt}/{RCLONE_RETRIES}.", "DEBUG", module="RCLONE")
 
                 proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RCLONE_TIMEOUT)
                 if proc.returncode == 0:
                     if os.path.exists(tmp_file) and os.path.getsize(tmp_file) > 0:
                         # Paso 2 (tmp_file -> final_dir)
-                        _log_paths("[rclone move]", tmp_file, final_dir)
+                        log_utils.write_log("Preparando copia local.", "DEBUG", module="RCLONE")
 
                         if _copy_atomic(tmp_file, final_dir):
                             if os.path.exists(final_file) and os.path.getsize(final_file) > 0:
@@ -515,7 +468,7 @@ def copy_remote_to_tmp_then_move(remote: str, remote_path: str, final_dir: str) 
                                     os.remove(tmp_file)
                                 except Exception:
                                     pass
-                                log_utils.write_log(f"[rclone move] OK -> {final_file}")
+                                log_utils.write_log("Descarga verificada.", module="RCLONE")
                                 return True
                         last_err = "archivo final inválido"
                     else:
@@ -528,16 +481,16 @@ def copy_remote_to_tmp_then_move(remote: str, remote_path: str, final_dir: str) 
                         last_err = "daily limit exceeded"
                     else:
                         last_err = stderr.strip()
-                    log_utils.write_log(f"[rclone copy] rc={proc.returncode} err={last_err}", "ERROR")
+                    log_utils.write_log(f"Descarga: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module="RCLONE")
 
             except subprocess.TimeoutExpired:
                 last_err = f"timeout {RCLONE_TIMEOUT}s"
-                log_utils.write_log(f"[rclone copy] {last_err}", "ERROR")
+                log_utils.write_log(f"Descarga: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module="RCLONE")
             except Exception as e:
                 last_err = f"excepción: {e}"
-                log_utils.write_log(f"[rclone copy] {last_err}", "ERROR")
+                log_utils.write_log(f"Descarga: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module="RCLONE")
 
-        log_utils.write_log(f"[rclone copy] falló tras reintentos: {last_err}", "ERROR")
+        log_utils.write_log(f"Descarga fallida tras {RCLONE_RETRIES} intentos: {_upload_reason(last_err)}.", "ERROR", module="RCLONE")
         return False
 
     finally:
@@ -554,8 +507,11 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
     Copia src_path → tmp_dir → remote:remote_path (copyto).
     Retorna True si el objeto remoto final existe y tiene tamaño > 0.
     """
+    module = "REPORT" if remote == "log" else "RCLONE"
+    operation = "Subida de informe" if module == "REPORT" else "Subida"
+    incident = "subida" if module == "REPORT" else None
     if not os.path.exists(src_path) or os.path.getsize(src_path) <= 0:
-        log_utils.write_log(f"[rclone up] origen inválido: {src_path}", "ERROR")
+        log_utils.write_log(f"{operation}: archivo de origen inválido.", "ERROR", module=module, incident=incident)
         return False
 
     src_name = os.path.basename(src_path)
@@ -565,14 +521,14 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
     try:
         rclone = which_rclone()
     except FileNotFoundError as e:
-        log_utils.write_log(str(e), "ERROR")
+        log_utils.write_log(f"{operation}: rclone no disponible.", "ERROR", module=module, incident=incident)
         return False
 
     tmp_file = os.path.join(tmp_dir, src_name)
     dest_spec = f"{remote}:{remote_path}"
 
     if not _copy_atomic(src_path, tmp_dir):
-        log_utils.write_log(f"[rclone up] no se pudo copiar a tmp: {src_path}", "ERROR")
+        log_utils.write_log(f"{operation}: no se pudo preparar la copia.", "ERROR", module=module, incident=incident)
         return False
 
     base = [rclone, "copyto", tmp_file, dest_spec,
@@ -586,7 +542,7 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
             time.sleep(RCLONE_BACKOFF_BASE * (2 ** (attempt - 2)))
         try:
             cmd = _maybe_wrap_ionice_nice(base)
-            _log_rclone_cmd(f"[rclone up] intento {attempt}/{RCLONE_RETRIES}:", cmd)
+            log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES}.", "DEBUG", module=module)
 
             proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RCLONE_TIMEOUT)
 
@@ -597,7 +553,7 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
                     break
                 else:
                     last_err = f"verificación remota fallida: {st}"
-                    log_utils.write_log(f"[rclone up] {last_err}", "ERROR")
+                    log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
             else:
                 stderr = proc.stderr.decode("utf-8", "ignore")
                 if _is_drive_quota_error(stderr):
@@ -606,17 +562,18 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
                     last_err = "daily limit exceeded"
                 else:
                     last_err = stderr.strip()
-                log_utils.write_log(f"[rclone up] rc={proc.returncode} err={last_err}", "ERROR")
+                log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
 
         except subprocess.TimeoutExpired:
             last_err = f"timeout {RCLONE_TIMEOUT}s"
-            log_utils.write_log(f"[rclone up] {last_err}", "ERROR")
+            log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
         except Exception as e:
             last_err = f"excepción: {e}"
-            log_utils.write_log(f"[rclone up] {last_err}", "ERROR")
+            log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
 
     if uploaded:
-        log_utils.write_log(f"[rclone up] OK -> {dest_spec}")
+        if module != "REPORT":
+            log_utils.write_log("Subida verificada.", module=module)
         if not keep_tmp and os.path.exists(tmp_file):
             try:
                 os.remove(tmp_file)
@@ -629,7 +586,7 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
             if not os.path.exists(src_path) and os.path.exists(tmp_file):
                 _copy_atomic(tmp_file, os.path.dirname(src_path))
         except Exception as e:
-            log_utils.write_log(f"[rclone up] error restaurando origen: {e}", "ERROR")
+            log_utils.exception(f"{operation}: no se pudo restaurar el origen.", module=module, incident=incident)
 
     try:
         if os.path.exists(tmp_file):
@@ -637,6 +594,7 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
     except Exception:
         pass
 
-    log_utils.write_log(f"[rclone up] falló tras reintentos: {last_err}", "ERROR")
+    log_utils.write_log(f"{operation} fallida tras {RCLONE_RETRIES} intentos: {_upload_reason(last_err)}.",
+                        "ERROR", module=module, incident=incident)
     return False
 

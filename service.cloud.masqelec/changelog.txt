@@ -1,3 +1,20 @@
+2.3.31
+- Conserva la identidad de red y el contenido del registro en los informes privados.
+- Identifica los informes y adjuntos con el nombre de red ZeroTier y la MAC física.
+
+2.3.30
+- Presenta en castellano los resultados del mantenimiento y de la sincronización de credenciales.
+- Acota el informe de arranque a su captura y mantiene la identidad de red en el equipo.
+
+v2.3.29
+- Coordina la limpieza de biblioteca y verifica su resultado.
+
+2.3.28
+- Selecciona el grabber XMLTV nativo del Tvheadend efectivo y conserva los enlaces de guía durante la transición.
+- Verifica la biblioteca pvr.hts cargada y evita alertas PVR duplicadas.
+- Normaliza los registros y confirma ambos envíos de Telegram antes de deduplicar una alerta.
+- Usa la instalación efectiva de Tvheadend y conserva la actualización protegida desde fábrica.
+
 2.3.26
 - Restablece los nombres de la playlist en el bouquet IPTV gestionado al completar la migración HLS.
 - Espera el guardado de Tvheadend y la convergencia Kodi antes de cerrar el recibo de migración.

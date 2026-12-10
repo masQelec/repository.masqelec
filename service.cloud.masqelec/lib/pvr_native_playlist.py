@@ -11,6 +11,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
+from lib import status_messages
 from lib import pvr_channel_metadata, pvr_playlist, pvr_playlist_convergence
 from lib import tvheadend_boot as boot
 from lib import tvheadend_transaction, tvheadend_version
@@ -303,8 +304,8 @@ def coordinate(branch, verified, base, *, api_get, post, idle, restart, rpc, rec
             if status == "CHECK_KODI" and pending and not pvr_channel_metadata.persisted(config, pending):
                 status = "DEFERRED_CHANNEL_METADATA_PERSISTENCE"
             if log is not None and status != "SKIPPED":
-                counters = " ".join(f"{key}={value}" for key, value in counts.items())
-                log(f"[PVR] channel_metadata {status} {counters}")
+                log(f"Datos de canales. {status_messages.describe(status)} "
+                    f"Revisados {counts.get('examined', 0)}, normalizados {counts.get('normalized', 0)}.")
             if status.startswith("DEFERRED_"):
                 return {"status": status}
             if pending and status == "SKIPPED":

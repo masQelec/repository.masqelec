@@ -79,15 +79,17 @@ def _net_open(url, data=None, timeout=NET_TIMEOUT, retries=NET_RETRIES, ua=UA_HT
         except urllib.error.URLError as e:
             last_err = e
             log_utils.write_log(
-                "Intento {}/{} falló para {}: {}".format(attempt + 1, int(retries) + 1, url, getattr(e, "reason", e)),
-                "ERROR"
+                f"Conexión: intento {attempt + 1}/{int(retries) + 1} fallido ({type(e).__name__}).",
+                "WARNING" if attempt < int(retries) else "DEBUG",
+                module="NETWORK",
             )
             time.sleep(backoff)
         except Exception as e:
             last_err = e
             log_utils.write_log(
-                "Intento {}/{} falló para {}: {}".format(attempt + 1, int(retries) + 1, url, e),
-                "ERROR"
+                f"Conexión: intento {attempt + 1}/{int(retries) + 1} fallido ({type(e).__name__}).",
+                "WARNING" if attempt < int(retries) else "DEBUG",
+                module="NETWORK",
             )
             time.sleep(backoff)
     raise last_err
@@ -121,11 +123,8 @@ def download_atomic(dst_path, url, retries=NET_RETRIES, timeout=NET_TIMEOUT, tmp
                     data = gzip.decompress(data)
                 except Exception as e:
                     # Si el servidor dice gzip pero no lo era, no corrompemos: seguimos con data original
-                    log_utils.write_log(
-                        "[WARNING] download_atomic gzip decompress falló: {} -> {} ({})".format(
-                            url, dst_path, type(e).__name__
-                        )
-                    )
+                    log_utils.write_log(f"No se pudo descomprimir la respuesta ({type(e).__name__}).",
+                                        "WARNING", module="NETWORK")
 
             # Validación mínima: evita reemplazar por vacío
             if not data:
@@ -152,16 +151,8 @@ def download_atomic(dst_path, url, retries=NET_RETRIES, timeout=NET_TIMEOUT, tmp
             except Exception:
                 pass
 
-            log_utils.write_log(
-                "[WARNING] download_atomic fallo intento {}/{}: {} -> {} ({}: {})".format(
-                    attempt + 1,
-                    int(retries) + 1,
-                    url,
-                    dst_path,
-                    type(e).__name__,
-                    str(e) or "-",
-                )
-            )
+            log_utils.write_log(f"Descarga: intento {attempt + 1}/{int(retries) + 1} fallido ({type(e).__name__}).",
+                                "WARNING" if attempt < int(retries) else "DEBUG", module="NETWORK")
             if attempt < int(retries):
                 time.sleep(RETRY_BACKOFF)
                 continue
@@ -175,17 +166,10 @@ def download_atomic(dst_path, url, retries=NET_RETRIES, timeout=NET_TIMEOUT, tmp
                     os.remove(tmp_path)
             except Exception:
                 pass
-            log_utils.write_log(
-                "[ERROR] download_atomic error inesperado: {} -> {} ({}: {})\n{}".format(
-                    url,
-                    dst_path,
-                    type(e).__name__,
-                    str(e) or "-",
-                    traceback.format_exc(),
-                )
-            )
+            log_utils.exception(f"No se pudo completar la descarga ({type(e).__name__}).",
+                                level="DEBUG", module="NETWORK")
             return False
 
     if last_err:
-        log_utils.write_log("[ERROR] download_atomic agotados reintentos: {}: {}".format(type(last_err).__name__, str(last_err) or "-"))
+        log_utils.write_log(f"Descarga agotada ({type(last_err).__name__}).", "DEBUG", module="NETWORK")
     return False
