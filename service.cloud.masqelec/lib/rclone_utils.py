@@ -150,7 +150,7 @@ def _terminate_proc_tree(proc: subprocess.Popen, name: str = "rclone"):
 
 
 # ---------- API: inspección remota ----------
-def stat_remote(remote: str, remote_path: str) -> dict:
+def stat_remote(remote: str, remote_path: str, *, timeout=None) -> dict:
     """
     Comprueba si existe remote:remote_path -> {exists: True/False/None, size:int, error?:str}
     exists=None indica estado indeterminado (p.ej. rate limit).
@@ -161,15 +161,20 @@ def stat_remote(remote: str, remote_path: str) -> dict:
         basename = os.path.basename(remote_path)
         target = f"{remote}:{dirname}" if dirname else f"{remote}:"
 
-        base = [rclone, "lsjson", target, "--files-only", "--fast-list"] + RCLONE_ARGS_BASE
+        if timeout is not None:
+            base = [rclone, "lsjson", f"{remote}:{remote_path}", "--stat"] + RCLONE_ARGS_BASE
+        else:
+            base = [rclone, "lsjson", target, "--files-only", "--fast-list"] + RCLONE_ARGS_BASE
         cmd = _maybe_wrap_ionice_nice(base)
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RCLONE_TIMEOUT)
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RCLONE_TIMEOUT if timeout is None else timeout)
 
         if proc.returncode == 0 and proc.stdout:
             try:
                 items = json.loads(proc.stdout.decode("utf-8", "ignore"))
             except Exception:
                 items = []
+            if timeout is not None:
+                items = [items] if isinstance(items, dict) else []
             for it in items:
                 if it.get("Name") == basename and not it.get("IsDir", False):
                     return {"exists": True, "size": int(it.get("Size", 0))}
@@ -502,16 +507,20 @@ def copy_remote_to_tmp_then_move(remote: str, remote_path: str, final_dir: str) 
 
 
 def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
-                                 keep_tmp: bool = False, restore_on_fail: bool = True) -> bool:
+                                 keep_tmp: bool = False, restore_on_fail: bool = True, *,
+                                 timeout=None, attempts=None, quiet_failure=False) -> bool:
     """
     Copia src_path → tmp_dir → remote:remote_path (copyto).
     Retorna True si el objeto remoto final existe y tiene tamaño > 0.
     """
+    failure_level = "WARNING" if quiet_failure else "ERROR"
+    deadline = timeout if timeout is not None else RCLONE_TIMEOUT
+    attempts = RCLONE_RETRIES if attempts is None else attempts
     module = "REPORT" if remote == "log" else "RCLONE"
     operation = "Subida de informe" if module == "REPORT" else "Subida"
     incident = "subida" if module == "REPORT" else None
     if not os.path.exists(src_path) or os.path.getsize(src_path) <= 0:
-        log_utils.write_log(f"{operation}: archivo de origen inválido.", "ERROR", module=module, incident=incident)
+        log_utils.write_log(f"{operation}: archivo de origen inválido.", failure_level, module=module, incident=incident)
         return False
 
     src_name = os.path.basename(src_path)
@@ -521,14 +530,14 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
     try:
         rclone = which_rclone()
     except FileNotFoundError as e:
-        log_utils.write_log(f"{operation}: rclone no disponible.", "ERROR", module=module, incident=incident)
+        log_utils.write_log(f"{operation}: rclone no disponible.", failure_level, module=module, incident=incident)
         return False
 
     tmp_file = os.path.join(tmp_dir, src_name)
     dest_spec = f"{remote}:{remote_path}"
 
     if not _copy_atomic(src_path, tmp_dir):
-        log_utils.write_log(f"{operation}: no se pudo preparar la copia.", "ERROR", module=module, incident=incident)
+        log_utils.write_log(f"{operation}: no se pudo preparar la copia.", failure_level, module=module, incident=incident)
         return False
 
     base = [rclone, "copyto", tmp_file, dest_spec,
@@ -537,23 +546,25 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
     uploaded = False
     last_err = ""
 
-    for attempt in range(1, RCLONE_RETRIES + 1):
+    for attempt in range(1, attempts + 1):
         if attempt > 1:
             time.sleep(RCLONE_BACKOFF_BASE * (2 ** (attempt - 2)))
         try:
             cmd = _maybe_wrap_ionice_nice(base)
-            log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES}.", "DEBUG", module=module)
+            log_utils.write_log(f"{operation}: intento {attempt}/{attempts}.", "DEBUG", module=module)
 
-            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=RCLONE_TIMEOUT)
+            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=deadline)
 
             if proc.returncode == 0:
-                st = stat_remote(remote, remote_path)
-                if st.get("exists") and st.get("size", 0) > 0:
+                st = (stat_remote(remote, remote_path) if timeout is None
+                      else stat_remote(remote, remote_path, timeout=timeout))
+                if st.get("exists") and st.get("size", 0) > 0 and (
+                        timeout is None or st["size"] == os.path.getsize(tmp_file)):
                     uploaded = True
                     break
                 else:
                     last_err = f"verificación remota fallida: {st}"
-                    log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
+                    log_utils.write_log(f"{operation}: intento {attempt}/{attempts} fallido.", "WARNING", module=module)
             else:
                 stderr = proc.stderr.decode("utf-8", "ignore")
                 if _is_drive_quota_error(stderr):
@@ -562,14 +573,14 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
                     last_err = "daily limit exceeded"
                 else:
                     last_err = stderr.strip()
-                log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
+                log_utils.write_log(f"{operation}: intento {attempt}/{attempts} fallido.", "WARNING", module=module)
 
         except subprocess.TimeoutExpired:
-            last_err = f"timeout {RCLONE_TIMEOUT}s"
-            log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
+            last_err = f"timeout {deadline}s"
+            log_utils.write_log(f"{operation}: intento {attempt}/{attempts} fallido.", "WARNING", module=module)
         except Exception as e:
             last_err = f"excepción: {e}"
-            log_utils.write_log(f"{operation}: intento {attempt}/{RCLONE_RETRIES} fallido.", "WARNING", module=module)
+            log_utils.write_log(f"{operation}: intento {attempt}/{attempts} fallido.", "WARNING", module=module)
 
     if uploaded:
         if module != "REPORT":
@@ -594,7 +605,10 @@ def copy_to_tmp_then_move_remote(src_path: str, remote: str, remote_path: str,
     except Exception:
         pass
 
-    log_utils.write_log(f"{operation} fallida tras {RCLONE_RETRIES} intentos: {_upload_reason(last_err)}.",
-                        "ERROR", module=module, incident=incident)
+    log_utils.write_log(f"{operation} fallida tras {attempts} intentos: {_upload_reason(last_err)}.",
+                        failure_level, module=module, incident=incident)
     return False
 
+def upload_pvr_incident(src_path, remote, remote_path):
+    return copy_to_tmp_then_move_remote(src_path, remote, remote_path, restore_on_fail=False,
+                                        timeout=8, attempts=1, quiet_failure=True)

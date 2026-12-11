@@ -2,6 +2,7 @@
 import collections
 import functools
 import os
+from pathlib import Path
 import tempfile
 import sys
 import threading
@@ -256,6 +257,40 @@ def create_log_snapshot(*, alert_records=(), startup_summary=False):
         except OSError:
             pass
         raise
+
+
+def archive_report(snapshot, identity, *, incident=False):
+    """Keep the latest local copy under the same name used by both transports."""
+    filename = identity.filename()
+    if not filename:
+        return
+    from lib import firmware_storage
+
+    folder = Path(PROFILE_PATH) / "informes"
+    try:
+        firmware_storage.create_private_directory(folder)
+        if incident:
+            folder /= "incidencias"
+            firmware_storage.create_private_directory(folder)
+        with open(snapshot, "rb") as source:
+            payload = source.read(MAX_LOG_BYTES + 32768)
+        path = folder / filename
+        with tempfile.NamedTemporaryFile(dir=folder, prefix=".informe-", delete=False) as target:
+            temporary = target.name
+            try:
+                target.write(payload)
+                target.flush()
+                os.fsync(target.fileno())
+                target.close()
+                with _LOG_LOCK:
+                    if identity == _report_identity:
+                        os.replace(temporary, path)
+            finally:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+    except (OSError, ValueError, RuntimeError):
+        state("informe-local", "No se pudo guardar la copia local del informe.", "WARNING", module="REPORT")
+
 
 
 def read_log_preview():

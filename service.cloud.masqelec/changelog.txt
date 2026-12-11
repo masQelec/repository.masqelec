@@ -1,3 +1,8 @@
+2.3.35
+- Corrige el destino del perfil DVR predeterminado cuando está vacío o usa la raíz.
+- Supervisa Tvheadend y los volúmenes de almacenamiento, con informes de incidencias y recuperación.
+- Amplía el diagnóstico PVR y mantiene cinco flujos por red IPTV administrada.
+
 2.3.34
 - Fija en cinco los flujos por red IPTV administrada, corrigiendo también los valores inferiores.
 - Comprueba el valor efectivo y persistente antes de sincronizar la playlist.

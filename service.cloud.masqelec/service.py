@@ -45,7 +45,7 @@ from lib import log_utils
 from lib import jsonrpc_utils
 from lib import rclone_utils
 from lib.cloud_storage import start_cloud_storage
-from lib import firmware_service
+from lib import firmware_service, pvr_monitor
 from lib.update_library import update_library
 from lib.update_pvr import update_pvr
 from lib.jsonrpc_utils import get_library_stats, get_installed_addons_filtered, format_addons_for_log
@@ -90,6 +90,7 @@ _clean_probe_context = None
 _clean_storage_failures = 0
 _clean_sample_start = {"movies": 0, "episodes": 0}
 _last_pvrcheck_ts = None
+_last_pvr_convergence = None
 _last_pvr_attempt_ts = None
 _PVR_RETRY_SECS = 300
 _last_iptv_limit_attempt_ts = None
@@ -156,9 +157,11 @@ def _log_metrics_snapshot() -> None:
 
 class StoppableWorker(threading.Thread):
     """Hilo que ejecuta una función y respeta abortRequested()."""
-    def __init__(self, name, target, monitor, interval=0, run_once=False):
+    def __init__(self, name, target, monitor, interval=0, run_once=False, on_close=None, on_stop=None):
         super().__init__(name=name, daemon=True)
         self._target_fn = target
+        self._on_close = on_close
+        self._on_stop = on_stop
         self._monitor   = monitor
         self._interval  = max(0, int(interval))
         self._run_once  = bool(run_once)
@@ -167,6 +170,8 @@ class StoppableWorker(threading.Thread):
 
     def stop(self):
         self._stop_requested.set()
+        if self._on_stop is not None:
+            self._on_stop()
 
     def _wait(self, seconds):
         deadline = time.monotonic() + seconds
@@ -203,6 +208,8 @@ class StoppableWorker(threading.Thread):
                 if self._interval > 0 and self._wait(self._interval):
                     break
         finally:
+            if self._on_close is not None:
+                self._on_close()
             log(f"Hilo '{self.name}' finalizado", "DEBUG", module="CLOUD")
 
 def log(msg, level="INFO", *, module="CLOUD"):
@@ -672,10 +679,12 @@ def _upload_log():
             log("Informe no disponible.", module="REPORT")
             return
 
-        destination_filename = log_utils.report_filename()
+        report_identity = log_utils.report_identity()
+        destination_filename = report_identity.filename()
         if destination_filename is None:
             log("No se pudo identificar una interfaz física para enviar el informe.", "WARNING", module="REPORT")
             return
+        log_utils.archive_report(snapshot, report_identity)
         ok = rclone_utils.copy_to_tmp_then_move_remote(
             snapshot,
             "log",
@@ -808,7 +817,7 @@ def _update_library_wrapper():
 
 def _run_pvr_cycle(*, limit_only=False):
 
-    global _last_pvrcheck_ts
+    global _last_pvrcheck_ts, _last_pvr_convergence
     global _last_pvr_attempt_ts, _last_iptv_limit_attempt_ts
 
     if not _PVR_LOCK.acquire(blocking=False):
@@ -830,6 +839,9 @@ def _run_pvr_cycle(*, limit_only=False):
         attempted = True
         _last_pvr_attempt_ts = time.monotonic()
         result = update_pvr()
+        steps = result.get("steps", {})
+        if "convergence" in steps or "playlist" in steps:
+            _last_pvr_convergence = steps.get("convergence")
 
         status = result.get("status")
 
@@ -1130,6 +1142,26 @@ def _run_service(monitor, role, alerts, workers):
 
     workers.append(pvr_startup)
     pvr_startup.start()
+
+    try:
+        try:
+            platform = tvheadend_platform.detect()
+        except (OSError, ValueError):
+            platform = None
+        health = pvr_monitor.PvrMonitor(
+            profile=log_utils.PROFILE_PATH, rpc=xbmc.executeJSONRPC, abort=monitor.abortRequested,
+            logger=log_utils, alerts=alerts, platform=platform, cloud_version=utils.addon.getAddonInfo("version"),
+            convergence=lambda: _last_pvr_convergence, upload=rclone_utils.upload_pvr_incident,
+        )
+        for worker in (
+            StoppableWorker("pvr_preventivo", health.tick, monitor, interval=60,
+                            on_close=health.journal.close, on_stop=health.stop),
+            StoppableWorker("pvr_informe_extraordinario", health.deliver, monitor, interval=60),
+        ):
+            workers.append(worker)
+            worker.start()
+    except Exception:
+        log_utils.exception("No se pudo iniciar el mantenimiento preventivo PVR.", module="PVR")
 
     pvr_periodic = StoppableWorker(
         "periodic_pvr_tick",

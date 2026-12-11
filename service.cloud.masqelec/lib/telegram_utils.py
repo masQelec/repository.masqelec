@@ -192,17 +192,26 @@ _MAX_STATE_BYTES = 96 * 1024
 _CAPTION = "Registro de Cloud adjunto"
 
 
-def _summary(records, context):
-    lines = ["Cloud masQelec · ERROR", *log_utils.report_identity().header(),
+def _summary(records, context, identity):
+    title = ("ERROR" if any(event.level == "ERROR" for event in records) else "RECUPERACIÓN")
+    lines = [f"Cloud masQelec · {title}", *identity.header(),
              log_records.sanitize(context, 180)]
     for event in records:
-        lines.append(f"{event.timestamp} · {event.module} · ERROR: {event.message}")
+        lines.append(f"{event.timestamp} · {event.module} · {event.level}: {event.message}")
     return "\n".join(line for line in lines if line)
 
 
 def _send_records(records, snapshot, context):
-    return (telegram_send_message_encrypted(_summary(records, context))
-            and telegram_send_document_encrypted(snapshot, log_utils.report_filename() or "service.log", caption=_CAPTION))
+    identity = log_utils.report_identity()
+    name = identity.filename()
+    return bool(name and telegram_send_message_encrypted(_summary(records, context, identity))
+                and telegram_send_document_encrypted(snapshot, name, caption=_CAPTION))
+
+
+def _alert_event(event):
+    return ((event.level == "ERROR" and event.module != "TELEGRAM")
+            or (event.level == "INFO" and event.module == "PVR"
+                and event.message.startswith("Incidencia recuperada. ")))
 
 
 def _digest(*parts):
@@ -224,7 +233,7 @@ class _Ticket:
     def restore(cls, entry, now):
         line, group, key, expires, resolved = entry
         event = log_records.parse(line)
-        if (event is None or event.level != "ERROR" or event.module == "TELEGRAM"
+        if (event is None or not _alert_event(event)
                 or not _is_digest(group) or key != _digest(group, event.message)
                 or type(resolved) is not bool):
             raise ValueError("invalid alert")
@@ -244,6 +253,7 @@ class _Delivery:
     due: float
     failures: int = 0
     message_sent: bool = False
+    identity_key: str = ""
 
 
 class ErrorAlerts:
@@ -275,8 +285,14 @@ class ErrorAlerts:
             self._thread.join(.25)
 
     def offer(self, event, incident=None):
-        if event.level != "ERROR" or event.module == "TELEGRAM":
-            return
+        if event.level == "ERROR" and _alert_event(event):
+            self._offer(event, incident)
+
+    def offer_recovery(self, event, incident):
+        if event.level == "INFO" and _alert_event(event):
+            self._offer(event, incident)
+
+    def _offer(self, event, incident):
         group = _digest(event.module, incident)
         key = _digest(group, event.message)
         with self._condition:
@@ -348,7 +364,10 @@ class ErrorAlerts:
                     raise ValueError("invalid delivery stage")
                 if tickets:
                     wait = max(0, min(_RETRY_DELAYS[-1], saved["due"] - now))
-                    active = _Delivery(tickets, time.monotonic() + wait, failures, sent)
+                    identity_key = saved.get("identity_key", "")
+                    if not _is_digest(identity_key):
+                        identity_key = ""
+                    active = _Delivery(tickets, time.monotonic() + wait, failures, sent, identity_key)
         except FileNotFoundError:
             return
         except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
@@ -393,6 +412,7 @@ class ErrorAlerts:
                     "tickets": [ticket.state() for ticket in active.tickets],
                     "due": time.time() + max(0, active.due - time.monotonic()),
                     "message_sent": active.message_sent,
+                    "identity_key": active.identity_key,
                     "failures": active.failures,
                 },
             }
@@ -477,20 +497,30 @@ class ErrorAlerts:
         sent = False
         records = [ticket.event for ticket in delivery.tickets]
         try:
-            snapshot = log_utils.create_log_snapshot(alert_records=records)
+            identity = log_utils.report_identity()
+            filename = identity.filename()
+            if filename:
+                snapshot = log_utils.create_log_snapshot(alert_records=records)
             if snapshot is not None:
+                identity_key = _digest(filename, identity.name)
+                if delivery.identity_key and delivery.identity_key != identity_key:
+                    with self._condition:
+                        delivery.message_sent = False
+                        delivery.identity_key = ""
+                        self._changed()
                 if not delivery.message_sent and telegram_send_message_encrypted(
-                        _summary(records, self.context)):
+                        _summary(records, self.context, identity)):
                     with self._condition:
                         delivery.message_sent = True
+                        delivery.identity_key = identity_key
                         self._changed()
                     if persistent:
                         self._save()
                     with self._condition:
                         if self._stop:
                             return
-                if delivery.message_sent:
-                    sent = telegram_send_document_encrypted(snapshot, log_utils.report_filename() or "service.log", caption=_CAPTION)
+                if delivery.message_sent and log_utils.report_identity() == identity:
+                    sent = telegram_send_document_encrypted(snapshot, filename, caption=_CAPTION)
         except Exception:
             log_utils.exception("No se pudo preparar la alerta.", level="DEBUG", module="TELEGRAM")
         finally:

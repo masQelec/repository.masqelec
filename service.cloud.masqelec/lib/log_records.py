@@ -56,6 +56,9 @@ _KEY = re.compile(r"-----BEGIN [^-]+KEY-----.*?(?:-----END [^-]+KEY-----|$)", re
 _SSH = re.compile(r"\b(?:ssh-(?:rsa|ed25519)|ecdsa-sha2-[\w-]+)\s+\S+(?:[^\r\n]*)")
 _JWT = re.compile(r"\beyJ[\w-]+\.[\w-]+\.[\w-]+\b")
 _PATH = re.compile(r"(?i)(?:/storage/|/tmp/|/var/run/|/run/user/)[^\s<>'\",;]+")
+_SAFE_STORAGE = re.compile(
+    r"(?<=Almacenamiento )/storage(?= · )|(?<=DVR )/storage(?:/[\w().-]+){0,8}(?= · )"
+)
 _REMOTE = re.compile(r"(?i)\b[a-z][\w.-]*:[\w.-]+/[^\s<>'\",;]+")
 _LEGACY_TAG = re.compile(
     r"^\[(CLOUD|SYSTEM|NETWORK|FIRMWARE|ADDONS|PVR|RCLONE|CATALOG|LIBRARY|"
@@ -74,7 +77,7 @@ class Record(NamedTuple):
         return f"[{self.timestamp}] [{self.level:7}] [{self.module:{MODULE_WIDTH}}] {self.message}"
 
 
-def sanitize(value, limit=280):
+def sanitize(value, limit=280, *, pvr_storage=False):
     text = str(value)
     text = _KEY.sub("[clave omitida]", text)
     text = _SSH.sub("[clave omitida]", text)
@@ -87,7 +90,8 @@ def sanitize(value, limit=280):
     text = _IP.sub(redact_address, text)
     for pattern in (_ID, _JWT):
         text = pattern.sub("[omitido]", text)
-    text = _PATH.sub("[ruta local]", text)
+    allowed = {match.span() for match in _SAFE_STORAGE.finditer(text)} if pvr_storage else set()
+    text = _PATH.sub(lambda match: match.group() if match.span() in allowed else "[ruta local]", text)
     text = _REMOTE.sub("[ruta remota]", text)
     # Prevent multiline log injection, including terminal escape sequences.
     text = " ".join("".join(c if c.isprintable() else " " for c in text).split())
@@ -103,7 +107,7 @@ def record(message, level="INFO", module="CLOUD"):
     while _LEGACY_TAG.match(text):
         text = _LEGACY_TAG.sub("", text, count=1)
     return Record(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                  level, module, sanitize(text, 1600 if level == "DEBUG" else 280))
+                  level, module, sanitize(text, 1600 if level == "DEBUG" else 280, pvr_storage=module == "PVR"))
 
 
 def parse(line):
@@ -127,7 +131,8 @@ class ReportIdentity(NamedTuple):
         name = unicodedata.normalize("NFKD", sanitize(self.name, 64))
         name = re.sub(r"[^A-Za-z0-9._-]+", "_", name.encode("ascii", "ignore").decode())
         mac = self.mac.lower().replace(":", "").replace("-", "")
-        if not re.fullmatch(r"[a-f0-9]{12}", mac) or int(mac, 16) == 0:
+        if (self.interface and not self.interface.startswith(("eth", "en"))
+                or not re.fullmatch(r"[a-f0-9]{12}", mac) or int(mac, 16) == 0):
             return None
         return f"{name.strip('._-') or 'Equipo'}_{mac}_service.log"
 
