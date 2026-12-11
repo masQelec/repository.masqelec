@@ -20,7 +20,7 @@ from lib import tvheadend_lifecycle as lifecycle
 from lib import tvheadend_transaction as transaction
 
 
-MAX_STREAMS = 3
+MAX_STREAMS = 5
 UUID = re.compile(r"[0-9a-f]{32}")
 CLASS = "iptv_auto_network"
 DROPIN = "70-masqelec-iptv-limit.conf"
@@ -33,10 +33,8 @@ class LimitError(RuntimeError):
     pass
 
 
-def desired(value):
-    if value is not None and type(value) is not int:
-        raise LimitError("IPTV_LIMIT_INVALID_VALUE")
-    return value if value is not None and 1 <= value <= MAX_STREAMS else MAX_STREAMS
+def is_compliant(value):
+    return type(value) is int and value == MAX_STREAMS
 
 
 def unique_object(pairs):
@@ -124,13 +122,10 @@ def online(api_get, api_post, *, config=boot.ACTIVE_CONFIG, wait=time.sleep):
 
     changed = False
     for uuid in live:
-        value = effective(uuid)
-        target = desired(value)
-        if value != target:
-            target = min(target, desired(disk[uuid][2].get("max_streams")))
-            pvr_config.save(api_post, "idnode/save", {"uuid": uuid, "max_streams": target})
+        if not is_compliant(effective(uuid)):
+            pvr_config.save(api_post, "idnode/save", {"uuid": uuid, "max_streams": MAX_STREAMS})
             changed = True
-        if effective(uuid) != target:
+        if not is_compliant(effective(uuid)):
             return "DEFERRED_IPTV_LIMIT_READBACK"
         path = disk[uuid][0]
         # Tvheadend debounces idnode saves for three seconds.
@@ -141,8 +136,7 @@ def online(api_get, api_post, *, config=boot.ACTIVE_CONFIG, wait=time.sleep):
                 return "DEFERRED_IPTV_LIMIT_PERSISTENCE"
             if not is_managed(data):
                 raise LimitError("IPTV_LIMIT_NETWORK_CHANGED")
-            stored = data.get("max_streams")
-            if type(stored) is int and stored == target:
+            if is_compliant(data.get("max_streams")):
                 break
             if attempt < 20 and wait(0.25):
                 return "DEFERRED_IPTV_LIMIT_PERSISTENCE"
@@ -179,10 +173,8 @@ def offline(config, archive, quiescent):
     networks = managed(config)
     changes = []
     for uuid, (path, raw, data, meta) in networks.items():
-        value = data.get("max_streams")
-        target = desired(value)
-        if value != target:
-            changes.append((uuid, path, raw, dict(data, max_streams=target), meta))
+        if not is_compliant(data.get("max_streams")):
+            changes.append((uuid, path, raw, dict(data, max_streams=MAX_STREAMS), meta))
     if not changes:
         return "IPTV_LIMIT_VERIFIED" if networks else "IPTV_LIMIT_NO_NETWORK"
     archive.mkdir(mode=0o700, exist_ok=True)

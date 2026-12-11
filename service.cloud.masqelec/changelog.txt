@@ -1,5 +1,5 @@
 2.3.34
-- Limita a tres los flujos por red IPTV administrada, conservando límites de uno a tres.
+- Fija en cinco los flujos por red IPTV administrada, corrigiendo también los valores inferiores.
 - Comprueba el valor efectivo y persistente antes de sincronizar la playlist.
 - Corrige redes sin límite antes de que Tvheadend arranque, con copia de la configuración original.
 

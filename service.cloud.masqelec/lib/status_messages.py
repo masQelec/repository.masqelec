@@ -8,7 +8,7 @@ _CODE = re.compile(r"[A-Z][A-Z_0-9]{2,79}", re.ASCII)
 
 
 GENERAL = {
-    "IPTV_LIMIT_APPLIED": "Límite de hasta tres flujos aplicado y verificado en Tvheadend y en disco.",
+    "IPTV_LIMIT_APPLIED": "Límite de cinco flujos aplicado y verificado en Tvheadend y en disco.",
     "IPTV_LIMIT_VERIFIED": "Límite IPTV verificado. Sin cambios.",
     "IPTV_LIMIT_NO_NETWORK": "No hay redes asociadas a la playlist de Cloud.",
     "IPTV_LIMIT_OFFLINE_APPLIED": "Límite IPTV corregido antes de iniciar Tvheadend. Original respaldado.",
@@ -19,7 +19,6 @@ GENERAL = {
     "DEFERRED_IPTV_LIMIT_BUSY": "La comprobación queda pendiente por otra operación de Tvheadend.",
     "IPTV_LIMIT_PRESTART_FAILED": "Falló la recuperación del límite antes de iniciar Tvheadend.",
     "IPTV_LIMIT_PRESTART_NOT_LOADED": "Systemd no cargó la protección del límite IPTV.",
-    "IPTV_LIMIT_INVALID_VALUE": "El formato del límite de una red IPTV no es válido.",
     "IPTV_LIMIT_INVALID_NETWORK": "La API devolvió una identificación de red IPTV inválida.",
     "IPTV_LIMIT_NETWORK_CHANGED": "Cambió la identidad de una red durante la comprobación.",
     "IPTV_LIMIT_CONFIG_CHANGED": "Cambió la configuración mientras se comprobaba el límite.",
