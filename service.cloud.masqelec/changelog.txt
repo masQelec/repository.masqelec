@@ -1,3 +1,8 @@
+2.3.34
+- Limita a tres los flujos por red IPTV administrada, conservando límites de uno a tres.
+- Comprueba el valor efectivo y persistente antes de sincronizar la playlist.
+- Corrige redes sin límite antes de que Tvheadend arranque, con copia de la configuración original.
+
 2.3.33
 - Convergencia de KodiELEC, Tvheadend y pvr.hts hacia la publicación autorizada.
 - Reinicio de firmware condicionado a actividad, grabaciones y estado del sistema.

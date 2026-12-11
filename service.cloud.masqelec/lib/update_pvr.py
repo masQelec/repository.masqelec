@@ -10,7 +10,7 @@ import re
 
 from lib import constants
 from lib import status_messages, log_utils
-from lib import pvr_config
+from lib import pvr_config, pvr_iptv_limit
 from lib import pvr_credentials
 from lib import pvr_epg_settings
 from lib import pvr_playlist
@@ -135,14 +135,36 @@ def verify_playlist_identity(branch):
     return variant, installed, observed["pid"]
 
 
+def enforce_iptv_limit():
+    try:
+        with lifecycle.Lifecycle(boot.TRANSACTION_ROOT).locked():
+            if pending_transaction():
+                return "DEFERRED_PENDING_TVH_TRANSACTION"
+            return pvr_iptv_limit.online(_tvh_api_get_json, _tvh_api_post_form)
+    except lifecycle.LifecycleError as error:
+        if error.args == ("LIFECYCLE_BUSY",):
+            return "DEFERRED_IPTV_LIMIT_BUSY"
+        raise
+
+
 def sync_compatible_playlist(branch, base):
     # The updater and early-boot recovery use this same lifecycle lock.
     with lifecycle.Lifecycle(boot.TRANSACTION_ROOT).locked():
         if pending_transaction():
             return {"status": "DEFERRED_PENDING_TVH_TRANSACTION"}
+        limit = pvr_iptv_limit.online(_tvh_api_get_json, _tvh_api_post_form)
+        if limit not in pvr_iptv_limit.READY:
+            return {"status": limit}
+
         def check_no_native_transition():
             if native_playlist.busy():
                 raise version.VersionError("NATIVE_PLAYLIST_TRANSITION_PENDING")
+            check_limit()
+
+        def check_limit():
+            state = pvr_iptv_limit.online(_tvh_api_get_json, _tvh_api_post_form)
+            if state not in pvr_iptv_limit.READY:
+                raise pvr_iptv_limit.LimitError(state)
 
         try:
             verified = verify_playlist_identity(branch)
@@ -159,6 +181,10 @@ def sync_compatible_playlist(branch, base):
             if pending_transaction() or verify_playlist_identity(branch) != verified:
                 raise version.VersionError("TVH_CHANGED_DURING_PLAYLIST_UPDATE")
 
+        def recheck_native():
+            recheck()
+            check_limit()
+
         def coordinate_transition():
             import xbmc
 
@@ -173,7 +199,7 @@ def sync_compatible_playlist(branch, base):
                 restart=lambda: tvheadend_boot_install.systemctl(
                     "--no-block", "restart", boot.TVH_UNIT
                 ),
-                rpc=jsonrpc_utils.jsonrpc_try, recheck=recheck, log=log_utils.logger("PVR"),
+                rpc=jsonrpc_utils.jsonrpc_try, recheck=recheck_native, log=log_utils.logger("PVR"),
             )
 
         if native_playlist.busy():
@@ -250,8 +276,10 @@ def reconcile_xmltv_config():
         return pvr_config.ensure_config(authorized=True, activity_allowed=xmltv_activity_allowed)
 
 
-def update_pvr():
+def update_pvr(*, limit_only=False):
 
+    # A Tvheadend auto-restart can occur while Kodi and Cloud stay running.
+    log_utils.import_early_boot()
     steps = {}
 
     failures = []
@@ -269,6 +297,8 @@ def update_pvr():
         )
 
         labels = {
+            "iptv_limit": "Límite IPTV",
+            "iptv_prestart": "Protección IPTV de arranque",
             "credentials": "Credenciales",
             "playlist": "Playlist",
             "xmltv_settings": "XMLTV",
@@ -356,6 +386,14 @@ def update_pvr():
 
             return True, result
 
+        except pvr_iptv_limit.LimitError as error:
+            code = error.args[0]
+            steps[name] = code
+            if code.startswith("DEFERRED_") and name == "playlist":
+                return True, {"status": code}
+            failures.append(name)
+            return False, None
+
         except Exception as error:
 
             code = error.args[0] if error.args else None
@@ -368,6 +406,18 @@ def update_pvr():
             failures.append(name)
 
             return False, None
+
+    # Load the pre-start protection even when an existing transaction or a
+    # restarting backend prevents API access. Reloading systemd does not stop TVH.
+    prestart_ok, _ = run_step("iptv_prestart", pvr_iptv_limit.ensure_prestart)
+    if prestart_ok:
+        steps.pop("iptv_prestart")
+
+    if limit_only:
+        ok, limit = run_step("iptv_limit", enforce_iptv_limit)
+        if ok and limit not in pvr_iptv_limit.READY:
+            deferred.append("iptv_limit")
+        return finish()
 
     # Recover first, but still select for the recovered version in this cycle.
     recovered = pending_transaction()
@@ -402,6 +452,14 @@ def update_pvr():
         # en el mismo ciclo de recuperacion.
 
         deferred.append("recovered_transaction")
+
+    # Establish the limit even when credential or playlist maintenance is unavailable.
+    limit_ok, limit = run_step("iptv_limit", enforce_iptv_limit)
+    if not limit_ok:
+        return finish()
+    if limit not in pvr_iptv_limit.READY:
+        deferred.append("iptv_limit")
+        return finish()
 
     # 2. Credenciales antes de actualizar la playlist.
 

@@ -92,6 +92,7 @@ _clean_sample_start = {"movies": 0, "episodes": 0}
 _last_pvrcheck_ts = None
 _last_pvr_attempt_ts = None
 _PVR_RETRY_SECS = 300
+_last_iptv_limit_attempt_ts = None
 _pvr_startup_finished_ts = None
 
 _LIBRARY_LOCK = threading.Lock()
@@ -805,10 +806,10 @@ def _update_library_wrapper():
     except Exception:
         log_utils.exception("Falló la actualización inicial de la biblioteca.", module="LIBRARY")
 
-def _run_pvr_cycle():
+def _run_pvr_cycle(*, limit_only=False):
 
     global _last_pvrcheck_ts
-    global _last_pvr_attempt_ts
+    global _last_pvr_attempt_ts, _last_iptv_limit_attempt_ts
 
     if not _PVR_LOCK.acquire(blocking=False):
         return
@@ -817,13 +818,17 @@ def _run_pvr_cycle():
 
     try:
 
-        if _task_is_in_cooldown("pvr"):
+        limit_only = limit_only or _task_is_in_cooldown("pvr")
+        if limit_only:
+            if (_last_iptv_limit_attempt_ts is not None
+                    and time.monotonic() - _last_iptv_limit_attempt_ts < _PVR_RETRY_SECS):
+                return
+            attempted = True
+            update_pvr(limit_only=True)
             return
 
         attempted = True
-
         _last_pvr_attempt_ts = time.monotonic()
-
         result = update_pvr()
 
         status = result.get("status")
@@ -854,7 +859,9 @@ def _run_pvr_cycle():
     finally:
 
         if attempted:
-            _last_pvr_attempt_ts = time.monotonic()
+            _last_iptv_limit_attempt_ts = time.monotonic()
+            if not limit_only:
+                _last_pvr_attempt_ts = _last_iptv_limit_attempt_ts
 
         _PVR_LOCK.release()
 
@@ -865,8 +872,7 @@ def _update_pvr_wrapper():
 
     try:
 
-        if _get_bool_setting("update_pvr", True):
-            _run_pvr_cycle()
+        _run_pvr_cycle(limit_only=not _get_bool_setting("update_pvr", True))
 
     finally:
 
@@ -919,38 +925,16 @@ def _periodic_pvr_worker():
         return
 
     prefs = _load_pvr_prefs()
-
-    if not prefs["update_enabled"]:
-        return
-
-    period = _hours_to_secs(
-        prefs["update_period_hours"]
-    )
-
-    if period <= 0:
-        return
-
+    period = _hours_to_secs(prefs["update_period_hours"])
     now = time.monotonic()
+    maintenance_due = (
+        prefs["update_enabled"] and period > 0
+        and (_last_pvr_attempt_ts is not None or now - _pvr_startup_finished_ts >= period)
+        and (_last_pvr_attempt_ts is None or now - _last_pvr_attempt_ts >= _PVR_RETRY_SECS)
+        and (_last_pvrcheck_ts is None or now - _last_pvrcheck_ts >= period)
+    )
+    _run_pvr_cycle(limit_only=not maintenance_due)
 
-    if (
-        _last_pvr_attempt_ts is None
-        and now - _pvr_startup_finished_ts < period
-    ):
-        return
-
-    if (
-        _last_pvr_attempt_ts is not None
-        and now - _last_pvr_attempt_ts < _PVR_RETRY_SECS
-    ):
-        return
-
-    if (
-        _last_pvrcheck_ts is not None
-        and now - _last_pvrcheck_ts < period
-    ):
-        return
-
-    _run_pvr_cycle()
 
 def _periodic_update_worker():
     global _last_update_ts
